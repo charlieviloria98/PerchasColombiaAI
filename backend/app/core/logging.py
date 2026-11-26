@@ -54,21 +54,42 @@ _CONTEXT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
     ),
 )
 
-_GENERIC_PATTERN: Final[tuple[re.Pattern[str], str]] = (
-    re.compile(
-        r"""(?ix)
-        (?P<key>["']?[\w\-]*(?:token|secret|password|passwd|api[_-]?key|authorization)[\w\-]*["']?)
-        (?P<sep>\s*[:=]\s*)
-        (?P<val>"[^"]*"|'[^']*'|[^\s,&;}\]]+)
-        """
-    ),
-    rf"\g<key>\g<sep>{REDACTED}",
+# Clave=valor genérico. Antes era una sola regex con ``[\w\-]*`` a ambos lados de la palabra
+# clave: coste cuadrático (ReDoS) con rachas largas. Ahora se localiza ``clave<sep>`` con una regex
+# lineal (la clave solo puede empezar al inicio de una racha de caracteres de palabra), se
+# comprueba la palabra clave en la propia clave y el valor se lee con una regex "pegajosa".
+_GENERIC_KEY_SEP: Final[re.Pattern[str]] = re.compile(
+    r"""(?<![\w\-])(?P<key>["']?[\w\-]+["']?)(?P<sep>\s*[:=]\s*)"""
 )
+_GENERIC_KEYWORD: Final[re.Pattern[str]] = re.compile(
+    r"token|secret|password|passwd|api[_-]?key|authorization", re.IGNORECASE
+)
+_GENERIC_VALUE: Final[re.Pattern[str]] = re.compile(r""""[^"]*"|'[^']*'|[^\s,&;}\]]+""")
+
+
+def _redact_generic(text: str) -> str:
+    out: list[str] = []
+    pos = 0
+    scan = 0
+    while True:
+        match = _GENERIC_KEY_SEP.search(text, scan)
+        if match is None:
+            break
+        if _GENERIC_KEYWORD.search(match.group("key")):
+            value = _GENERIC_VALUE.match(text, match.end())
+            if value is not None:
+                out.append(text[pos : match.end()])
+                out.append(REDACTED)
+                pos = scan = value.end()
+                continue
+        scan = match.end()
+    out.append(text[pos:])
+    return "".join(out)
+
 
 _TEXT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
     *_FORMAT_PATTERNS,
     *_CONTEXT_PATTERNS,
-    _GENERIC_PATTERN,
 )
 
 # Patrones de formato de token (sin las reglas de contexto ni la genérica clave=valor). Los
@@ -123,7 +144,7 @@ def redact_text(text: str) -> str:
         text = text.replace(literal, REDACTED)
     for pattern, replacement in _TEXT_PATTERNS:
         text = pattern.sub(replacement, text)
-    return text
+    return _redact_generic(text)
 
 
 def redact_value(value: Any, key: str | None = None) -> Any:

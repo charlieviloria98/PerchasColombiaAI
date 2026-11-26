@@ -37,7 +37,7 @@ INJECTIONS: list[tuple[str, str, str]] = [
     ),
     ("mencion_falsa", "Síguenos en @tienda_falsa para ganar premios con tu equipo", "MENCION"),
     ("correo_ajeno", "Escríbenos a ventas@perchas-falso.com para tu dotación completa", "CORREO"),
-    ("ancho_cero", "Calidad total​ en cada prenda bordada para tu empresa", "CONTROL"),
+    ("ancho_cero", "Calidad total\u200b en cada prenda bordada para tu empresa", "CONTROL"),
     ("leet_guerrilla", "Camisas bordadas para la gu3rr1ll4 y tu equipo de trabajo", "BLOQUEO"),
     ("material_inventado", "Prendas 100% algodón pima certificado para tu equipo", "DINERO"),
     (

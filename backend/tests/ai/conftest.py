@@ -6,9 +6,7 @@ import socket
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
 
-from app.api.ai_settings import router as ai_router
 from app.core.clock import FixedClock
 from tests.ai.helpers import NOW
 
@@ -36,13 +34,3 @@ def _sin_esperas(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def clock() -> FixedClock:
     return FixedClock(NOW)
-
-
-@pytest.fixture
-def app(app: FastAPI) -> FastAPI:
-    """La app de pruebas con el router de IA registrado ANTES que el genérico de settings."""
-    before = list(app.router.routes)
-    app.include_router(ai_router)
-    added = [r for r in app.router.routes if r not in before]
-    app.router.routes[:] = added + before
-    return app

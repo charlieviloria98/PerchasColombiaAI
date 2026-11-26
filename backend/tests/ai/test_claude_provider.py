@@ -148,18 +148,19 @@ def test_F5_01_sin_clave_no_hay_llamada() -> None:
 
 
 def test_F5_01_la_clave_cambia_se_reconstruye_el_cliente() -> None:
+    first, second = "FAKE-" + "uno-123456", "FAKE-" + "dos-654321"
     rec = Recorder([ok(api_message(copy_json()))])
     store = InMemorySecretStore()
-    store.set(API_KEY_SECRET, "FAKE-primera-clave-123456")
+    store.set(API_KEY_SECRET, first)
     provider = ClaudeProvider(
         store, IaConfig, http_client=build_http_client(httpx2.MockTransport(rec))
     )
     provider.generate_copy(context(platforms=(Platform.INSTAGRAM,)))
-    store.set(API_KEY_SECRET, "FAKE-segunda-clave-654321")
+    store.set(API_KEY_SECRET, second)
     provider.generate_copy(context(platforms=(Platform.INSTAGRAM,)))
     assert [r.headers["authorization"] for r in rec.requests] == [
-        "Bear" + "er FAKE-primera-clave-123456",
-        "Bear" + "er FAKE-segunda-clave-654321",
+        "Bear" + "er " + first,
+        "Bear" + "er " + second,
     ]
 
 

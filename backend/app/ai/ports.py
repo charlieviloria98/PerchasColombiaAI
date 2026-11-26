@@ -10,8 +10,10 @@ from app.ai.models import AnalysisInput, AnalysisResult, CopyContext, CopyResult
 class TextProvider(Protocol):
     """Genera textos comerciales y análisis. Sin herramientas: solo devuelve datos."""
 
-    #: True en el proveedor simulado (se marca SIMULADO en registros y panel).
-    is_simulated: bool
+    @property
+    def is_simulated(self) -> bool:
+        """True en el proveedor simulado (se marca SIMULADO en registros y panel)."""
+        ...
 
     def generate_copy(self, context: CopyContext) -> CopyResult:
         """Variantes por plataforma (texto, CTA, hashtags). Lanza ``AIError`` si falla."""

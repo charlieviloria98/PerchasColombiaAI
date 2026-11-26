@@ -114,7 +114,9 @@ _CATEGORY_LABEL: Final[dict[str, str]] = {
 _WIN_PATH = re.compile(r"(?i)\b[a-z]:\\[^\s\"'<>|]*|\\\\[\w.$-]+\\[^\s\"'<>|]*")
 _PHONE_LIKE = re.compile(r"(?<![\w.])\+?\d[\d\s().-]{6,}\d(?![\w])")
 _THOUSANDS = re.compile(r"\d{1,3}(?:[.,]\d{3})+")
-_CONTROL = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]")
+_CONTROL = re.compile(
+    r"[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]"
+)
 
 
 def redact_bounded(text: str, limit: int = REDACT_CHUNK) -> str:

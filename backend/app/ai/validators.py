@@ -94,6 +94,14 @@ CAUSAL_PATTERNS: Final[tuple[str, ...]] = (
     r"\bresultado de\b", r"\bocasion\w*", r"\bdetermina\w*",
 )  # fmt: skip
 
+# Negaciones explícitas de causalidad ("no demuestra una causa"): no son afirmaciones causales.
+_CAUSAL_NEGATION: Final[re.Pattern[str]] = re.compile(
+    r"\b(?:no|ni|sin|nunca)\s+(?:se\s+|llega\s+a\s+)?(?:\w+\s+){0,2}?"
+    r"(?:demuestr\w*|prueb\w*|impli\w*|establec\w*|indic\w*|signific\w*|afirm\w*|es|son)\s+"
+    r"(?:que\s+hay\s+)?(?:una\s+|la\s+|las\s+|unas\s+)?(?:relacion\s+(?:de\s+)?)?"
+    r"(?:causa\w*|causalidad)\b"
+)
+
 _LEET: Final[dict[int, str]] = str.maketrans(
     {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}
 )
@@ -692,6 +700,7 @@ class AnalysisValidator:
         ]
         text = "\n".join(parts)
         folded = fold(unicodedata.normalize("NFKC", text))
+        folded = _CAUSAL_NEGATION.sub(" ", folded)
         for pattern in self._causal:
             match = pattern.search(folded)
             if match:

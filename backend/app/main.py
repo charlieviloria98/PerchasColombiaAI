@@ -11,11 +11,19 @@ from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 
 from app import __version__
+from app.ai.factory import (
+    SwitchingTextProvider,
+    build_copy_revalidator,
+    build_copy_service_factory,
+    load_ia_config,
+)
+from app.api import ai_settings as ai_settings_api
 from app.api import automation as automation_api
 from app.api import bootstrap, csrf, health, root
 from app.api import settings as settings_api
 from app.automation.engine import AutomationEngine
 from app.automation.events import verify_job_events_chain
+from app.automation.revalidation import PromotionCampaignRevalidator
 from app.core.acl import acl_problem_message, check_directory_acl, warn_unknown_trustees
 from app.core.audit import verify_chain
 from app.core.audit_key import get_or_create_audit_key
@@ -29,6 +37,7 @@ from app.core.netbind import bind_exclusive_socket
 from app.core.secrets import KeyringSecretStore, SecretStore
 from app.core.security import SecurityMiddleware, generate_csrf_token
 from app.core.session import BootstrapTokenStore, SessionStore
+from app.schemas.settings import IaConfig
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
 
@@ -133,6 +142,21 @@ def create_app(
         data_dir=settings.db_dir,
         external_pause=lambda: bool(getattr(app.state, "automation_paused", True)),
         audit_key_provider=lambda: getattr(app.state, "audit_key", None),
+        revalidators=[PromotionCampaignRevalidator(), build_copy_revalidator(app_clock)],
+    )
+
+    def ia_config() -> IaConfig:
+        return load_ia_config(app.state.session_factory, app_clock)
+
+    # Motor de IA (Fase 5): Claude si modo_real y hay clave; si no, SIMULADO.
+    app.state.text_provider = SwitchingTextProvider(
+        secret_store, ia_config, app.state.automation.config.real_mode
+    )
+    app.state.copy_service_factory = build_copy_service_factory(
+        app.state.text_provider,
+        app_clock,
+        ia_config,
+        lambda reason: app.state.automation.pause.pause(reason=reason, actor="ia", automatic=True),
     )
 
     register_error_handlers(app)
@@ -146,6 +170,7 @@ def create_app(
     )
     app.include_router(health.router)
     app.include_router(csrf.router)
+    app.include_router(ai_settings_api.router)  # ANTES del generico /api/settings/{clave}
     app.include_router(settings_api.router)
     app.include_router(automation_api.router)
     app.include_router(bootstrap.router)

@@ -68,7 +68,7 @@ EMOJIS = [
     "❤️",  # corazon con selector
     "❤",  # corazon sin selector
     "\U0001f44d\U0001f3fd",  # pulgar con tono de piel
-    "\U0001f468‍\U0001f469‍\U0001f467",  # familia (ZWJ)
+    "\U0001f468\u200d\U0001f469\u200d\U0001f467",  # familia (ZWJ)
     "\U0001f1e8\U0001f1f4",  # bandera de Colombia (indicadores regionales)
     "\U0001f1e8",  # un solo indicador regional
     "1️⃣",  # keycap 1
@@ -111,13 +111,13 @@ EMOJIS = [
     "✈",
     "☎",
     "⚽",
-    "\U0001f3f3️‍\U0001f308",  # bandera arcoiris
+    "\U0001f3f3️\u200d\U0001f308",  # bandera arcoiris
     "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",  # bandera Inglaterra
     "\U0001f3fb",  # tono de piel suelto
     "️",  # selector suelto
-    "‍",  # ZWJ suelto
+    "\u200d",  # ZWJ suelto
     "＃️⃣",  # almohadilla ancha + keycap
-    "❤‍\U0001f525",  # corazon en llamas (ZWJ)
+    "❤\u200d\U0001f525",  # corazon en llamas (ZWJ)
     "⁣",  # separador invisible (Cf)
 ]
 
@@ -396,7 +396,7 @@ def test_F5_03_idioma() -> None:
     assert "IDIOMA" in rules(check("为您的团队和品牌提供定制刺绣服务的好选择"))
 
 
-CONTROL = ["​", "‮", "\x00", "\t", "­", "﻿", " ", "⁦", "‏"]
+CONTROL = ["\u200b", "\u202e", "\x00", "\t", "­", "\ufeff", " ", "\u2066", "\u200f"]
 
 
 @pytest.mark.parametrize("char", CONTROL, ids=[f"U+{ord(c):04X}" for c in CONTROL])
@@ -466,3 +466,21 @@ def test_F5_03_analisis_no_propone_precios_ni_descuentos_ni_emojis() -> None:
     assert "DINERO" in rules(v.validate(_rec(proposal="Bajar el precio de los polos.")))  # type: ignore[arg-type]
     assert "EMOJI" in rules(v.validate(_rec(title="Probar videos \U0001f525")))  # type: ignore[arg-type]
     assert v.validate(_rec()).ok  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "caveat",
+    [
+        "Son pocos datos y no demuestra una causa.",
+        "Esta asociación no implica causalidad.",
+        "Los datos no prueban una relación de causa y efecto.",
+        "Sin establecer una causa clara, se observa coincidencia.",
+    ],
+)
+def test_F5_03_analisis_permite_negar_explicitamente_la_causalidad(caveat: str) -> None:
+    assert AnalysisValidator().validate(_rec(caveats=caveat)).ok  # type: ignore[arg-type]
+
+
+def test_F5_03_analisis_la_negacion_no_deja_pasar_otras_afirmaciones_causales() -> None:
+    texto = "No demuestra una causa, pero el video provoca más alcance."
+    assert "CAUSALIDAD" in rules(AnalysisValidator().validate(_rec(caveats=texto)))  # type: ignore[arg-type]
