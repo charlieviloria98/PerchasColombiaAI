@@ -1,0 +1,22 @@
+#!/bin/sh
+# Hook pre-commit de Perchas Colombia AI (se activa con: git config core.hooksPath scripts/hooks).
+# Bloquea el commit si hay secretos en stage o si falla ruff / mypy. Falla cerrado: sin el
+# entorno virtual no se commitea (ejecuta .\scripts\install.ps1 -Dev).
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+PY="$ROOT/backend/.venv/Scripts/python.exe"
+[ -x "$PY" ] || PY="$ROOT/backend/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "pre-commit: no existe backend/.venv. Ejecuta .\scripts\install.ps1 -Dev" >&2
+    exit 1
+fi
+
+echo "pre-commit: escaneando secretos..."
+"$PY" "$ROOT/scripts/hooks/secret_scan.py" --staged || exit 1
+
+cd "$ROOT/backend" || exit 1
+echo "pre-commit: ruff..."
+"$PY" -m ruff check . || exit 1
+"$PY" -m ruff format --check . || exit 1
+echo "pre-commit: mypy --strict..."
+"$PY" -m mypy app || exit 1
+exit 0

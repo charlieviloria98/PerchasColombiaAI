@@ -1,0 +1,17 @@
+# Dependencias directas (fijadas con ==, con al menos 2 semanas de publicadas a 2026-11-26).
+# NO editar requirements.txt a mano: se genera con scripts/actualizar-dependencias.ps1
+# (pip-compile --generate-hashes) y se instala con --require-hashes.
+fastapi==0.162.5
+uvicorn==0.54.0
+pydantic==2.14.3
+pydantic-settings==2.16.2
+sqlalchemy==2.1.8
+alembic==1.20.1
+apscheduler==3.11.3
+keyring==25.7.0
+httpx==0.28.1
+tzdata==2026.6
+python-multipart==0.0.33
+anthropic==2.8.0
+pillow==13.0.0
+holidays==0.108

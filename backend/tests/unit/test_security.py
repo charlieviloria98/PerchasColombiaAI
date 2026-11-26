@@ -36,9 +36,10 @@ def test_health_ok(client: TestClient) -> None:
         "",
     ],
 )
-def test_host_malicioso_da_400(client: TestClient, host: str) -> None:
+def test_host_malicioso_da_421(client: TestClient, host: str) -> None:
+    # F1-02: el modelo de amenazas pide 421 (antes 400).
     response = client.get("/api/health", headers={"Host": host})
-    assert response.status_code == 400
+    assert response.status_code == 421
     assert response.json()["error"]["code"] == "host_invalido"
 
 
@@ -184,13 +185,16 @@ def test_error_404_en_espanol_sin_trazas(client: TestClient) -> None:
 
 
 def test_error_500_no_expone_trazas(settings: Settings) -> None:
-    application = create_app(settings)
+    tokens: list[str] = []
+    application = create_app(settings, bootstrap_sink=tokens.append)
 
     async def boom() -> None:
         raise RuntimeError("detalle interno")
 
     application.add_api_route("/api/_test/boom", boom, methods=["GET"])
     with TestClient(application, base_url="http://127.0.0.1:8765") as test_client:
+        # Toda la API exige sesión: se canjea el token de arranque como el navegador.
+        test_client.get("/bootstrap", params={"t": tokens[0]}, follow_redirects=False)
         response = test_client.get("/api/_test/boom")
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "error_interno"

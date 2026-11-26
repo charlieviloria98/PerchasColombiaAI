@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.core.errors import ConflictError, NotFoundError
 
 
-def test_errores_de_dominio_y_validacion(app: FastAPI) -> None:
+def test_errores_de_dominio_y_validacion(app: FastAPI, bootstrap_tokens: list[str]) -> None:
     async def no_existe() -> None:
         raise NotFoundError("La campaña no existe.")
 
@@ -20,6 +20,8 @@ def test_errores_de_dominio_y_validacion(app: FastAPI) -> None:
     app.add_api_route("/api/_test/cf", conflicto, methods=["GET"])
     app.add_api_route("/api/_test/val", con_param, methods=["GET"])
     with TestClient(app, base_url="http://127.0.0.1:8765") as c:
+        # Toda la API exige sesión: se canjea el token de arranque como el navegador.
+        c.get("/bootstrap", params={"t": bootstrap_tokens[0]}, follow_redirects=False)
         nf = c.get("/api/_test/nf")
         assert nf.status_code == 404
         assert nf.json() == {"error": {"code": "no_encontrado", "message": "La campaña no existe."}}

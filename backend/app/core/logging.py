@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -37,6 +38,29 @@ _TEXT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
     ),
 )
 
+# Patrones de formato de token (sin la regla genérica clave=valor). Los reutiliza el escáner
+# de secretos del pre-commit para detectar los mismos formatos que el redactor.
+TOKEN_FORMAT_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
+    pattern for pattern, _ in _TEXT_PATTERNS[:-1]
+)
+
+# Valores literales de secretos cargados en el proceso (T-11): se redactan donde aparezcan.
+_MIN_SECRET_LENGTH: Final[int] = 8
+_known_secrets: set[str] = set()
+_known_secrets_lock = threading.Lock()
+
+# Loggers de terceros que pueden registrar URLs con tokens: se fijan en WARNING.
+NOISY_LOGGERS: Final[tuple[str, ...]] = (
+    "httpx",
+    "httpcore",
+    "httpx2",
+    "httpcore2",
+    "urllib3",
+    "anthropic",
+    "googleapiclient",
+    "uvicorn.access",
+)
+
 # Atributos estándar de LogRecord (no son "extras" del usuario).
 _STANDARD_ATTRS: Final[frozenset[str]] = frozenset(
     logging.LogRecord("", 0, "", 0, "", None, None).__dict__
@@ -45,8 +69,25 @@ _STANDARD_ATTRS: Final[frozenset[str]] = frozenset(
 _HANDLER_NAME: Final[str] = "perchas_json_file"
 
 
+def register_secret(value: str) -> None:
+    """Registra el valor literal de un secreto para que el logger lo redacte siempre."""
+    if len(value) >= _MIN_SECRET_LENGTH:
+        with _known_secrets_lock:
+            _known_secrets.add(value)
+
+
+def clear_registered_secrets() -> None:
+    """Olvida los secretos registrados (para pruebas)."""
+    with _known_secrets_lock:
+        _known_secrets.clear()
+
+
 def redact_text(text: str) -> str:
-    """Redacta patrones de secretos en un texto."""
+    """Redacta patrones de secretos y valores literales de secretos registrados."""
+    with _known_secrets_lock:
+        literals = sorted(_known_secrets, key=len, reverse=True)
+    for literal in literals:
+        text = text.replace(literal, REDACTED)
     for pattern, replacement in _TEXT_PATTERNS:
         text = pattern.sub(replacement, text)
     return text
@@ -126,6 +167,8 @@ def setup_logging(
     handler.setFormatter(JsonFormatter())
     root.addHandler(handler)
     root.setLevel(level)
+    for noisy in NOISY_LOGGERS:
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     return handler
 
 

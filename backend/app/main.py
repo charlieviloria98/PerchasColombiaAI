@@ -4,45 +4,94 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import uvicorn
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import csrf, health
+from app.api import bootstrap, csrf, health, root
+from app.api import settings as settings_api
+from app.core.acl import acl_problem_message, check_directory_acl
+from app.core.audit import verify_chain
+from app.core.audit_key import get_or_create_audit_key
+from app.core.bootstrap_delivery import BootstrapSink, FileBootstrapSink
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
+from app.core.keyring_guard import ensure_secure_keyring_backend
 from app.core.logging import setup_logging, teardown_logging
+from app.core.netbind import bind_exclusive_socket
+from app.core.secrets import KeyringSecretStore, SecretStore
 from app.core.security import SecurityMiddleware, generate_csrf_token
+from app.core.session import BootstrapTokenStore, SessionStore
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
 
 logger = logging.getLogger(__name__)
 
+KEEP_ALIVE_SECONDS = 5
+MAX_CONCURRENCY = 64
+MAX_HEADER_BYTES = 16_384
+GRACEFUL_SHUTDOWN_SECONDS = 10
 
-def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
-    """Fábrica de la aplicación. Importar este módulo no tiene efectos secundarios."""
+
+def create_app(
+    settings: Settings | None = None,
+    clock: Clock | None = None,
+    bootstrap_sink: BootstrapSink | None = None,
+    secret_store: SecretStore | None = None,
+) -> FastAPI:
+    """Fábrica de la aplicación. Importar este módulo no tiene efectos secundarios.
+
+    ``bootstrap_sink`` recibe el token de arranque cuando el servicio está listo (en
+    producción, ``FileBootstrapSink``; en pruebas, una función que lo captura).
+    Con ``secret_store`` la auditoría se encadena con HMAC (``k_audit``) y la cadena se
+    verifica al arrancar (F1-11); si está rota se avisa y la automatización queda en pausa.
+    """
     settings = settings or get_settings()
     settings.ensure_dirs()
     engine = create_db_engine(settings.db_path)
+    app_clock = clock or SystemClock()
+    csrf_key = generate_csrf_token()
+    sessions = SessionStore(csrf_key, app_clock)
+    bootstrap_store = BootstrapTokenStore(app_clock)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         setup_logging(settings.logs_dir)
         logger.info("Iniciando Perchas Colombia AI", extra={"version": __version__})
         upgrade_to_head(engine)
+        if secret_store is not None:
+            app.state.audit_key = get_or_create_audit_key(secret_store)
+            with app.state.session_factory() as db:
+                verification = verify_chain(db, app.state.audit_key)
+            app.state.audit_chain_ok = verification.ok
+            if not verification.ok:
+                app.state.automation_paused = True
+                logger.critical(
+                    "Cadena de auditoría rota: automatización en pausa",
+                    extra={"evento_id": verification.broken_event_id},
+                )
+        # El token de arranque se emite cuando todo está listo: su reloj de 120 s empieza aquí.
+        token = bootstrap_store.issue()
+        if bootstrap_sink is not None:
+            bootstrap_sink(token)
         try:
             yield
         finally:
             logger.info("Deteniendo Perchas Colombia AI")
+            sessions.revoke_all()
+            if isinstance(bootstrap_sink, FileBootstrapSink):
+                with suppress(OSError):
+                    bootstrap_sink.remove()
             engine.dispose()
             teardown_logging()
 
     app = FastAPI(
         title="Perchas Colombia AI",
         version=__version__,
+        debug=False,
         lifespan=lifespan,
         docs_url=None,  # la UI de Swagger carga recursos de CDN, bloqueados por la CSP
         redoc_url=None,
@@ -51,8 +100,13 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
-    app.state.clock = clock or SystemClock()
-    app.state.csrf_token = generate_csrf_token()
+    app.state.clock = app_clock
+    app.state.csrf_token = csrf_key  # clave del proceso; el token CSRF real va ligado a la sesión
+    app.state.sessions = sessions
+    app.state.bootstrap = bootstrap_store
+    app.state.audit_key = None
+    app.state.audit_chain_ok = True
+    app.state.automation_paused = False
 
     register_error_handlers(app)
     # Sin CORSMiddleware a propósito: el panel se sirve desde el mismo origen.
@@ -60,24 +114,45 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         SecurityMiddleware,
         allowed_hosts=settings.allowed_hosts,
         allowed_origins=settings.allowed_origins,
-        csrf_token=app.state.csrf_token,
+        csrf_token=csrf_key,
+        sessions=sessions,
     )
     app.include_router(health.router)
     app.include_router(csrf.router)
+    app.include_router(settings_api.router)
+    app.include_router(bootstrap.router)
+    app.include_router(root.router)
     return app
 
 
 def run() -> None:
     """Levanta uvicorn en 127.0.0.1:<puerto>. El host NO es configurable."""
-    settings = get_settings()
-    uvicorn.run(
-        create_app(settings),
+    settings = get_settings()  # rechaza otra interfaz y secretos en la configuración
+    ensure_secure_keyring_backend()  # F1-07: solo el Administrador de credenciales de Windows
+    settings.ensure_dirs()
+    report = check_directory_acl(settings.data_dir)  # F1-12 / T-16
+    if report.broad:
+        raise SystemExit(acl_problem_message(report, settings.data_dir))
+    app = create_app(
+        settings,
+        bootstrap_sink=FileBootstrapSink(settings.bootstrap_token_path),
+        secret_store=KeyringSecretStore(),
+    )
+    sock = bind_exclusive_socket(settings.host, settings.port)  # F1-06
+    config = uvicorn.Config(
+        app,
         host=settings.host,
         port=settings.port,
         log_config=None,
+        access_log=False,  # el log de acceso propio no incluye la query string (T-11)
         proxy_headers=False,
         server_header=False,
+        timeout_keep_alive=KEEP_ALIVE_SECONDS,
+        timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+        limit_concurrency=MAX_CONCURRENCY,
+        h11_max_incomplete_event_size=MAX_HEADER_BYTES,
     )
+    uvicorn.Server(config).run(sockets=[sock])
 
 
 if __name__ == "__main__":

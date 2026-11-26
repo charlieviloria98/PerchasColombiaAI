@@ -21,6 +21,12 @@ class DatabaseStatus(BaseModel):
     journal_mode: str | None = None
 
 
+class MinimalHealthResponse(BaseModel):
+    """Respuesta sin sesión: solo indica que el proceso responde (no revela versión ni estado)."""
+
+    status: Literal["ok"] = "ok"
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok", "degradado"]
     version: str
@@ -43,12 +49,15 @@ def _check_database(session: Session) -> DatabaseStatus:
         return DatabaseStatus(status="error")
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.get("/health", response_model=HealthResponse | MinimalHealthResponse)
 def health(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
     clock: Annotated[Clock, Depends(get_clock)],
-) -> HealthResponse:
+) -> HealthResponse | MinimalHealthResponse:
+    # F1-04: sin sesión válida solo se confirma que el servicio responde.
+    if getattr(request.state, "session_id", None) is None:
+        return MinimalHealthResponse()
     tz_name: str = request.app.state.settings.timezone
     db = _check_database(session)
     return HealthResponse(

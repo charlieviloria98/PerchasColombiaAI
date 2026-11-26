@@ -2,6 +2,10 @@
 
 hash = sha256(prev_hash + JSON canónico ordenado del evento)
 
+Con ``hmac_key`` (``k_audit`` del keyring, F1-11) el hash es HMAC-SHA256 con esa clave, de modo
+que quien manipule la BD sin la clave no puede recalcular la cadena. Sin clave se usa SHA-256
+simple (compatibilidad con eventos y pruebas anteriores).
+
 Además de los hashes, la tabla tiene triggers que impiden UPDATE y DELETE.
 ``verify_chain`` detecta manipulaciones hechas saltándose esos triggers.
 """
@@ -9,6 +13,7 @@ Además de los hashes, la tabla tiene triggers que impiden UPDATE y DELETE.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import threading
 from dataclasses import dataclass
@@ -31,8 +36,11 @@ def _iso(moment: datetime) -> str:
     return moment.astimezone(UTC).isoformat(timespec="microseconds")
 
 
-def compute_hash(prev_hash: str, body: dict[str, Any]) -> str:
-    return hashlib.sha256((prev_hash + canonical_json(body)).encode("utf-8")).hexdigest()
+def compute_hash(prev_hash: str, body: dict[str, Any], hmac_key: bytes | None = None) -> str:
+    data = (prev_hash + canonical_json(body)).encode("utf-8")
+    if hmac_key is not None:
+        return hmac.new(hmac_key, data, hashlib.sha256).hexdigest()
+    return hashlib.sha256(data).hexdigest()
 
 
 def _body(event: AuditEvent) -> dict[str, Any]:
@@ -59,9 +67,12 @@ class AuditService:
 
     _lock = threading.Lock()
 
-    def __init__(self, session: Session, clock: Clock | None = None) -> None:
+    def __init__(
+        self, session: Session, clock: Clock | None = None, hmac_key: bytes | None = None
+    ) -> None:
         self._session = session
         self._clock: Clock = clock or SystemClock()
+        self._hmac_key = hmac_key
 
     def record(
         self,
@@ -86,13 +97,13 @@ class AuditService:
                 prev_hash=last_hash or GENESIS_HASH,
                 hash="",
             )
-            event.hash = compute_hash(event.prev_hash, _body(event))
+            event.hash = compute_hash(event.prev_hash, _body(event), self._hmac_key)
             self._session.add(event)
             self._session.flush()
         return event
 
 
-def verify_chain(session: Session) -> ChainVerification:
+def verify_chain(session: Session, hmac_key: bytes | None = None) -> ChainVerification:
     """Recorre toda la cadena y detecta contenido alterado o eslabones eliminados."""
     expected_prev = GENESIS_HASH
     checked = 0
@@ -101,7 +112,7 @@ def verify_chain(session: Session) -> ChainVerification:
             return ChainVerification(
                 False, checked, event.id, "Eslabón faltante o cadena rota (prev_hash no coincide)"
             )
-        if compute_hash(event.prev_hash, _body(event)) != event.hash:
+        if compute_hash(event.prev_hash, _body(event), hmac_key) != event.hash:
             return ChainVerification(False, checked, event.id, "Contenido alterado (hash inválido)")
         expected_prev = event.hash
         checked += 1

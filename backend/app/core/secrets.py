@@ -5,12 +5,15 @@ La BD guarda únicamente el nombre de la referencia, nunca el valor.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Final, Protocol
 
 import keyring
 from keyring.errors import KeyringError, PasswordDeleteError
 
 from app.core.errors import SecretStoreError
+from app.core.keyring_guard import ensure_secure_keyring_backend
+from app.core.logging import register_secret
 
 SERVICE_NAME: Final[str] = "PerchasColombiaAI"
 
@@ -35,18 +38,29 @@ def _check_name(name: str) -> None:
 class KeyringSecretStore:
     """Implementación sobre keyring (servicio ``PerchasColombiaAI``)."""
 
-    def __init__(self, service: str = SERVICE_NAME) -> None:
+    def __init__(
+        self,
+        service: str = SERVICE_NAME,
+        *,
+        backend_check: Callable[[], None] = ensure_secure_keyring_backend,
+    ) -> None:
+        # F1-07: solo funciona con WinVaultKeyring (si no, SystemExit con mensaje en español).
+        backend_check()
         self._service = service
 
     def get(self, name: str) -> str | None:
         _check_name(name)
         try:
-            return keyring.get_password(self._service, name)
+            value = keyring.get_password(self._service, name)
         except KeyringError as exc:
             raise SecretStoreError() from exc
+        if value is not None:
+            register_secret(value)  # el logger redacta su valor literal (T-11)
+        return value
 
     def set(self, name: str, value: str) -> None:
         _check_name(name)
+        register_secret(value)
         try:
             keyring.set_password(self._service, name, value)
         except KeyringError as exc:
@@ -78,6 +92,7 @@ class InMemorySecretStore:
 
     def set(self, name: str, value: str) -> None:
         _check_name(name)
+        register_secret(value)
         self._data[name] = value
 
     def delete(self, name: str) -> None:

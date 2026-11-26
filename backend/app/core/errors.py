@@ -61,6 +61,14 @@ class SecurityError(AppError):
     message = "Petición rechazada por seguridad."
 
 
+class ConfirmationRequiredError(AppError):
+    """Acción crítica que exige confirmación explícita (código de 4 dígitos, Fase 7)."""
+
+    status_code = 428
+    code = "confirmacion_requerida"
+    message = "Esta acción exige una confirmación adicional."
+
+
 class ExternalServiceError(AppError):
     status_code = 502
     code = "servicio_externo"
@@ -79,8 +87,12 @@ def error_body(code: str, message: str) -> dict[str, dict[str, str]]:
 
 
 _HTTP_MESSAGES: dict[int, tuple[str, str]] = {
+    401: ("sesion_requerida", "Abre Perchas desde el acceso directo para iniciar sesión."),
     404: ("no_encontrado", "No se encontró el recurso solicitado."),
     405: ("metodo_no_permitido", "Método no permitido para este recurso."),
+    408: ("tiempo_agotado", "La petición tardó demasiado en llegar completa."),
+    413: ("cuerpo_demasiado_grande", "El cuerpo de la petición supera el tamaño permitido."),
+    415: ("tipo_contenido_invalido", "El tipo de contenido debe ser application/json."),
 }
 
 

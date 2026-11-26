@@ -6,3 +6,5 @@
 *.png binary
 *.jpg binary
 *.ico binary
+
+scripts/hooks/pre-commit text eol=lf

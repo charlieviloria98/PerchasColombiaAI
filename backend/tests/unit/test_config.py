@@ -48,12 +48,22 @@ def test_ensure_dirs(settings: Settings) -> None:
 
 
 def test_el_servidor_solo_escucha_en_loopback(settings: Settings) -> None:
+    # F1-06: ahora el socket se crea aparte (SO_EXCLUSIVEADDRUSE) y se pasa a uvicorn.Server.
     from app import main
+    from app.core.acl import AclReport
 
     with (
-        patch.object(main.uvicorn, "run") as run,
+        patch.object(main.uvicorn, "Server") as server_cls,
         patch.object(main, "get_settings", return_value=settings),
+        patch.object(main, "bind_exclusive_socket") as bind,
+        patch.object(main, "check_directory_acl", return_value=AclReport()),
+        patch.object(main, "ensure_secure_keyring_backend"),
     ):
         main.run()
-    assert run.call_args.kwargs["host"] == "127.0.0.1"
-    assert run.call_args.kwargs["port"] == settings.port
+    bind.assert_called_once_with("127.0.0.1", settings.port)
+    config = server_cls.call_args.args[0]
+    assert config.host == "127.0.0.1"
+    assert config.port == settings.port
+    assert config.access_log is False
+    assert config.proxy_headers is False
+    server_cls.return_value.run.assert_called_once_with(sockets=[bind.return_value])

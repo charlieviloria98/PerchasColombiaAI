@@ -1,8 +1,21 @@
 ﻿<#
 .SYNOPSIS
-  Inicia el backend de Perchas Colombia AI en 127.0.0.1 y abre el panel en el navegador.
+  Inicia el backend de Perchas Colombia AI en 127.0.0.1 y abre el panel en una ventana propia.
 .DESCRIPTION
   Compatible con Windows PowerShell 5.1. El servidor solo escucha en 127.0.0.1.
+
+  Seguridad (ADR-016, T-03, T-04, T-05):
+  1. El backend genera un token de arranque de un solo uso (caduca a los 120 s) y lo deja en
+     %LOCALAPPDATA%\PerchasColombiaAI\run\bootstrap.token (ACL solo del usuario actual).
+  2. Este lanzador comprueba que el proceso que posee el puerto es el que el mismo inicio
+     (anti port-squatting), lee el token, BORRA el archivo y abre
+     http://127.0.0.1:<puerto>/bootstrap?t=<token>; el backend lo canjea por una cookie de
+     sesion HttpOnly y redirige a "/".
+  3. El panel se abre en una ventana de aplicacion de Microsoft Edge con un PERFIL DEDICADO y
+     sin extensiones (%LOCALAPPDATA%\PerchasColombiaAI\navegador), para que extensiones como
+     Claude in Chrome no puedan operar el panel. Si Edge no esta instalado se usa el navegador
+     predeterminado y se avisa de que esa proteccion no aplica.
+
   Cierra esta ventana o pulsa Ctrl+C para detener la aplicacion.
 #>
 [CmdletBinding()]
@@ -27,6 +40,11 @@ $port = 8765
 if ($env:PERCHAS_PORT) { $port = [int]$env:PERCHAS_PORT }
 $url = "http://127.0.0.1:$port"
 
+$DataDir = Join-Path $env:LOCALAPPDATA 'PerchasColombiaAI'
+if ($env:PERCHAS_DATA_DIR) { $DataDir = $env:PERCHAS_DATA_DIR }
+$TokenFile  = Join-Path $DataDir 'run\bootstrap.token'
+$BrowserDir = Join-Path $DataDir 'navegador'
+
 function Test-Health {
     try {
         $r = Invoke-WebRequest -Uri "$url/api/health" -UseBasicParsing -TimeoutSec 2
@@ -36,11 +54,77 @@ function Test-Health {
     }
 }
 
+function Find-Edge {
+    $candidates = @(
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\Application\msedge.exe')
+    )
+    foreach ($c in $candidates) {
+        if ($c -and (Test-Path -LiteralPath $c)) { return $c }
+    }
+    $reg = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe'
+    if (Test-Path $reg) {
+        $p = (Get-ItemProperty $reg).'(default)'
+        if ($p -and (Test-Path -LiteralPath $p)) { return $p }
+    }
+    return $null
+}
+
+# Abre el panel en una ventana de Edge con perfil dedicado (o en el navegador predeterminado).
+function Open-Panel {
+    param([string]$TargetUrl)
+    $edge = Find-Edge
+    if ($edge) {
+        New-Item -ItemType Directory -Force -Path $BrowserDir | Out-Null
+        $edgeArgs = @(
+            "--app=$TargetUrl",
+            "--user-data-dir=`"$BrowserDir`"",
+            '--no-first-run',
+            '--no-default-browser-check',
+            '--disable-extensions'
+        )
+        Start-Process -FilePath $edge -ArgumentList ($edgeArgs -join ' ')
+    } else {
+        Write-Host 'AVISO: no se encontro Microsoft Edge. Se abre el navegador predeterminado, que' -ForegroundColor Yellow
+        Write-Host '       puede tener extensiones (p. ej. Claude in Chrome) capaces de operar el panel.' -ForegroundColor Yellow
+        Write-Host '       Instala Edge o bloquea 127.0.0.1 y localhost en esas extensiones.' -ForegroundColor Yellow
+        Start-Process $TargetUrl
+    }
+}
+
+# PID del proceso que escucha en 127.0.0.1:<puerto> (o $null).
+function Get-PortOwnerPid {
+    try {
+        $c = Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $port -State Listen -ErrorAction Stop |
+            Select-Object -First 1
+        if ($c) { return [int]$c.OwningProcess }
+    } catch { }
+    return $null
+}
+
+# El venv de Windows lanza el python.exe real como proceso hijo: se acepta el PID propio o un descendiente.
+function Test-OwnedByUs {
+    param([int]$OwnerPid, [int]$RootPid)
+    $current = $OwnerPid
+    for ($i = 0; $i -lt 4 -and $current; $i++) {
+        if ($current -eq $RootPid) { return $true }
+        $p = Get-CimInstance Win32_Process -Filter "ProcessId=$current" -ErrorAction SilentlyContinue
+        if (-not $p) { return $false }
+        $current = [int]$p.ParentProcessId
+    }
+    return $false
+}
+
 if (Test-Health) {
     Write-Host "Perchas ya esta en ejecucion en $url" -ForegroundColor Yellow
-    Start-Process $url
+    Write-Host 'Abriendo la ventana del panel. Si pide iniciar sesion, cierra Perchas (Ctrl+C en su ventana) y vuelve a iniciarlo.' -ForegroundColor Yellow
+    Open-Panel "$url/"
     return
 }
+
+# Un token viejo de una ejecucion anterior nunca debe reutilizarse.
+Remove-Item -LiteralPath $TokenFile -Force -ErrorAction SilentlyContinue
 
 Write-Host "Iniciando Perchas Colombia AI en $url ..." -ForegroundColor Cyan
 $proc = Start-Process -FilePath $VenvPy -ArgumentList @('-m', 'app.main') `
@@ -49,16 +133,31 @@ try {
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
         if ($proc.HasExited) { throw "El backend se detuvo al arrancar (codigo $($proc.ExitCode))." }
-        if (Test-Health) { $ready = $true; break }
+        if ((Test-Path -LiteralPath $TokenFile) -and (Test-Health)) { $ready = $true; break }
         Start-Sleep -Milliseconds 500
     }
     if (-not $ready) { throw 'El backend no respondio a tiempo.' }
 
-    Write-Host "Listo. Abriendo $url  (Ctrl+C para detener)" -ForegroundColor Green
-    Start-Process $url
+    # Anti port-squatting (T-04): el puerto debe pertenecer al proceso que acabamos de iniciar.
+    $owner = Get-PortOwnerPid
+    if (-not $owner -or -not (Test-OwnedByUs -OwnerPid $owner -RootPid $proc.Id)) {
+        Remove-Item -LiteralPath $TokenFile -Force -ErrorAction SilentlyContinue
+        throw "El puerto $port lo ocupa otro programa (PID $owner). No se abre el navegador por seguridad."
+    }
+
+    # Leer el token y borrar el archivo de inmediato.
+    $token = (Get-Content -LiteralPath $TokenFile -Raw).Trim()
+    Remove-Item -LiteralPath $TokenFile -Force
+    if ($token -notmatch '^[A-Za-z0-9_\-]{20,}$') { throw 'El token de arranque no tiene el formato esperado.' }
+
+    Write-Host 'Listo. Abriendo el panel  (Ctrl+C para detener)' -ForegroundColor Green
+    Open-Panel "$url/bootstrap?t=$token"
+    $token = $null
     Wait-Process -Id $proc.Id
 } finally {
+    Remove-Item -LiteralPath $TokenFile -Force -ErrorAction SilentlyContinue
     if ($proc -and -not $proc.HasExited) {
-        Stop-Process -Id $proc.Id -Force
+        # /T mata tambien al proceso hijo (el venv lanza el python.exe real como hijo).
+        & "$env:SystemRoot\System32\taskkill.exe" /PID $proc.Id /T /F | Out-Null
     }
 }
