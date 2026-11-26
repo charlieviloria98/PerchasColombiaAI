@@ -30,7 +30,7 @@ echo "pre-commit: escaneando secretos (gitleaks)..."
 cd "$ROOT/backend" || exit 1
 # ruff solo sobre los .py del backend que van en este commit (ruff es por archivo), para que el trabajo
 # sin terminar de otro agente no bloquee commits ajenos. La revision completa del arbol la hace verificar.ps1.
-STAGED_PY=$(git diff --cached --name-only --diff-filter=ACMR -- 'backend/*.py' | sed 's#^backend/##')
+STAGED_PY=$(git diff --cached --name-only --diff-filter=ACMR -- ':/backend/*.py' | sed 's#^backend/##')
 if [ -n "$STAGED_PY" ]; then
     echo "pre-commit: ruff (archivos en stage)..."
     # shellcheck disable=SC2086
