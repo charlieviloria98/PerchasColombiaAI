@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==8.4.1
+pytest-cov==6.2.1
+respx==0.22.0
+ruff==0.12.1
+mypy==1.16.1
+freezegun==1.5.2

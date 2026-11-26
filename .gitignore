@@ -1,0 +1,31 @@
+# Entornos
+.venv/
+venv/
+node_modules/
+# Secretos y datos locales
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# Build y temporales
+dist/
+build/
+*.egg-info/
+tmp/
+logs/
+*.log
+# Editor / SO
+.idea/
+.vscode/
+Thumbs.db
