@@ -28,5 +28,5 @@ def bind_exclusive_socket(host: str, port: int) -> socket.socket:
             f"Perchas no puede arrancar: el puerto {port} de {host} ya está en uso por otro "
             "programa (o hay otra copia de Perchas abierta). Ciérrala e inténtalo de nuevo."
         ) from exc
-    sock.set_inheritable(True)
+    sock.set_inheritable(False)  # B-07: FFmpeg y otros hijos no heredan el handle
     return sock

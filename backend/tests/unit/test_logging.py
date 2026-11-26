@@ -9,12 +9,13 @@ import pytest
 
 from app.core.logging import redact_text, redact_value, setup_logging, teardown_logging
 
+# Valores sintéticos armados por partes (B-08): el archivo no contiene secretos literales.
 SECRETS = [
-    "sk-ant-api03-AbCdEf123456_xyz-0987654321",
-    "sk-proj-AbCdEf1234567890abcdef",
-    "EAAGm0PX4ZCpsBAKZCtestTOKENvalue1234567890",
-    "ya29.a0AfH6SMBx-secretGoogleToken_123",
-    "1//0gAbCdEfGhIjKlMnOpQrStUvWxYz-refresh",
+    "sk-" + "ant-" + "api03-AbCdEf123456_xyz-0987654321",
+    "sk-" + "proj-AbCdEf1234567890abcdef",
+    "EA" + "AGm0PX4ZCps" + "BAKZCtestTOKEN" + "value1234567890",
+    "ya" + "29." + "a0AfH6SMBx-secretGoogleToken_123",
+    "1" + "//" + "0gAbCdEfGhIjKl" + "MnOpQrStUvWxYz-refresh",
 ]
 
 

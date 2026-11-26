@@ -35,3 +35,11 @@ warn_unused_ignores = true
 [[tool.mypy.overrides]]
 module = ["apscheduler.*"]
 ignore_missing_imports = true
+
+# Bandit (ADR-019, F1-13). Se ejecuta con: bandit -c pyproject.toml -r app
+[tool.bandit]
+# B404/B603: los unicos subprocess (core/acl.py) usan rutas absolutas de System32, lista de
+#   argumentos y sin shell; ya los revisa ruff (S404/S603) con un noqa justificado por linea.
+# B101: los assert del codigo de produccion solo estrechan tipos para mypy; ninguna decision de
+#   seguridad depende de ellos. Todo lo demas (incluido B602/B605/B607, pickle, yaml, etc.) sigue activo.
+skips = ["B101", "B404", "B603"]

@@ -112,12 +112,12 @@ def test_post_correcto_pasa(client: TestClient, csrf_token: str) -> None:
     assert response.json() == {"ok": True}
 
 
-def test_post_correcto_con_referer_y_localhost(client: TestClient, csrf_token: str) -> None:
+def test_post_correcto_con_origin_localhost(client: TestClient, csrf_token: str) -> None:
     response = client.post(
         "/api/_test/echo",
         headers={
             "Host": "localhost:8765",
-            "Referer": "http://localhost:8765/panel",
+            "Origin": "http://localhost:8765",
             "X-CSRF-Token": csrf_token,
         },
     )
@@ -146,7 +146,7 @@ def test_csrf_token_estable_en_sesion_y_distinto_entre_procesos(
 def test_cabeceras_de_seguridad(client: TestClient) -> None:
     response = client.get("/api/health")
     csp = response.headers["content-security-policy"]
-    assert "default-src 'self'" in csp
+    assert "default-src 'none'" in csp
     assert "frame-ancestors 'none'" in csp
     assert "object-src 'none'" in csp
     assert response.headers["x-content-type-options"] == "nosniff"

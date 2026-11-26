@@ -18,30 +18,63 @@ _SENSITIVE_KEY = re.compile(
     r"(token|secret|password|passwd|api[_-]?key|authorization|credential|refresh)", re.IGNORECASE
 )
 
-# Patrones de secretos dentro de texto libre.
-_TEXT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
+# Formatos de token reconocibles por sí solos (los reutiliza el escáner del pre-commit).
+_FORMAT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), REDACTED),
     (re.compile(r"sk-[A-Za-z0-9_\-]{16,}"), REDACTED),
     (re.compile(r"EAA[A-Za-z0-9]{20,}"), REDACTED),
     (re.compile(r"ya29\.[A-Za-z0-9_\-.]+"), REDACTED),
     (re.compile(r"\b1//[A-Za-z0-9_\-]{20,}"), REDACTED),
+    # TikTok: access token (act.) y refresh token (rft.) (M-01).
+    (re.compile(r"\b(?:act|rft)\.[A-Za-z0-9_\-.]{8,}"), REDACTED),
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=\-]+"), f"Bearer {REDACTED}"),
+)
+
+# Patrones que dependen del contexto (no sirven como detector de formato en código fuente).
+_CONTEXT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
+    # Cabecera Authorization con esquema: se redacta la credencial completa, no solo el
+    # esquema (Basic, OAuth, Token, Digest, etc.) (M-01).
     (
         re.compile(
             r"""(?ix)
-            (?P<key>["']?[\w\-]*(?:token|secret|password|passwd|api[_-]?key|authorization)[\w\-]*["']?)
-            (?P<sep>\s*[:=]\s*)
-            (?P<val>"[^"]*"|'[^']*'|[^\s,&;}\]]+)
+            (?P<key>["']?authorization["']?\s*[:=]\s*["']?
+                (?:basic|oauth|bearer|token|digest|negotiate|ntlm|apikey|key)\s+)
+            (?P<val>[^\s,;"'}\]]+)
             """
         ),
-        rf"\g<key>\g<sep>{REDACTED}",
+        rf"\g<key>{REDACTED}",
+    ),
+    # Parámetros OAuth de querystring: código de autorización, state y apoyos (M-01).
+    (
+        re.compile(
+            r"(?i)(?P<key>(?<![\w\-])(?:code|state|appsecret_proof|client_secret|refresh_token"
+            r"|access_token|id_token|code_verifier)=)(?P<val>[^&\s\"'#]+)"
+        ),
+        rf"\g<key>{REDACTED}",
     ),
 )
 
-# Patrones de formato de token (sin la regla genérica clave=valor). Los reutiliza el escáner
-# de secretos del pre-commit para detectar los mismos formatos que el redactor.
+_GENERIC_PATTERN: Final[tuple[re.Pattern[str], str]] = (
+    re.compile(
+        r"""(?ix)
+        (?P<key>["']?[\w\-]*(?:token|secret|password|passwd|api[_-]?key|authorization)[\w\-]*["']?)
+        (?P<sep>\s*[:=]\s*)
+        (?P<val>"[^"]*"|'[^']*'|[^\s,&;}\]]+)
+        """
+    ),
+    rf"\g<key>\g<sep>{REDACTED}",
+)
+
+_TEXT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
+    *_FORMAT_PATTERNS,
+    *_CONTEXT_PATTERNS,
+    _GENERIC_PATTERN,
+)
+
+# Patrones de formato de token (sin las reglas de contexto ni la genérica clave=valor). Los
+# reutiliza el escáner de secretos del pre-commit para detectar los mismos formatos.
 TOKEN_FORMAT_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
-    pattern for pattern, _ in _TEXT_PATTERNS[:-1]
+    pattern for pattern, _ in _FORMAT_PATTERNS
 )
 
 # Valores literales de secretos cargados en el proceso (T-11): se redactan donde aparezcan.

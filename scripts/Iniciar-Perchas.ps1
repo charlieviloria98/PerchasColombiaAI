@@ -27,6 +27,7 @@ $Root    = Split-Path -Parent $PSScriptRoot
 $Backend = Join-Path $Root 'backend'
 $VenvDir = Join-Path $Backend '.venv'
 $VenvPy  = Join-Path $VenvDir 'Scripts\python.exe'
+. (Join-Path $PSScriptRoot 'Perchas-Lib.ps1')
 
 if (-not (Test-Path -LiteralPath $VenvPy)) {
     throw 'No existe el entorno virtual. Ejecuta primero: .\scripts\install.ps1'
@@ -117,6 +118,13 @@ function Test-OwnedByUs {
 }
 
 if (Test-Health) {
+    # M-03 / T-04: antes de abrir nada se comprueba que quien responde es NUESTRO backend.
+    $owner = Get-PortOwnerPid
+    if (-not (Test-PortOwnerIsOurBackend -OwnerPid $owner -VenvPython $VenvPy)) {
+        Write-Host "Otro programa esta usando el puerto $port (PID $owner) y no es Perchas. No se abre el panel por seguridad." -ForegroundColor Red
+        Write-Host 'Cierra ese programa (o cambia PERCHAS_PORT) e intentalo de nuevo.' -ForegroundColor Red
+        exit 1
+    }
     Write-Host "Perchas ya esta en ejecucion en $url" -ForegroundColor Yellow
     Write-Host 'Abriendo la ventana del panel. Si pide iniciar sesion, cierra Perchas (Ctrl+C en su ventana) y vuelve a iniciarlo.' -ForegroundColor Yellow
     Open-Panel "$url/"

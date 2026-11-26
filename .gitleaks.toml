@@ -1,0 +1,15 @@
+# Configuracion de gitleaks (ADR-019): reglas por defecto + exclusiones de directorios que no se versionan.
+title = "Perchas Colombia AI"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Directorios generados o de terceros (no se versionan: ver .gitignore)"
+paths = [
+  '''(^|[\/])\.venv[\/]''',
+  '''(^|[\/])node_modules[\/]''',
+  '''(^|[\/])__pycache__[\/]''',
+  '''(^|[\/])\.(mypy|ruff|pytest)_cache[\/]''',
+  '''(^|[\/])\.git[\/]''',
+]

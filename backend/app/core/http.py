@@ -28,6 +28,7 @@ Resolver = Callable[[str, int], list[str]]
 
 MAX_REDIRECTS: Final[int] = 3
 DEFAULT_TIMEOUT: Final[float] = 20.0
+DEFAULT_MAX_RESPONSE_BYTES: Final[int] = 100_000_000  # tope de la respuesta (B-05)
 REDIRECT_STATUSES: Final[frozenset[int]] = frozenset({301, 302, 303, 307, 308})
 AUTH_HEADERS: Final[frozenset[str]] = frozenset({"authorization", "x-api-key", "cookie"})
 
@@ -51,9 +52,36 @@ def is_public_ip(value: str) -> bool:
         address = ipaddress.ip_address(value.split("%", 1)[0])
     except ValueError:
         return False
-    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-        address = address.ipv4_mapped
+    if isinstance(address, ipaddress.IPv6Address):
+        embedded = _embedded_ipv4(address)
+        if embedded is not None:
+            return is_public_ip(str(embedded))
+        if any(address in net for net in _BLOCKED_V6_NETWORKS):
+            return False
     return address.is_global and not address.is_multicast
+
+
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+_NAT64_LOCAL = ipaddress.ip_network("64:ff9b:1::/48")
+_IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
+_SITE_LOCAL = ipaddress.ip_network("fec0::/10")
+_6TO4 = ipaddress.ip_network("2002::/16")
+_TEREDO = ipaddress.ip_network("2001::/32")
+
+
+_BLOCKED_V6_NETWORKS = (_SITE_LOCAL, _NAT64_LOCAL, _TEREDO)  # sin IPv4 incrustable
+
+
+def _embedded_ipv4(address: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """IPv4 incrustada en formas de transición (mapeada, NAT64, 6to4, compatible)."""
+    if address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    packed = address.packed
+    if address in _NAT64 or address in _IPV4_COMPATIBLE:
+        return ipaddress.IPv4Address(packed[-4:])
+    if address in _6TO4:
+        return ipaddress.IPv4Address(packed[2:6])
+    return None
 
 
 def assert_public_addresses(host: str, ips: Iterable[str]) -> list[str]:
@@ -100,6 +128,21 @@ class PinnedTransport(httpx.AsyncHTTPTransport):
         self._pool._network_backend = PinnedBackend(resolver)
 
 
+async def _read_capped(response: httpx.Response, limit: int) -> None:
+    """Lee el cuerpo con un tope de tamaño; si se supera, ``BlockedRequestError``."""
+    declared = response.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise BlockedRequestError("La respuesta supera el tamaño máximo permitido.")
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in response.aiter_bytes():
+        total += len(chunk)
+        if total > limit:
+            raise BlockedRequestError("La respuesta supera el tamaño máximo permitido.")
+        chunks.append(chunk)
+    response._content = b"".join(chunks)  # cuerpo ya leído y acotado
+
+
 class SafeHttpClient:
     """Cliente HTTPS con lista blanca de hosts y protección contra SSRF."""
 
@@ -111,7 +154,9 @@ class SafeHttpClient:
         timeout: float = DEFAULT_TIMEOUT,
         max_redirects: int = MAX_REDIRECTS,
         transport: httpx.AsyncBaseTransport | None = None,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
     ) -> None:
+        self._max_response_bytes = max_response_bytes
         self.allowed_hosts = frozenset(h.strip().lower() for h in allowed_hosts)
         self._resolver = resolver
         self._max_redirects = max_redirects
@@ -152,14 +197,16 @@ class SafeHttpClient:
         params: Mapping[str, Any] | None = None,
         json: Any = None,
         content: bytes | None = None,
+        max_bytes: int | None = None,
     ) -> httpx.Response:
+        limit = self._max_response_bytes if max_bytes is None else max_bytes
         current = self.validate_url(url)
         current_method = method.upper()
         current_headers = dict(headers or {})
         current_json, current_content, current_params = json, content, params
         for _ in range(self._max_redirects + 1):
             await self._check_resolution(current)
-            response = await self._client.request(
+            request = self._client.build_request(
                 current_method,
                 current,
                 headers=current_headers,
@@ -167,6 +214,11 @@ class SafeHttpClient:
                 json=current_json,
                 content=current_content,
             )
+            response = await self._client.send(request, stream=True)
+            try:
+                await _read_capped(response, limit)
+            finally:
+                await response.aclose()
             location = response.headers.get("location")
             if response.status_code not in REDIRECT_STATUSES or not location:
                 return response

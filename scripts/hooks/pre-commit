@@ -1,6 +1,6 @@
 #!/bin/sh
 # Hook pre-commit de Perchas Colombia AI (se activa con: git config core.hooksPath scripts/hooks).
-# Bloquea el commit si hay secretos en stage o si falla ruff / mypy. Falla cerrado: sin el
+# Bloquea el commit si hay secretos en stage (escaner propio + gitleaks) o si falla ruff / mypy. Falla cerrado: sin el
 # entorno virtual no se commitea (ejecuta .\scripts\install.ps1 -Dev).
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 PY="$ROOT/backend/.venv/Scripts/python.exe"
@@ -10,8 +10,22 @@ if [ ! -x "$PY" ]; then
     exit 1
 fi
 
-echo "pre-commit: escaneando secretos..."
+# gitleaks es obligatorio (ADR-019): sin el binario el commit falla cerrado.
+GITLEAKS=$(command -v gitleaks 2>/dev/null)
+if [ -z "$GITLEAKS" ] && [ -n "$LOCALAPPDATA" ]; then
+    for candidate in "$LOCALAPPDATA"/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_*/gitleaks.exe; do
+        [ -x "$candidate" ] && GITLEAKS="$candidate" && break
+    done
+fi
+if [ -z "$GITLEAKS" ]; then
+    echo "pre-commit: gitleaks no esta instalado. Instalalo con: winget install Gitleaks.Gitleaks" >&2
+    exit 1
+fi
+
+echo "pre-commit: escaneando secretos (escaner propio)..."
 "$PY" "$ROOT/scripts/hooks/secret_scan.py" --staged || exit 1
+echo "pre-commit: escaneando secretos (gitleaks)..."
+"$GITLEAKS" git --staged --redact --no-banner --config "$ROOT/.gitleaks.toml" "$ROOT" || exit 1
 
 cd "$ROOT/backend" || exit 1
 echo "pre-commit: ruff..."

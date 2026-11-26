@@ -5,9 +5,9 @@ a) Validación de ``Host`` (anti DNS-rebinding): solo 127.0.0.1:<puerto> o local
    Rechazo con 421 (Misdirected Request).
 b) Sesión: toda ruta salvo ``/bootstrap`` y ``/api/health`` exige la cookie de sesión
    (canjeada del token de arranque, ADR-016). Sin cookie válida: 401.
-c) Peticiones que cambian estado: ``Origin`` (o ``Referer``) local, ``Sec-Fetch-Site:
-   same-origin`` si viene, ``Content-Type: application/json`` (si hay cuerpo; excepto la lista
-   blanca multipart) y ``X-CSRF-Token`` ligado a la sesión.
+c) Peticiones que cambian estado: ``Origin`` local exacto (sin ``Referer`` alternativo),
+   ``Sec-Fetch-Site: same-origin`` si viene, ``Content-Type: application/json`` (si hay cuerpo;
+   excepto la lista blanca multipart) y ``X-CSRF-Token`` ligado a la sesión.
 d) Límite de tamaño de cuerpo (413) y tiempo máximo de recepción del cuerpo (408).
 e) Cabeceras de seguridad en todas las respuestas y log de acceso SIN query string.
 
@@ -24,7 +24,6 @@ import logging
 import secrets
 from collections.abc import Iterable
 from typing import Final
-from urllib.parse import urlsplit
 
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -64,11 +63,15 @@ class BodyTimeoutError(StarletteHTTPException):
 
 
 CSRF_HEADER = "x-csrf-token"
-SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+SAFE_METHODS = frozenset({"GET", "HEAD"})
+# OPTIONS (preflight) nunca se atiende: no hay CORS. Se responde 405 sin llegar a la app (B-04).
+REJECTED_METHODS = frozenset({"OPTIONS", "TRACE"})
 
+# CSP exacta de T-06 (B-03).
 CONTENT_SECURITY_POLICY = (
-    "default-src 'self'; frame-ancestors 'none'; object-src 'none'; "
-    "base-uri 'self'; form-action 'self'"
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
+    "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+    "form-action 'self'; object-src 'none'"
 )
 
 SECURITY_HEADERS: dict[str, str] = {
@@ -139,14 +142,9 @@ class SecurityMiddleware:
         return len(hosts) == 1 and hosts[0].strip().lower() in self.allowed_hosts
 
     def _origin_ok(self, scope: Scope) -> bool:
+        # T-02: sin ``Origin`` se rechaza; el ``Referer`` no es un sustituto válido (B-04).
         origins = self._header_values(scope, "origin")
-        if origins:
-            return len(origins) == 1 and origins[0].strip().lower() in self.allowed_origins
-        referers = self._header_values(scope, "referer")
-        if len(referers) != 1:
-            return False
-        parts = urlsplit(referers[0].strip())
-        return parts.scheme.lower() == "http" and parts.netloc.lower() in self.allowed_hosts
+        return len(origins) == 1 and origins[0].strip().lower() in self.allowed_origins
 
     def _csrf_ok(self, scope: Scope, session_id: str | None = None) -> bool:
         tokens = self._header_values(scope, CSRF_HEADER)
@@ -202,16 +200,20 @@ class SecurityMiddleware:
         return False
 
     def _limited_receive(self, receive: Receive) -> Receive:
-        """Cuenta los bytes del cuerpo y limita la espera hasta recibirlo completo."""
+        """Cuenta los bytes del cuerpo y limita el plazo TOTAL para recibirlo completo (B-02)."""
         total = 0
         done = False
+        deadline: float | None = None
 
         async def limited() -> Message:
-            nonlocal total, done
+            nonlocal total, done, deadline
             if done:
                 return await receive()
+            loop = asyncio.get_running_loop()
+            if deadline is None:
+                deadline = loop.time() + self.body_timeout
             try:
-                message = await asyncio.wait_for(receive(), timeout=self.body_timeout)
+                message = await asyncio.wait_for(receive(), timeout=max(deadline - loop.time(), 0))
             except TimeoutError as exc:
                 raise BodyTimeoutError from exc
             if message["type"] == "http.request":
@@ -264,6 +266,12 @@ class SecurityMiddleware:
 
         method = str(scope.get("method", "GET")).upper()
         path = str(scope.get("path", ""))
+
+        if method in REJECTED_METHODS:
+            await self._reject(
+                scope, receive, wrapped, 405, "metodo_no_permitido", "Método no permitido."
+            )
+            return
 
         # 2. Sesión (cookie canjeada del token de arranque).
         session_id = self._session_id(scope)

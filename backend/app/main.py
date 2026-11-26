@@ -16,7 +16,7 @@ from app.api import bootstrap, csrf, health, root
 from app.api import settings as settings_api
 from app.automation.engine import AutomationEngine
 from app.automation.events import verify_job_events_chain
-from app.core.acl import acl_problem_message, check_directory_acl
+from app.core.acl import acl_problem_message, check_directory_acl, warn_unknown_trustees
 from app.core.audit import verify_chain
 from app.core.audit_key import get_or_create_audit_key
 from app.core.bootstrap_delivery import BootstrapSink, FileBootstrapSink
@@ -161,6 +161,7 @@ def run() -> None:
     report = check_directory_acl(settings.data_dir)  # F1-12 / T-16
     if report.broad:
         raise SystemExit(acl_problem_message(report, settings.data_dir))
+    warn_unknown_trustees(report, settings.data_dir)  # B-09
     app = create_app(
         settings,
         bootstrap_sink=FileBootstrapSink(settings.bootstrap_token_path),

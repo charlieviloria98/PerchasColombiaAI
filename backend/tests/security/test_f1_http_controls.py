@@ -361,7 +361,7 @@ def test_F1_05_cabeceras_completas(client: TestClient) -> None:
         assert response.headers["referrer-policy"] == "no-referrer"
         assert response.headers["cross-origin-opener-policy"] == "same-origin"
         assert response.headers["cross-origin-resource-policy"] == "same-origin"
-        assert "default-src 'self'" in response.headers["content-security-policy"]
+        assert "default-src 'none'" in response.headers["content-security-policy"]
         assert not any(h.lower().startswith("access-control-") for h in response.headers)
     assert client.get("/api/health").headers["cache-control"] == "no-store"
 

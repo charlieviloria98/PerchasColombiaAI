@@ -64,7 +64,14 @@ class SettingsService:
         return {key: self._effective(key, stored.get(key)) for key in SETTINGS_REGISTRY}
 
     def set(
-        self, key: str, value: Any, *, actor: str = "panel", session_ref: str | None = None
+        self,
+        key: str,
+        value: Any,
+        *,
+        actor: str = "panel",
+        session_ref: str | None = None,
+        client_ip: str | None = None,
+        user_agent: str | None = None,
     ) -> Any:
         """Valida y guarda ``value``; registra el diff en la auditoría."""
         if key not in SETTINGS_REGISTRY:
@@ -87,7 +94,13 @@ class SettingsService:
             action="settings.update",
             entity_type="settings",
             entity_id=key,
-            payload={"session": session_ref, "antes": before, "despues": clean},
+            payload={
+                "session": session_ref,
+                "ip": client_ip,  # T-10 / M-05: origen de la petición del panel
+                "user_agent": user_agent[:200] if user_agent else None,
+                "antes": before,
+                "despues": clean,
+            },
         )
         self._session.commit()
         return clean

@@ -6,6 +6,7 @@ absolutas de System32. Sin dependencias externas.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import subprocess
@@ -14,6 +15,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
+
+logger = logging.getLogger(__name__)
 
 # Principales "amplios": si tienen acceso, otros usuarios del PC pueden leer los datos.
 BROAD_TRUSTEES: Final[frozenset[str]] = frozenset(
@@ -128,11 +131,26 @@ def restrict_to_current_user(path: Path) -> None:
     )
 
 
+def warn_unknown_trustees(report: AclReport, path: Path) -> bool:
+    """T-16 / B-09: avisa (WARNING en el log y en la consola) si otras cuentas concretas tienen
+    acceso a ``path``. No aborta: puede ser una cuenta legítima del propio dueño."""
+    if not report.unknown:
+        return False
+    message = (
+        f"Aviso de seguridad: otras cuentas tienen permiso sobre {path} "
+        f"({', '.join(report.unknown)}). Si no las reconoces, ejecuta "
+        ".\\scripts\\install.ps1 para dejar la carpeta solo para tu usuario."
+    )
+    logger.warning(message)
+    print(message, file=sys.stderr)
+    return True
+
+
 def acl_problem_message(report: AclReport, path: Path) -> str:
     """Mensaje en español para el usuario."""
     names = ", ".join((*report.broad, *report.unknown))
     return (
         f"La carpeta de datos {path} tiene permisos demasiado abiertos ({names}). "
         "Otros usuarios del PC podrían leer la base de datos y los registros. "
-        "Ejecuta .\scripts\install.ps1 para corregirlo."
+        "Ejecuta .\\scripts\\install.ps1 para corregirlo."
     )

@@ -47,6 +47,7 @@ EXTRA_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("clave privada PEM", re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")),
     ("clave de acceso AWS", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("token de TikTok", re.compile(r"\b(?:act|rft)\.[A-Za-z0-9_\-.]{20,}")),
+    ("credenciales en una URL", re.compile(r"://[^/\s:@]+:[^/\s@]{8,}@[\w.\-]+")),
     ("token de GitHub", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
     (
         "secreto en URL",
@@ -70,9 +71,9 @@ FORBIDDEN_FILE_GLOBS: tuple[str, ...] = (
     "credentials*.json",
 )
 ALLOWED_FILE_GLOBS: tuple[str, ...] = (".env.example",)
-# Archivos cuyo contenido son hashes por diseño (bloqueos con --hash): se omiten.
+# Archivos cuyo contenido son hashes por diseño: se omiten. Los ``requirements*.txt`` SÍ se
+# escanean (solo se saltan las líneas ``--hash=``) para detectar ``--index-url`` con credenciales.
 SKIP_CONTENT_GLOBS: tuple[str, ...] = (
-    "requirements*.txt",
     "*.lock",
     "package-lock.json",
     "secret_scan_baseline.json",
@@ -90,8 +91,9 @@ _LONG_TOKEN = re.compile(r"[A-Za-z0-9+/_\-]{32,}={0,2}")
 _IDENTIFIER_LIKE = re.compile(r"[a-z0-9_]+|[A-Z0-9_]+")
 _HEX_ONLY = re.compile(r"^[0-9a-fA-F]+$")
 _PLACEHOLDER = re.compile(
-    r"(?i)(fake|example|ejemplo|changeme|dummy|placeholder|your[_-]|xxx|\*\*\*|<.+>|\$\{|%\w+%|redacted)"
+    r"(?-i:FAKE-)|(?i:example|ejemplo|changeme|dummy|placeholder|your[_-]|xxx|\*\*\*|<.+>|\$\{|%\w+%|redacted)"
 )
+_HASH_LINE = re.compile(r"^\s*--hash=sha256:[0-9a-fA-F]{64}\s*\?\s*$")
 ENTROPY_ASSIGN = 3.5
 ENTROPY_FREE = 4.5
 
@@ -148,9 +150,11 @@ def scan_text(path: str, text: str) -> list[Finding]:
             findings.append(Finding(path, line_no, kind, key[1], mask(value)))
 
     for line_no, line in enumerate(text.splitlines(), start=1):
+        if _HASH_LINE.match(line):
+            continue  # línea "--hash=sha256:..." de un bloqueo de dependencias
         for pattern in TOKEN_FORMAT_PATTERNS:
             for match in pattern.finditer(line):
-                if "FAKE" not in match.group(0):  # convención T-17: valores falsos con FAKE-
+                if "FAKE-" not in match.group(0):  # convención T-17: prefijo FAKE- exacto
                     add(line_no, "formato de token conocido", match.group(0))
         for kind, pattern in EXTRA_PATTERNS:
             for match in pattern.finditer(line):

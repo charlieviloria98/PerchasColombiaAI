@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import event, select
+from sqlalchemy.orm import Session, SessionTransaction
 
 from app.core.clock import Clock, SystemClock
 from app.models.audit import GENESIS_HASH, AuditEvent
@@ -62,8 +62,19 @@ class ChainVerification:
     reason: str | None = None
 
 
+_LOCK_TIMEOUT_SECONDS = 30.0
+_HOLDS_LOCK = "audit_chain_lock_held"
+_HOOKED = "audit_chain_lock_hooked"
+
+
 class AuditService:
-    """Escribe eventos de auditoría encadenados. El llamador hace commit de la sesión."""
+    """Escribe eventos de auditoría encadenados. El llamador hace commit de la sesión.
+
+    M-02: leer el último hash y escribir el evento ocurren dentro de la MISMA transacción,
+    abierta con ``BEGIN IMMEDIATE`` (lock de escritura de SQLite desde antes de leer), y bajo
+    un candado de proceso que se mantiene hasta el commit/rollback de la sesión. Así dos
+    escrituras concurrentes se serializan y la cadena no se bifurca.
+    """
 
     _lock = threading.Lock()
 
@@ -83,37 +94,61 @@ class AuditService:
         entity_id: str | None = None,
         payload: dict[str, Any] | None = None,
     ) -> AuditEvent:
-        with self._lock:
-            last_hash = self._session.scalars(
-                select(AuditEvent.hash).order_by(AuditEvent.id.desc()).limit(1)
-            ).first()
-            event = AuditEvent(
-                created_at=self._clock.now(),
-                actor=actor,
-                action=action,
-                entity_type=entity_type,
-                entity_id=entity_id,
-                payload=payload,
-                prev_hash=last_hash or GENESIS_HASH,
-                hash="",
-            )
-            event.hash = compute_hash(event.prev_hash, _body(event), self._hmac_key)
-            self._session.add(event)
-            self._session.flush()
-        return event
+        self._begin_exclusive()
+        last_hash = self._session.scalars(
+            select(AuditEvent.hash).order_by(AuditEvent.id.desc()).limit(1)
+        ).first()
+        audit_event = AuditEvent(
+            created_at=self._clock.now(),
+            actor=actor,
+            action=action,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            payload=payload,
+            prev_hash=last_hash or GENESIS_HASH,
+            hash="",
+        )
+        audit_event.hash = compute_hash(audit_event.prev_hash, _body(audit_event), self._hmac_key)
+        self._session.add(audit_event)
+        self._session.flush()
+        return audit_event
+
+    def _begin_exclusive(self) -> None:
+        """Toma el candado de proceso y el lock de escritura antes de leer el último hash."""
+        session = self._session
+        info = session.info
+        if not info.get(_HOOKED):
+            info[_HOOKED] = True
+
+            @event.listens_for(session, "after_transaction_end")
+            def _release(_session: Session, transaction: SessionTransaction) -> None:
+                if transaction.parent is None and info.pop(_HOLDS_LOCK, False):
+                    self._lock.release()
+
+        if not info.get(_HOLDS_LOCK):
+            if not self._lock.acquire(timeout=_LOCK_TIMEOUT_SECONDS):
+                raise TimeoutError("No se pudo obtener el candado de la cadena de auditoría.")
+            info[_HOLDS_LOCK] = True
+        connection = session.connection()
+        if connection.dialect.name != "sqlite":
+            return
+        raw = connection.connection.driver_connection
+        # Si ya hay una transacción abierta con escrituras, el lock de escritura ya se tiene.
+        if raw is not None and not getattr(raw, "in_transaction", False):
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 
 def verify_chain(session: Session, hmac_key: bytes | None = None) -> ChainVerification:
     """Recorre toda la cadena y detecta contenido alterado o eslabones eliminados."""
     expected_prev = GENESIS_HASH
     checked = 0
-    for event in session.scalars(select(AuditEvent).order_by(AuditEvent.id)):
-        if event.prev_hash != expected_prev:
+    for ev in session.scalars(select(AuditEvent).order_by(AuditEvent.id)):
+        if ev.prev_hash != expected_prev:
             return ChainVerification(
-                False, checked, event.id, "Eslabón faltante o cadena rota (prev_hash no coincide)"
+                False, checked, ev.id, "Eslabón faltante o cadena rota (prev_hash no coincide)"
             )
-        if compute_hash(event.prev_hash, _body(event), hmac_key) != event.hash:
-            return ChainVerification(False, checked, event.id, "Contenido alterado (hash inválido)")
-        expected_prev = event.hash
+        if compute_hash(ev.prev_hash, _body(ev), hmac_key) != ev.hash:
+            return ChainVerification(False, checked, ev.id, "Contenido alterado (hash inválido)")
+        expected_prev = ev.hash
         checked += 1
     return ChainVerification(True, checked)

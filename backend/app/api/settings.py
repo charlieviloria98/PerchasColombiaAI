@@ -40,5 +40,12 @@ def update_setting(
 ) -> SettingResponse:
     session_id: str | None = getattr(request.state, "session_id", None)
     session_ref = SessionStore.public_id(session_id) if session_id else None
-    value = service.set(clave, body.valor, actor="panel", session_ref=session_ref)
+    value = service.set(
+        clave,
+        body.valor,
+        actor="panel",
+        session_ref=session_ref,
+        client_ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
     return SettingResponse(clave=clave, valor=value)
