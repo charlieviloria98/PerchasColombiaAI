@@ -1,0 +1,212 @@
+/* Tokens del sistema de diseño "Puntada" (DISENO.md, sección 13.1).
+   Los componentes usan roles (--color-surface), nunca hex directos.
+   Tema: sin atributo data-theme se sigue prefers-color-scheme; con
+   data-theme="light" o "dark" manda la elección manual del usuario. */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f6f3ed;
+  --color-surface: #ffffff;
+  --color-surface-2: #fbf9f5;
+  --color-surface-3: #efebe3;
+  --color-border: #ddd6c9;
+  --color-border-strong: #8a8174;
+  --color-text: #1c1b19;
+  --color-text-2: #55504a;
+  --color-text-muted: #655f56;
+  --color-primary: #1f3a5f;
+  --color-primary-hover: #172c49;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #e3edf9;
+  --color-accent: #9d2c6b;
+  --color-accent-soft: #f7e4ee;
+  --color-focus: #1f3a5f;
+  --color-danger: #a11d2e;
+  --color-on-danger: #ffffff;
+  --color-sim-bg: #f5c518;
+  --color-sim-fg: #1f1500;
+
+  --st-pendiente-fg: #4a4f57;
+  --st-pendiente-bg: #eceef0;
+  --st-programado-fg: #1d4f91;
+  --st-programado-bg: #e3edf9;
+  --st-procesando-fg: #8a4b00;
+  --st-procesando-bg: #fcefd2;
+  --st-publicado-fg: #1b6b3a;
+  --st-publicado-bg: #dff1e5;
+  --st-fallido-fg: #a11d2e;
+  --st-fallido-bg: #fbe3e5;
+  --st-reprogramado-fg: #0f6b73;
+  --st-reprogramado-bg: #dcf0f1;
+  --st-omitido-fg: #5e5547;
+  --st-omitido-bg: #efe9dd;
+
+  --sem-exito-fg: #1b6b3a;
+  --sem-exito-bg: #dff1e5;
+  --sem-aviso-fg: #8a4b00;
+  --sem-aviso-bg: #fcefd2;
+  --sem-error-fg: #a11d2e;
+  --sem-error-bg: #fbe3e5;
+  --sem-info-fg: #1d4f91;
+  --sem-info-bg: #e3edf9;
+
+  --chart-instagram: #9d2c6b;
+  --chart-facebook: #1f3a5f;
+  --chart-tiktok: #0f6b73;
+  --chart-whatsapp: #8a4b00;
+
+  --shadow-card: 0 1px 2px rgba(60, 45, 20, 0.06);
+  --shadow-pop: 0 8px 24px rgba(40, 30, 10, 0.14), 0 2px 6px rgba(40, 30, 10, 0.08);
+  --shadow-modal: 0 24px 64px rgba(30, 20, 5, 0.28);
+  --scrim: rgba(20, 15, 5, 0.6);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #15161a;
+  --color-surface: #1d1f24;
+  --color-surface-2: #25282e;
+  --color-surface-3: #2e3238;
+  --color-border: #343841;
+  --color-border-strong: #767b84;
+  --color-text: #eeeae2;
+  --color-text-2: #b8b3a8;
+  --color-text-muted: #a8a398;
+  --color-primary: #8db4e8;
+  --color-primary-hover: #a8c6f0;
+  --color-on-primary: #0e1a2b;
+  --color-primary-soft: #1e3250;
+  --color-accent: #e57fb0;
+  --color-accent-soft: #40202f;
+  --color-focus: #8db4e8;
+  --color-danger: #ffa3a8;
+  --color-on-danger: #2a0a0e;
+  --color-sim-bg: #f5c518;
+  --color-sim-fg: #1f1500;
+
+  --st-pendiente-fg: #c4c9d1;
+  --st-pendiente-bg: #2b2f36;
+  --st-programado-fg: #9cc2f5;
+  --st-programado-bg: #1e3250;
+  --st-procesando-fg: #f0c066;
+  --st-procesando-bg: #3a2c10;
+  --st-publicado-fg: #86d9a0;
+  --st-publicado-bg: #14361f;
+  --st-fallido-fg: #ffa3a8;
+  --st-fallido-bg: #4a1a20;
+  --st-reprogramado-fg: #7fd6dd;
+  --st-reprogramado-bg: #11393d;
+  --st-omitido-fg: #cfc6b2;
+  --st-omitido-bg: #35302a;
+
+  --sem-exito-fg: #86d9a0;
+  --sem-exito-bg: #14361f;
+  --sem-aviso-fg: #f0c066;
+  --sem-aviso-bg: #3a2c10;
+  --sem-error-fg: #ffa3a8;
+  --sem-error-bg: #4a1a20;
+  --sem-info-fg: #9cc2f5;
+  --sem-info-bg: #1e3250;
+
+  --chart-instagram: #e57fb0;
+  --chart-facebook: #8db4e8;
+  --chart-tiktok: #7fd6dd;
+  --chart-whatsapp: #f0c066;
+
+  --shadow-card: none;
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.65);
+}
+
+/* Primera visita: respeta el esquema del sistema operativo si el usuario no eligió. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --color-bg: #15161a;
+    --color-surface: #1d1f24;
+    --color-surface-2: #25282e;
+    --color-surface-3: #2e3238;
+    --color-border: #343841;
+    --color-border-strong: #767b84;
+    --color-text: #eeeae2;
+    --color-text-2: #b8b3a8;
+    --color-text-muted: #a8a398;
+    --color-primary: #8db4e8;
+    --color-primary-hover: #a8c6f0;
+    --color-on-primary: #0e1a2b;
+    --color-primary-soft: #1e3250;
+    --color-accent: #e57fb0;
+    --color-accent-soft: #40202f;
+    --color-focus: #8db4e8;
+    --color-danger: #ffa3a8;
+    --color-on-danger: #2a0a0e;
+
+    --st-pendiente-fg: #c4c9d1;
+    --st-pendiente-bg: #2b2f36;
+    --st-programado-fg: #9cc2f5;
+    --st-programado-bg: #1e3250;
+    --st-procesando-fg: #f0c066;
+    --st-procesando-bg: #3a2c10;
+    --st-publicado-fg: #86d9a0;
+    --st-publicado-bg: #14361f;
+    --st-fallido-fg: #ffa3a8;
+    --st-fallido-bg: #4a1a20;
+    --st-reprogramado-fg: #7fd6dd;
+    --st-reprogramado-bg: #11393d;
+    --st-omitido-fg: #cfc6b2;
+    --st-omitido-bg: #35302a;
+
+    --sem-exito-fg: #86d9a0;
+    --sem-exito-bg: #14361f;
+    --sem-aviso-fg: #f0c066;
+    --sem-aviso-bg: #3a2c10;
+    --sem-error-fg: #ffa3a8;
+    --sem-error-bg: #4a1a20;
+    --sem-info-fg: #9cc2f5;
+    --sem-info-bg: #1e3250;
+
+    --chart-instagram: #e57fb0;
+    --chart-facebook: #8db4e8;
+    --chart-tiktok: #7fd6dd;
+    --chart-whatsapp: #f0c066;
+
+    --shadow-card: none;
+    --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+    --scrim: rgba(0, 0, 0, 0.65);
+  }
+}
+
+html {
+  font-size: 100%;
+  font-family: 'IBM Plex Sans', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Puntada: separador y barra de carga */
+.stitch-line {
+  height: 0;
+  border-top: 1.5px dashed var(--color-border-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

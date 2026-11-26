@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { X } from 'lucide-react';
+import { useIsSimulator } from '../../api/hooks';
+import { cn } from '../../lib/format';
+import { useFocusTrap, useMediaQuery } from '../../lib/hooks';
+import { IconButton } from '../ui/Button';
+import { SimulatorRibbon } from '../ui/SimulatorBadge';
+import { SidebarContent } from './Sidebar';
+import { Topbar } from './Topbar';
+
+function Drawer({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusTrap(ref, true, onClose);
+  return (
+    <div className="fixed inset-0 z-[55]">
+      <div className="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" data-testid="drawer-scrim" onClick={onClose} />
+      <div
+        ref={ref}
+        id="menu-cajon"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menú de navegación"
+        tabIndex={-1}
+        className="drawer-in absolute inset-y-0 left-0 w-72 bg-surface shadow-modal"
+      >
+        <div className="absolute right-2 top-2 z-10">
+          <IconButton label="Cerrar menú" onClick={onClose}>
+            <X size={20} aria-hidden="true" />
+          </IconButton>
+        </div>
+        <SidebarContent onNavigate={onClose} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Estructura de la aplicación (DISENO.md sección 7):
+ * cinta SIMULADOR (condicional) > barra superior > menú lateral (264 px fijo >= 1024 px,
+ * cajón < 1024 px) > contenido. Primer elemento enfocable: "Saltar al contenido".
+ */
+export function AppShell() {
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const simulator = useIsSimulator();
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const first = useRef(true);
+
+  useEffect(() => {
+    setDrawerOpen(false);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    mainRef.current?.focus();
+    window.scrollTo?.(0, 0);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isDesktop) setDrawerOpen(false);
+  }, [isDesktop]);
+
+  return (
+    <div className="min-h-screen bg-bg">
+      <a
+        href="#contenido"
+        className="sr-only z-[80] rounded-md bg-primary px-4 py-2 font-semibold text-primary-on focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Saltar al contenido
+      </a>
+
+      {simulator ? <SimulatorRibbon /> : null}
+
+      {isDesktop ? (
+        <aside
+          aria-label="Menú lateral"
+          className={cn('fixed bottom-0 left-0 z-30 w-66 border-r border-line bg-surface', simulator ? 'top-9' : 'top-0')}
+        >
+          <SidebarContent />
+        </aside>
+      ) : null}
+
+      <div className={cn(isDesktop && 'pl-66')}>
+        <Topbar simulator={simulator} drawerOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
+        <main
+          id="contenido"
+          ref={mainRef}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-page px-4 py-6 outline-none sm:px-6 lg:px-8"
+        >
+          <Outlet />
+        </main>
+      </div>
+
+      {!isDesktop && drawerOpen ? <Drawer onClose={() => setDrawerOpen(false)} /> : null}
+    </div>
+  );
+}

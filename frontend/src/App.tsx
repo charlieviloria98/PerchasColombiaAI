@@ -1,0 +1,57 @@
+import { Suspense, lazy, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { isUnauthorized, subscribeAuth } from './api/client';
+import { AppShell } from './components/layout/AppShell';
+import { UnauthorizedScreen } from './components/layout/UnauthorizedScreen';
+import { SkeletonRows } from './components/ui/Skeleton';
+import Dashboard from './pages/Dashboard';
+
+// Cada pantalla se carga bajo demanda (code splitting).
+const Calendario = lazy(() => import('./pages/Calendario'));
+const Publicar = lazy(() => import('./pages/Publicar'));
+const Historial = lazy(() => import('./pages/Historial'));
+const Drive = lazy(() => import('./pages/Drive'));
+const Campanas = lazy(() => import('./pages/Campanas'));
+const Prioridades = lazy(() => import('./pages/Prioridades'));
+const Estadisticas = lazy(() => import('./pages/Estadisticas'));
+const Errores = lazy(() => import('./pages/Errores'));
+const Redes = lazy(() => import('./pages/Redes'));
+const Horarios = lazy(() => import('./pages/Horarios'));
+const Control = lazy(() => import('./pages/Control'));
+const Configuracion = lazy(() => import('./pages/Configuracion'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<SkeletonRows rows={4} />}>{children}</Suspense>;
+}
+
+/**
+ * Rutas del panel (DISENO.md sección 8). Si el backend responde 401 en cualquier llamada,
+ * se reemplaza todo por la pantalla "Abra el panel desde el acceso directo".
+ */
+export default function App() {
+  const unauthorized = useSyncExternalStore(subscribeAuth, isUnauthorized, isUnauthorized);
+  if (unauthorized) return <UnauthorizedScreen />;
+
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Dashboard />} />
+        <Route path="calendario" element={<Lazy><Calendario /></Lazy>} />
+        <Route path="publicar" element={<Lazy><Publicar /></Lazy>} />
+        <Route path="historial" element={<Lazy><Historial /></Lazy>} />
+        <Route path="drive" element={<Lazy><Drive /></Lazy>} />
+        <Route path="campanas" element={<Lazy><Campanas /></Lazy>} />
+        <Route path="prioridades" element={<Lazy><Prioridades /></Lazy>} />
+        <Route path="estadisticas" element={<Lazy><Estadisticas /></Lazy>} />
+        <Route path="errores" element={<Lazy><Errores /></Lazy>} />
+        <Route path="redes" element={<Lazy><Redes /></Lazy>} />
+        <Route path="horarios" element={<Lazy><Horarios /></Lazy>} />
+        <Route path="control" element={<Lazy><Control /></Lazy>} />
+        <Route path="configuracion/*" element={<Lazy><Configuracion /></Lazy>} />
+        <Route path="*" element={<Lazy><NotFound /></Lazy>} />
+      </Route>
+    </Routes>
+  );
+}
