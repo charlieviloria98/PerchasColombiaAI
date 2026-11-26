@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -161,3 +162,11 @@ class CommercialCalendar(TimestampMixin, Base):
     region: Mapped[str] = mapped_column(String(60), default="CO", nullable=False)
     relevance: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     source: Mapped[str | None] = mapped_column(String(200))
+    # Fase 6: regla de cálculo, marca verificada/por confirmar y datos para propuestas.
+    event_key: Mapped[str | None] = mapped_column(String(60))
+    rule: Mapped[str | None] = mapped_column(String(300))
+    verified: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
+    suggested_categories: Mapped[list[str] | None] = mapped_column(JSON)
+    lead_days: Mapped[int | None] = mapped_column(Integer)

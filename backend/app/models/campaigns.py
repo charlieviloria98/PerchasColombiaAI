@@ -42,6 +42,11 @@ class Campaign(TimestampMixin, Base):
     ends_on: Mapped[date | None] = mapped_column(Date)
     drive_folder_id: Mapped[str | None] = mapped_column(String(200))
     priority: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Fase 6: redes, frecuencia máxima semanal, condiciones autorizadas y carpeta de Drive.
+    platforms: Mapped[list[str] | None] = mapped_column(JSON)
+    max_per_week: Mapped[int | None] = mapped_column(Integer)
+    authorized_conditions: Mapped[str | None] = mapped_column(Text)
+    drive_folder_path: Mapped[str | None] = mapped_column(String(300))
 
     products: Mapped[list[CampaignProduct]] = relationship(
         back_populates="campaign", cascade="all, delete-orphan"
