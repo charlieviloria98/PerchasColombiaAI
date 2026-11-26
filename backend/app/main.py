@@ -8,10 +8,14 @@ from contextlib import asynccontextmanager, suppress
 
 import uvicorn
 from fastapi import FastAPI
+from starlette.concurrency import run_in_threadpool
 
 from app import __version__
+from app.api import automation as automation_api
 from app.api import bootstrap, csrf, health, root
 from app.api import settings as settings_api
+from app.automation.engine import AutomationEngine
+from app.automation.events import verify_job_events_chain
 from app.core.acl import acl_problem_message, check_directory_acl
 from app.core.audit import verify_chain
 from app.core.audit_key import get_or_create_audit_key
@@ -41,6 +45,7 @@ def create_app(
     clock: Clock | None = None,
     bootstrap_sink: BootstrapSink | None = None,
     secret_store: SecretStore | None = None,
+    start_automation: bool = False,
 ) -> FastAPI:
     """Fábrica de la aplicación. Importar este módulo no tiene efectos secundarios.
 
@@ -48,6 +53,8 @@ def create_app(
     producción, ``FileBootstrapSink``; en pruebas, una función que lo captura).
     Con ``secret_store`` la auditoría se encadena con HMAC (``k_audit``) y la cadena se
     verifica al arrancar (F1-11); si está rota se avisa y la automatización queda en pausa.
+    La cadena de ``job_events`` (mismo ``k_audit``, M-05) se verifica igual. Con
+    ``start_automation=True`` (producción) se recupera lo vencido y arranca el scheduler.
     """
     settings = settings or get_settings()
     settings.ensure_dirs()
@@ -73,13 +80,25 @@ def create_app(
                     "Cadena de auditoría rota: automatización en pausa",
                     extra={"evento_id": verification.broken_event_id},
                 )
+            with app.state.session_factory() as db:
+                job_verification = verify_job_events_chain(db, app.state.audit_key)
+            app.state.job_events_chain_ok = job_verification.ok
+            if not job_verification.ok:
+                app.state.automation_paused = True
+                logger.critical(
+                    "Cadena de job_events rota: automatización en pausa",
+                    extra={"evento_id": job_verification.broken_event_id},
+                )
         # El token de arranque se emite cuando todo está listo: su reloj de 120 s empieza aquí.
         token = bootstrap_store.issue()
         if bootstrap_sink is not None:
             bootstrap_sink(token)
+        if start_automation:
+            await run_in_threadpool(app.state.automation.start)
         try:
             yield
         finally:
+            await run_in_threadpool(app.state.automation.shutdown)
             logger.info("Deteniendo Perchas Colombia AI")
             sessions.revoke_all()
             if isinstance(bootstrap_sink, FileBootstrapSink):
@@ -107,6 +126,14 @@ def create_app(
     app.state.audit_key = None
     app.state.audit_chain_ok = True
     app.state.automation_paused = False
+    app.state.job_events_chain_ok = True
+    app.state.automation = AutomationEngine(
+        factory=app.state.session_factory,
+        clock=app_clock,
+        data_dir=settings.db_dir,
+        external_pause=lambda: bool(getattr(app.state, "automation_paused", True)),
+        audit_key_provider=lambda: getattr(app.state, "audit_key", None),
+    )
 
     register_error_handlers(app)
     # Sin CORSMiddleware a propósito: el panel se sirve desde el mismo origen.
@@ -120,6 +147,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(csrf.router)
     app.include_router(settings_api.router)
+    app.include_router(automation_api.router)
     app.include_router(bootstrap.router)
     app.include_router(root.router)
     return app
@@ -137,6 +165,7 @@ def run() -> None:
         settings,
         bootstrap_sink=FileBootstrapSink(settings.bootstrap_token_path),
         secret_store=KeyringSecretStore(),
+        start_automation=True,
     )
     sock = bind_exclusive_socket(settings.host, settings.port)  # F1-06
     config = uvicorn.Config(
