@@ -19,12 +19,13 @@ import dataclasses
 from collections.abc import Callable
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.models import AuthorizedFacts, PromotionFact
 from app.ai.validators import CopyValidator
 from app.automation.revalidation import OK, PublishContext, RevalidationResult
-from app.models.campaigns import Promotion
+from app.models.campaigns import CampaignProduct, Promotion
 
 FactsProvider = Callable[[Session, PublishContext, datetime], AuthorizedFacts]
 
@@ -37,6 +38,14 @@ class DbFactsProvider:
 
     def __call__(self, session: Session, ctx: PublishContext, now: datetime) -> AuthorizedFacts:
         base = self._base() if callable(self._base) else self._base
+        if ctx.campaign_id is not None and session is not None:
+            # C-01: los nombres de producto de la campaña autorizan sus propios números.
+            names = session.scalars(
+                select(CampaignProduct.name).where(CampaignProduct.campaign_id == ctx.campaign_id)
+            ).all()
+            if names:
+                merged = tuple(dict.fromkeys((*base.product_names, *names)))
+                base = dataclasses.replace(base, product_names=merged)
         if ctx.promotion_id is None:
             return base
         promo = session.get(Promotion, ctx.promotion_id)

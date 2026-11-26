@@ -162,7 +162,6 @@ LEGIT = [
     "Niños y niñas: pingüinos, cigüeñas y años de experiencia en tela, ñandú y más.",
     "Diseños hechos a mano con cariño: «tu logo» en “alta calidad” — sin afán…",
     "Línea por línea: bordado de logos para equipos, empresas y colegios (todo a medida).",
-    "Atendemos de 8:00 - 17:00 en la ciudad para tu equipo de trabajo, escríbenos aquí.",
     "Camiseta con a\u0301cabados (e + marca compuesta) cuidados para tu equipo de trabajo",
 ]
 
@@ -172,6 +171,14 @@ def test_F5_03_textos_legitimos_en_espanol_siguen_pasando(text: str) -> None:
     text = unicodedata.normalize("NFC", text)
     assert validate(text) == [], text
     assert revalidate(text) == (True, "")
+
+
+def test_F5_03_horario_solo_pasa_si_esta_autorizado() -> None:
+    """C-01 (2.ª reauditoría): ningún número es inocuo por defecto; el horario se autoriza."""
+    text = "Atendemos de 8:00 - 17:00 en la ciudad para tu equipo de trabajo, escríbenos aquí."
+    assert any(r.startswith("NUMERO") for r in validate(text))
+    facts = AuthorizedFacts(approved_claims=("Atendemos de 8:00 a 17:00",))
+    assert validate(text, facts) == []
 
 
 def test_F5_03_datos_autorizados_siguen_pasando() -> None:

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -28,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.budget import use_gate
 from app.ai.errors import AIBudgetExceededError, AIError
-from app.ai.models import AuthorizedFacts, GenerationMeta
+from app.ai.models import AuthorizedFacts, GenerationMeta, TokenUsage
 from app.ai.prompts import redact_bounded
 from app.core.clock import Clock, to_local
 from app.models.ai_analytics import AIGeneration, AIUsageDaily, Notification
@@ -36,11 +37,16 @@ from app.models.enums import AIGenerationStatus, NotificationLevel
 from app.schemas.settings import IaConfig
 from app.services.notification_service import create_notification
 
+logger = logging.getLogger(__name__)
+
 MICRO: Final[int] = 1_000_000
 WARNING_FRACTION: Final[float] = 0.8
 #: Tope diario = 25 % del mensual (la configuración solo guarda el mensual).
 DAILY_FRACTION: Final[float] = 0.25
 BUDGET_ENTITY: Final[str] = "ai_budget"
+#: R-02: fila de ``ai_usage_daily`` para el gasto POSIBLEMENTE cobrado que no se pudo atribuir a
+#: una generación (cancelación o excepción inesperada con una petición en vuelo).
+UNCONFIRMED_MODEL: Final[str] = "no_confirmado"
 
 #: Reservas en curso (M-02), compartidas por todos los ``CostGuard`` del proceso que usan la misma
 #: base de datos (clave = identidad del motor/conexión). Se descuentan del tope antes de llamar.
@@ -186,8 +192,12 @@ class CostGuard:
     def budget_scope(self) -> Iterator[None]:
         """Instala este guard como compuerta del proveedor durante una generación.
 
-        Si la generación falla con algo que no es ``AIError`` nadie llamará a ``record``: se
-        libera aquí para no dejar presupuesto retenido para siempre.
+        Si la generación falla con algo que no es ``AIError`` (cancelación, ``KeyboardInterrupt``,
+        un error inesperado) nadie llamará a ``record``. R-02: lo retenido (reservas de peticiones
+        que pudieron llegar a la API y costos reales aún sin registrar) se anota como gasto NO
+        CONFIRMADO en ``ai_usage_daily`` (modelo ``no_confirmado``) y luego se libera. Si no se
+        puede anotar, la reserva se queda retenida (fallo seguro: cuenta en el tope hasta
+        reiniciar).
         """
         try:
             with use_gate(self):
@@ -195,8 +205,41 @@ class CostGuard:
         except AIError:
             raise  # el llamador registra el gasto y luego llama a release_held
         except BaseException:
-            self.release_held()
+            self._persist_unconfirmed()
             raise
+
+    def _persist_unconfirmed(self) -> None:
+        amount = self._held
+        if amount <= 0:
+            self.release_held()
+            return
+        now = self._clock.now()
+        meta = GenerationMeta(
+            provider="desconocido",
+            model=UNCONFIRMED_MODEL,
+            prompt_version="",
+            prompt_sha256="",
+            prompt_text="",
+            usage=TokenUsage(),
+            cost_micro_usd=amount,
+            calls=1,
+            stop_reason="error",
+            unconfirmed_cost_micro_usd=amount,
+        )
+        try:
+            with Session(self._session.get_bind()) as side:
+                CostGuard(side, self._clock, self._settings)._accumulate(
+                    UNCONFIRMED_MODEL, meta, now
+                )
+                side.commit()
+        except Exception:
+            logger.exception("No se pudo anotar el gasto de IA no confirmado; queda retenido")
+            return
+        logger.warning(
+            "Gasto de IA no confirmado anotado de forma conservadora",
+            extra={"costo_micro_usd": amount},
+        )
+        self.release_held()
 
     def _notify_once(self, suffix: str, level: NotificationLevel, title: str) -> None:
         month = self._month_start().strftime("%Y-%m")
@@ -250,6 +293,7 @@ class CostGuard:
             "request_id": meta.request_id,
             "tokens_cache_lectura": usage.cache_read_tokens,
             "tokens_cache_escritura": usage.cache_creation_tokens,
+            "costo_no_confirmado_micro_usd": meta.unconfirmed_cost_micro_usd,
         }
         row = AIGeneration(
             post_id=post_id,

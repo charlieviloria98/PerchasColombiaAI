@@ -32,6 +32,13 @@ from urllib.parse import urlsplit
 
 from app.ai.emoji import find_emojis
 from app.ai.models import AuthorizedFacts, PlatformCopy, Recommendation
+from app.ai.structural import (
+    StructuralFacts,
+    check_structure,
+    compact_joined,
+    compact_spelled,
+    spelled_runs,
+)
 from app.core.clock import Clock, SystemClock
 from app.models.enums import Platform
 
@@ -530,6 +537,9 @@ class CopyValidator:
         found += self._check_money(norm, semantic, auth)  # (b)
         found += self._check_claims(semantic, auth)  # (c)
         found += self._check_language(norm)  # (i)
+        # C-01 (2.ª reauditoría): reglas estructurales de lista blanca (``ai/structural.py``).
+        structural = check_structure(norm, StructuralFacts.build(facts, moment))
+        found += [Violation(f.rule, f.detail) for f in structural]
 
         unique = tuple(dict.fromkeys(found))
         return ValidationReport(unique)
@@ -599,9 +609,17 @@ class CopyValidator:
 
     def check_blocklist(self, norm: str) -> list[Violation]:
         base = fold(norm)
+        hits: list[str] = []
+        # C-01: dentro de una secuencia deletreada el término puede ir pegado a un conector
+        # ("a p e t r o" -> "apetro"): se busca como subcadena de cada secuencia.
+        for run in spelled_runs(base):
+            for form in (run, run.translate(_LEET)):
+                hits += [t for t in self._blocklist if len(t) >= 3 and t in form and t not in hits]
+        # C-01: también sobre la forma compactada ("p e t r o", "p.e.t.r.o", "pe-tro" -> petro).
+        spelled = compact_spelled(base)
+        base = "\n".join((base, spelled, compact_joined(spelled)))
         leet = base.translate(_LEET)
         collapsed = _collapse_repeats(leet)
-        hits: list[str] = []
         for variant, terms in ((base, self._blocklist), (leet, self._blocklist),
                                (collapsed, self._blocklist_collapsed)):  # fmt: skip
             for term in terms:

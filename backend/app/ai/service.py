@@ -109,6 +109,10 @@ class CopyService:
         facts = dataclasses.replace(
             context.facts,
             promotions=tuple(p for p in context.facts.promotions if p.is_valid_at(now)),
+            # C-01: el nombre del producto (dato de configuración) autoriza sus propios números.
+            product_names=tuple(
+                dict.fromkeys((*context.facts.product_names, context.product.name))
+            ),
         )
         base = dataclasses.replace(context, facts=facts)
         pending: list[Platform] = list(dict.fromkeys(context.platforms))

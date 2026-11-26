@@ -116,6 +116,58 @@ ASCII (`8)`, `:/`, `>.<`, `uwu`...) y cualquier no-ASCII fuera de la lista se re
 permitidos (no hay lista autorizada). Un texto que supera el límite de la red + 500 devuelve solo LONGITUD sin
 ejecutar el resto (B-01); los regex de contacto son lineales (prueba con 50 000 caracteres).
 
+### C-01, segunda reauditoría: reglas estructurales de lista blanca (`ai/structural.py`)
+
+Las listas negras de patrones ASCII fallaron dos veces (`70 dcto`, `300:987:6543`,
+`web:perchas-tienda.com`, `p e t r o`, `:]`...). Ahora, además de las reglas anteriores, se aplican
+cinco reglas que describen lo PERMITIDO, sobre el texto canonicalizado y plegado (y sobre una forma
+compactada para lo deletreado):
+
+1. **NUMERO**. Todo dígito debe formar parte de un número que esté en `AuthorizedFacts`: precios,
+   cifras de promociones vigentes y de afirmaciones aprobadas, fechas de vigencia (día, mes, año,
+   `dd/mm`, `dd/mm/aaaa`) y el teléfono/WhatsApp oficial. Se comparan solo los dígitos
+   (`45.000` = `45000`). **Lista de números inocuos: vacía.** Números en letras: se rechazan 2 o más
+   seguidos, uno junto a una unidad o símbolo (`por ciento`, `x ciento`, `pesos`, `mil`, `lucas`,
+   `off`, `dcto`, `c/u`, `por uno`...), uno detrás de una palabra de precio (`desde`, `solo`,
+   `vale`, `cuesta`, `precio`, `paga`) y la mezcla de dígitos y letras (`300 nueve ocho siete`).
+2. **URL**. Se retiran los hosts autorizados (y `wa.me`/`api.whatsapp.com` con el número oficial) y se
+   rechaza cualquier `etiqueta SEPARADOR tld` con un TLD conocido. Separadores: cualquier racha de 1 a
+   3 signos, `_`, `[.]`, `(.)`, `(punto)`, `punto`, `dot`, con o sin espacios. Los TLD que son
+   palabras comunes (`me`, `es`, `la`, `tienda`, `shop`, `online`, `info`, `app`...) solo cuentan con
+   `.` `,` `;` `_` pegados. También se rechazan `http`, `https`, `ftp` y `www` sueltos.
+3. **ESPACIADO**. Toda secuencia de 3 o más letras/dígitos sueltos separados por espacios, puntos,
+   guiones o guiones bajos se rechaza siempre, salvo `S.A.S.`, tallas (`S M L XL`) y conectores
+   de una letra (`y o a e u`). La lista de bloqueo se busca también en la forma compactada
+   (`p e t r o`, `p.e.t.r.o`, `pe-tro`, `a p e t r o` -> BLOQUEO).
+4. **AFIRMACION** (promesas). Garantía, devolución (`te devolvemos`, `te regresamos la plata`),
+   plazos (`despach*`, `entreg*`, `llega hoy/mañana`, `lo recibes mañana`, `mismo día`), envío y
+   domicilio, gratis/regalo/obsequio, descuentos sin cifra (`dcto`, `rebaja`, `oferta`, `mitad`,
+   `medio precio`, `2x1`, `paga 2 lleva 3`), superlativos de venta (`más vendidos`) y propiedades de
+   la tela (`antifluido`, `impermeable`, `antibacterial`...). Cada patrón solo pasa si el MISMO
+   patrón aparece en las condiciones comerciales autorizadas (lista en `PROMISE_PATTERNS`).
+5. **EMOJI**. Un token sin ninguna palabra de 2+ letras que contenga un símbolo de cara
+   (`: ; = ^ * < > ( ) [ ] { } | / \ ~ _ '`) se rechaza, salvo la puntuación española
+   (`...`, `¿¡`, `!!`, `?!`, `-`, `—`); también una cara pegada a una palabra (`camisetas:)`) o
+   separada por un espacio (`: )`).
+
+Cambios visibles para el dueño: un horario (`8:00 a 17:00`), un año, una talla numérica o cualquier
+otra cifra solo se publica si está en las afirmaciones aprobadas o en una promoción vigente. Las
+enumeraciones `a)`, `b)` se rechazan como emoticono (usar `a.` o guiones). Los hashtags con números
+también pasan por la regla 1. Los nombres de producto configurados (`AuthorizedFacts.product_names`,
+campo nuevo opcional) autorizan SOLO sus propios números ("Polo Ref 105"): `CopyService` añade el del
+contexto y `DbFactsProvider` los de la campaña del destino al publicar. Banco de 45 textos legítimos (`tests/ai/test_c01_estructural.py`): las
+reglas nuevas no rechazan ninguno; 1 de 45 (2,2 %) lo rechaza una regla anterior (`entreg*` sin su
+contexto aprobado), y se mantiene a propósito.
+
+R-02: ante un timeout de lectura, una conexión cortada después de enviar, un 5xx o una cancelación,
+la reserva NO se liquida en 0: se liquida con el costo MÁXIMO reservado y ese costo entra en
+`ai_usage_daily` (en `commercial_data["trazabilidad"]["costo_no_confirmado_micro_usd"]` queda cuánto
+es "no confirmado"). Si la excepción no es de dominio (cancelación), `CostGuard.budget_scope` anota lo
+retenido en `ai_usage_daily` con el modelo `no_confirmado`; si ni eso se puede, la reserva queda
+retenida hasta reiniciar (fallo seguro). Se liquidan en 0 los 4xx (la API rechaza antes de generar) y
+los fallos antes de enviar (`ConnectError`, `ConnectTimeout`, `PoolTimeout`, destino bloqueado). Tras
+un timeout de lectura no se reintenta en la misma ronda; los 5xx sí (cada intento reserva y cuenta).
+
 Las cifras, descuentos, garantías, plazos, materiales, teléfonos, URLs, correos y menciones solo se
 aceptan si coinciden literalmente con `AuthorizedFacts` (promociones vigentes según el `Clock`,
 precios y afirmaciones aprobados, contactos de la configuración). Las afirmaciones se comparan con su

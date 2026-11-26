@@ -97,6 +97,9 @@ class AuthorizedFacts:
     official_emails: tuple[str, ...] = ()
     allowed_domains: tuple[str, ...] = ()
     allowed_mentions: tuple[str, ...] = ()
+    #: C-01: nombres de producto configurados (catálogo o campaña). SOLO autorizan sus números
+    #: ("Polo Ref 105"); no autorizan promesas ni cifras comerciales.
+    product_names: tuple[str, ...] = ()
 
 
 ALL_PLATFORMS: tuple[Platform, ...] = (
@@ -217,6 +220,9 @@ class GenerationMeta:
     fallback_used: bool = False
     simulated: bool = False
     request_id: str | None = None
+    #: R-02: parte de ``cost_micro_usd`` que es el MÁXIMO reservado de peticiones posiblemente
+    #: cobradas sin respuesta (timeout de lectura, 5xx, corte tras enviar). Ya va incluida.
+    unconfirmed_cost_micro_usd: int = 0
 
 
 @dataclass(frozen=True)

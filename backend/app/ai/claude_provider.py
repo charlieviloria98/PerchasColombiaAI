@@ -26,6 +26,7 @@ mismo contrato que ``parse``: un modelo Pydantic validado.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import time
 from collections.abc import Callable
@@ -71,7 +72,7 @@ from app.ai.pricing import (
 )
 from app.ai.prompts import BuiltPrompt, build_analysis_prompt, build_copy_prompt
 from app.ai.transport import ANTHROPIC_BASE_URL, build_http_client
-from app.core.http import Resolver, default_resolver
+from app.core.http import BlockedRequestError, Resolver, default_resolver
 from app.core.logging import redact_text
 from app.core.secrets import SecretStore
 from app.schemas.settings import IaConfig
@@ -114,6 +115,38 @@ def _is_transient(exc: anthropic.APIError) -> bool:
         return True
     status = getattr(exc, "status_code", None)
     return isinstance(status, int) and (status in (408, 409, 429) or status >= 500)
+
+
+#: R-02: fallos de transporte ocurridos ANTES de enviar el cuerpo (la API no pudo procesarlo).
+_PRE_SEND_ERRORS: Final[tuple[type[BaseException], ...]] = (
+    httpx2.ConnectError,
+    httpx2.ConnectTimeout,
+    httpx2.PoolTimeout,
+    httpx2.UnsupportedProtocol,
+    BlockedRequestError,
+)
+
+
+def _possibly_billed(exc: BaseException) -> bool:
+    """R-02: ¿pudo Anthropic procesar (y facturar) la petición aunque no hubo respuesta útil?
+
+    * 4xx (validación, autenticación, permisos, 404, 413, 422, 429...): la API rechaza antes
+      de generar -> NO facturada.
+    * Fallo de transporte ANTES de enviar (conexión rechazada, DNS, destino bloqueado, timeout
+      de conexión o del pool) -> NO facturada.
+    * Todo lo demás (timeout de LECTURA, conexión cortada tras enviar, 5xx, cancelación,
+      excepciones inesperadas) -> POSIBLEMENTE facturada: se liquida con el costo máximo.
+    """
+    if isinstance(exc, anthropic.APIStatusError):
+        return exc.status_code >= 500
+    if isinstance(exc, anthropic.APIConnectionError):
+        cause: BaseException | None = exc.__cause__
+        while cause is not None:
+            if isinstance(cause, _PRE_SEND_ERRORS):
+                return False
+            cause = cause.__cause__ or cause.__context__
+        return True
+    return True
 
 
 def map_api_error(exc: anthropic.APIError) -> AIError:
@@ -218,20 +251,33 @@ class ClaudeProvider:
         calls = 0
         fallback_used = False
         tokens = max_tokens
+        unconfirmed_total = 0
         for attempt in range(2):
+            unconfirmed: list[int] = []  # R-02: costo máximo de peticiones posiblemente cobradas
             try:
-                response = self._call_with_retries(client, prompt, schema, model, effort, tokens)
+                response = self._call_with_retries(
+                    client, prompt, schema, model, effort, tokens, unconfirmed
+                )
             except AIError as error:
-                error.meta = self._meta(prompt, model, usage, cost, calls, "error", False)
+                cost += sum(unconfirmed)
+                unconfirmed_total += sum(unconfirmed)
+                error.meta = self._meta(
+                    prompt, model, usage, cost, calls + len(unconfirmed), "error", False
+                )
+                error.meta = dataclasses.replace(
+                    error.meta, unconfirmed_cost_micro_usd=unconfirmed_total
+                )
                 raise
             calls += response[1]
             call_usage, call_cost, used_fallback = self._usage(response[0], model)
-            usage, cost = usage + call_usage, cost + call_cost
+            usage, cost = usage + call_usage, cost + call_cost + sum(unconfirmed)
+            unconfirmed_total += sum(unconfirmed)
             fallback_used = fallback_used or used_fallback
             stop = cast("str | None", response[0].stop_reason)
             meta = self._meta(
                 prompt, model, usage, cost, calls, stop, fallback_used, response[0]._request_id
             )
+            meta = dataclasses.replace(meta, unconfirmed_cost_micro_usd=unconfirmed_total)
             if stop == "max_tokens" and attempt == 0:
                 logger.warning("Respuesta de IA truncada; se reintenta con más tokens")
                 tokens = TRUNCATION_RETRY_MAX_TOKENS
@@ -254,25 +300,43 @@ class ClaudeProvider:
         model: str,
         effort: Effort,
         max_tokens: int,
+        unconfirmed: list[int] | None = None,
     ) -> tuple[Any, int]:
-        """Una ronda: hasta 3 peticiones (reintentos transitorios), cada una con su reserva."""
+        """Una ronda: hasta 3 peticiones (reintentos transitorios), cada una con su reserva.
+
+        R-02: si la petición pudo haberse procesado sin que llegara la respuesta (timeout de
+        lectura, conexión cortada tras enviar, 5xx), la reserva se liquida con el costo MÁXIMO
+        estimado y se anota en ``unconfirmed`` (el llamador lo suma al costo registrado en
+        ``ai_usage_daily``). Tras un timeout o corte de lectura no se reintenta en la ronda.
+        Ante una cancelación u otra excepción la reserva queda retenida tal cual y
+        ``CostGuard.budget_scope`` la registra como gasto no confirmado.
+        """
         gate = current_gate()
+        pending = unconfirmed if unconfirmed is not None else []
         estimate = self._estimate_micro(prompt, model, max_tokens)
         for attempt in range(1, MAX_HTTP_ATTEMPTS_PER_ROUND + 1):
             reserved = gate.reserve(estimate) if gate is not None else 0
             try:
                 response = self._call(client, prompt, schema, model, effort, max_tokens)
             except anthropic.APIError as exc:
+                billed = _possibly_billed(exc)
                 if gate is not None:
-                    gate.settle(reserved, 0)  # sin respuesta no hay tokens facturados
-                if attempt < MAX_HTTP_ATTEMPTS_PER_ROUND and _is_transient(exc):
+                    gate.settle(reserved, reserved if billed else 0)
+                if billed:
+                    pending.append(estimate)
+                    logger.warning(
+                        "Petición de IA posiblemente cobrada sin respuesta; se cuenta el máximo",
+                        extra={"tipo": type(exc).__name__, "costo_micro_usd": estimate},
+                    )
+                read_failure = billed and isinstance(exc, anthropic.APIConnectionError)
+                if (
+                    attempt < MAX_HTTP_ATTEMPTS_PER_ROUND
+                    and _is_transient(exc)
+                    and not read_failure
+                ):
                     time.sleep(_RETRY_BACKOFF_SECONDS * attempt)
                     continue
                 raise map_api_error(exc) from exc
-            except BaseException:
-                if gate is not None:
-                    gate.settle(reserved, 0)
-                raise
             if gate is not None:
                 gate.settle(reserved, self._usage(response, model)[1])
             return response, attempt
