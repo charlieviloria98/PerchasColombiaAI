@@ -27,6 +27,7 @@ mismo contrato que ``parse``: un modelo Pydantic validado.
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, Final, Literal, TypeVar, cast
@@ -35,6 +36,7 @@ import anthropic
 import httpx2
 from pydantic import BaseModel, ValidationError
 
+from app.ai.budget import current_gate
 from app.ai.errors import (
     AIAuthError,
     AIBadRequestError,
@@ -86,6 +88,12 @@ ANALYSIS_MAX_TOKENS: Final[int] = 10_000
 TRUNCATION_RETRY_MAX_TOKENS: Final[int] = 16_000
 DEFAULT_RETRY_AFTER_SECONDS: Final[int] = 60
 MAX_RETRY_AFTER_SECONDS: Final[int] = 3_600
+#: Reintentos propios (el SDK va con ``max_retries=0``): cada petición HTTP reserva presupuesto.
+MAX_HTTP_ATTEMPTS_PER_ROUND: Final[int] = 3
+_RETRY_BACKOFF_SECONDS: Final[float] = 0.5
+#: Estimación conservadora de tokens de entrada (1 token por 2 caracteres + holgura).
+_CHARS_PER_TOKEN: Final[int] = 2
+_INPUT_MARGIN_TOKENS: Final[int] = 1_000
 
 Effort = Literal["low", "medium", "high"]
 DraftT = TypeVar("DraftT", bound=BaseModel)
@@ -98,6 +106,14 @@ def _retry_after(exc: anthropic.RateLimitError) -> int:
     except ValueError:
         return DEFAULT_RETRY_AFTER_SECONDS
     return max(1, min(seconds, MAX_RETRY_AFTER_SECONDS))
+
+
+def _is_transient(exc: anthropic.APIError) -> bool:
+    """Errores que el SDK reintentaba por su cuenta: conexión, 408, 409, 429 y 5xx."""
+    if isinstance(exc, anthropic.APIConnectionError):
+        return True
+    status = getattr(exc, "status_code", None)
+    return isinstance(status, int) and (status in (408, 409, 429) or status >= 500)
 
 
 def map_api_error(exc: anthropic.APIError) -> AIError:
@@ -164,7 +180,7 @@ class ClaudeProvider:
                 api_key=key,
                 base_url=ANTHROPIC_BASE_URL,
                 http_client=self._http_client,
-                max_retries=2,
+                max_retries=0,  # los reintentos son propios y cada uno reserva presupuesto (M-02)
             )
             self._client_key = key
         return self._client
@@ -203,25 +219,63 @@ class ClaudeProvider:
         fallback_used = False
         tokens = max_tokens
         for attempt in range(2):
-            calls += 1
             try:
-                response = self._call(client, prompt, schema, model, effort, tokens)
-            except anthropic.APIError as exc:
-                error = map_api_error(exc)
-                error.meta = self._meta(prompt, model, usage, cost, calls - 1, "error", False)
-                raise error from exc
-            call_usage, call_cost, used_fallback = self._usage(response, model)
+                response = self._call_with_retries(client, prompt, schema, model, effort, tokens)
+            except AIError as error:
+                error.meta = self._meta(prompt, model, usage, cost, calls, "error", False)
+                raise
+            calls += response[1]
+            call_usage, call_cost, used_fallback = self._usage(response[0], model)
             usage, cost = usage + call_usage, cost + call_cost
             fallback_used = fallback_used or used_fallback
-            stop = cast("str | None", response.stop_reason)
+            stop = cast("str | None", response[0].stop_reason)
             meta = self._meta(
-                prompt, model, usage, cost, calls, stop, fallback_used, response._request_id
+                prompt, model, usage, cost, calls, stop, fallback_used, response[0]._request_id
             )
             if stop == "max_tokens" and attempt == 0:
                 logger.warning("Respuesta de IA truncada; se reintenta con más tokens")
                 tokens = TRUNCATION_RETRY_MAX_TOKENS
                 continue
-            return self._finish(response, stop, schema, meta)
+            return self._finish(response[0], stop, schema, meta)
+        raise AssertionError("inalcanzable")  # pragma: no cover
+
+    def _estimate_micro(self, prompt: BuiltPrompt, model: str, max_tokens: int) -> int:
+        """Costo máximo posible de una petición (entrada estimada + ``max_tokens`` de salida)."""
+        input_tokens = (len(prompt.system) + len(prompt.user)) // _CHARS_PER_TOKEN
+        usage = TokenUsage(0, max_tokens, 0, input_tokens + _INPUT_MARGIN_TOKENS)  # escritura 1,25x
+        models = {model, DEFAULT_MODEL} if model in FALLBACK_CAPABLE_MODELS else {model}
+        return max(cost_micro_usd(m, usage, self._prices) for m in models if m in self._prices)
+
+    def _call_with_retries(
+        self,
+        client: anthropic.Anthropic,
+        prompt: BuiltPrompt,
+        schema: type[BaseModel],
+        model: str,
+        effort: Effort,
+        max_tokens: int,
+    ) -> tuple[Any, int]:
+        """Una ronda: hasta 3 peticiones (reintentos transitorios), cada una con su reserva."""
+        gate = current_gate()
+        estimate = self._estimate_micro(prompt, model, max_tokens)
+        for attempt in range(1, MAX_HTTP_ATTEMPTS_PER_ROUND + 1):
+            reserved = gate.reserve(estimate) if gate is not None else 0
+            try:
+                response = self._call(client, prompt, schema, model, effort, max_tokens)
+            except anthropic.APIError as exc:
+                if gate is not None:
+                    gate.settle(reserved, 0)  # sin respuesta no hay tokens facturados
+                if attempt < MAX_HTTP_ATTEMPTS_PER_ROUND and _is_transient(exc):
+                    time.sleep(_RETRY_BACKOFF_SECONDS * attempt)
+                    continue
+                raise map_api_error(exc) from exc
+            except BaseException:
+                if gate is not None:
+                    gate.settle(reserved, 0)
+                raise
+            if gate is not None:
+                gate.settle(reserved, self._usage(response, model)[1])
+            return response, attempt
         raise AssertionError("inalcanzable")  # pragma: no cover
 
     def _call(

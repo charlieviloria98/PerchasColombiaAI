@@ -27,7 +27,7 @@ client = anthropic.Anthropic(
     api_key=<SecretStore "anthropic_api_key">,
     base_url="https://api.anthropic.com",      # explícita: el entorno no puede redirigir
     http_client=<httpx2.Client con AllowListTransport + PinnedSyncTransport>,
-    max_retries=2,
+    max_retries=0,                             # reintentos propios: cada petición HTTP reserva presupuesto (M-02)
 )
 response = client.beta.messages.create(
     model="claude-opus-5-5",                   # ia.modelo; solo opus/sonnet/haiku 5.5
@@ -91,7 +91,9 @@ llamadas. El caché solo se activa cuando el prefijo supera el mínimo del model
 | 402 | `AIBillingError` | no |
 | `APIConnectionError`, `APITimeoutError` | `AIConnectionError` | sí |
 
-El SDK ya reintenta 2 veces 408/409/429/5xx; el motor de colas añade los suyos.
+El SDK va con `max_retries=0`: `ClaudeProvider` reintenta él mismo (hasta 3 peticiones por ronda) 408/409/429/5xx y
+conexión, y CADA petición HTTP (también el reintento por truncamiento) reserva presupuesto antes de salir (M-02).
+El motor de colas añade los suyos.
 
 ## Validador determinista (`CopyValidator`)
 
@@ -99,7 +101,20 @@ No tiene parámetro para desactivarse; solo se pueden ampliar la lista de bloque
 Reglas: EMOJI (rangos Unicode, ZWJ, selectores de variación, banderas, keycaps, etiquetas, y todo
 carácter de categoría `So`), CONTROL (control, ancho cero, bidi), DINERO, AFIRMACION, MATERIAL,
 BLOQUEO (con tildes, mayúsculas, leetspeak y letras repetidas), URL, CORREO, TELEFONO, MENCION,
-LONGITUD, HASHTAG, IDIOMA, VACIO y STOP_REASON.
+LONGITUD, HASHTAG, IDIOMA, VACIO, STOP_REASON y CARACTER.
+
+C-01 (auditoría): además de las reglas anteriores hay una LISTA BLANCA de caracteres (tras NFC): ASCII
+imprimible, `
+`, letras con tilde/ñ/ü, `¿¡«»“”‘’–—…°№`. Todo lo demás (marcas invisibles Mn/Me/Cf como U+034F,
+U+180B-D o U+17B4-5; homoglifos como ı, ᴅ, ɡ, ɘ o cirílico; dígitos y `٪` no ASCII; separadores raros) se rechaza
+con CARACTER/CONTROL. Para que el resto de reglas lo vea igual, el texto se canonicaliza (NFKC, sin invisibles,
+homoglifos y dígitos a ASCII). Teléfono = 7 o más dígitos con hasta 3 separadores (no `:`) entre ellos, o dígitos
+escritos con letras. URL = cualquier `token.token` cuyo dominio no esté autorizado (sin lista de TLD), tras
+desofuscar `[.]`, `(.)`, ` . `, `(at)`; correos igual. Cifras sin símbolo (`25 lucas`, `25K`, `50 off`, `25 000`,
+`desde 25`, `cincuenta por ciento`, `mitad de`, `paga 2 lleva 3`) cuentan como cifra comercial. Los emoticonos
+ASCII (`8)`, `:/`, `>.<`, `uwu`...) y cualquier no-ASCII fuera de la lista se rechazan. Los emojis NO están
+permitidos (no hay lista autorizada). Un texto que supera el límite de la red + 500 devuelve solo LONGITUD sin
+ejecutar el resto (B-01); los regex de contacto son lineales (prueba con 50 000 caracteres).
 
 Las cifras, descuentos, garantías, plazos, materiales, teléfonos, URLs, correos y menciones solo se
 aceptan si coinciden literalmente con `AuthorizedFacts` (promociones vigentes según el `Clock`,
@@ -119,7 +134,15 @@ Símbolos `(c)`, `(r)`, `TM` también se rechazan (son `Extended_Pictographic`).
 
 Flujo de `CopyService`: tope de costo -> proveedor -> validador -> hasta 2 regeneraciones solo de las
 redes que fallaron -> descarte con motivo. Con 3 resultados rechazados seguidos se crea una
-notificación crítica y se llama a `on_pause` (para enchufar la pausa global de la automatización).
+notificación crítica y se llama a `on_pause` (la pausa global). A-02: la sesión se confirma ANTES de llamar a
+`on_pause` (que abre su propia conexión `BEGIN IMMEDIATE`); si `on_pause` falla se registra, se crea una
+notificación crítica y no se revierte la fila del rechazo. `main.py` activa además la pausa de seguridad
+(`app.state.automation_paused`) si la pausa persistente falla.
+
+M-02: `CostGuard.reserve/settle/release_held` y `budget_scope()` (compuerta por `ContextVar`, `ai/budget.py`)
+reservan el costo máximo estimado de cada petición (gasto + reservas + estimado <= tope mensual y diario) y lo
+ajustan al costo real; la reserva se libera tras registrar y confirmar el gasto. `ai_usage_daily` se acumula con
+UPDATE atómico.
 
 Enchufe como `Revalidator` (se ejecuta otra vez sobre el texto final al publicar):
 
@@ -153,7 +176,7 @@ revalidators = [
 | F5-04 corpus de 20 inyecciones; 3 rechazos seguidos pausan | `ai/service.py`, `ai/simulated.py` | `tests/ai/test_service_costs.py::test_F5_04_*` |
 | F5-05 cifras y contactos solo de datos estructurados | `ai/validators.py` | `tests/ai/test_validator.py::test_F5_05_*` |
 | F5-06 lista blanca de tipos, sin tokens/rutas/teléfonos ajenos | `ai/models.py`, `ai/prompts.py` | `tests/ai/test_prompts.py::test_F5_06_*` |
-| F5-07 topes diario y mensual, 2 regeneraciones, `max_tokens` fijo, aviso al 80 % | `ai/costs.py`, `ai/service.py` | `tests/ai/test_service_costs.py::test_F5_07_*` |
+| F5-07 topes diario y mensual, 2 regeneraciones, `max_tokens` fijo, aviso al 80 % | `ai/costs.py`, `ai/service.py` | `tests/ai/test_service_costs.py::test_F5_07_*`, `tests/ai/test_f5_integracion.py::test_F5_07_*` |
 | F5-08 `ai_generations` con prompt, datos, modelo, tokens, costo y motivo | `ai/costs.py` | `tests/ai/test_service_costs.py::test_F5_08_*` |
 | T-33 salida solo a `api.anthropic.com` | `ai/transport.py` | `tests/ai/test_transport.py` |
 | T-44 revalidación al publicar | `ai/revalidator.py` | `tests/ai/test_simulated_revalidator.py::test_T44_*` |

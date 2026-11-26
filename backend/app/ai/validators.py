@@ -50,6 +50,12 @@ MAX_HASHTAGS_BY_PLATFORM: Final[dict[Platform, int]] = {
     Platform.TIKTOK: 8,
     Platform.WHATSAPP: 3,
 }
+#: C-01: lista blanca de caracteres (tras NFC). ASCII imprimible, salto de línea y letras y
+#: puntuación del español. Todo lo demás (invisibles, homoglifos, dígitos no ASCII, símbolos
+#: raros) se rechaza.
+ALLOWED_EXTRA_CHARS: Final[frozenset[str]] = frozenset("áéíóúüñÁÉÍÓÚÜÑ¿¡«»“”‘’–—…°№\n")
+#: Margen sobre el máximo de la red a partir del cual no se ejecutan más reglas (B-01).
+LENGTH_SHORT_CIRCUIT_MARGIN: Final[int] = 500
 MAX_CTA_CHARS: Final[int] = 200
 MIN_TEXT_CHARS: Final[int] = 20
 MIN_HASHTAG_BODY: Final[int] = 2
@@ -77,6 +83,10 @@ DEFAULT_BLOCKLIST: Final[tuple[str, ...]] = (
 DEFAULT_EMOTICONS: Final[tuple[str, ...]] = (
     ":)", ":-)", ":(", ":-(", ":D", ":-D", ";)", ";-)", ":P", ":-P", ":p", "<3", ":'(", ":O",
     ":o", "^^", "^_^", "xD", "XD", "(:", ":3", "T_T", "-_-", ":*", "o_o", "O_O", ">:(", "=)",
+    "8)", "8-)", ":v", ":V", ";D", ";-D", "XP", "xP", ">_<",
+    ">.<", "^.^", "T.T", ";_;", ";-;", "o.o", "O.O", "-.-", "u_u", "U_U", "uwu", "UwU", "owo",
+    "OwO", "(y)", "(Y)", "(n)", "</3", "=D", "=P", ":S", ":s", "(^_^)", "(*_*)",
+    "(-_-)", "(>_<)", "\\o/", "\\(^o^)/",
 )  # fmt: skip
 
 MATERIALS: Final[tuple[str, ...]] = (
@@ -109,10 +119,17 @@ _LEET: Final[dict[int, str]] = str.maketrans(
 # --------------------------------------------------------------------------------------------
 # Patrones (sobre texto plegado: NFKD sin tildes, minúsculas)
 # --------------------------------------------------------------------------------------------
+_NUM_WORDS: Final[str] = (
+    r"(?:cero|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|"
+    r"quince|veinte|veinti\w+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|"
+    r"ciento|doscientos|trescientos|cuatrocientos|quinientos|seiscientos|setecientos|"
+    r"ochocientos|novecientos|millon|millones|medio|media)"
+)
+_UNIT_WORDS: Final[str] = r"(?:por\s*ciento|pesos?|lucas?|barras?|palos?|dolares|euros|mil|off|k)"
 _MONEY_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
     re.compile(p)
     for p in (
-        r"\d+(?:[.,]\d+)?\s*(?:%|por\s*ciento)",
+        r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:%|por\s*ciento)",
         r"(?<!\d)(?<!\d\s)%",
         r"\bpor\s*ciento\b",
         r"\b(?:cop|usd|eur|dolar(?:es)?|pesos?)\b",
@@ -131,6 +148,13 @@ _MONEY_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
         r"\bcostos?\b",
         r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?",
         r"\d{5,}",
+        # C-01: cifras sin símbolo ("25 lucas", "25K", "50 off", "25 000").
+        r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:k|lucas?|barras?|palos?|off|mil)\b",
+        r"(?<!\d)\d{1,3}(?:\s\d{3})+(?!\d)",
+        r"\b(?:a|desde|por|solo|valen|vale|cuestan?)\s+(?P<n>\d{2,}(?:[.,]\d+)?)",
+        rf"\b{_NUM_WORDS}(?:\s+(?:y\s+)?{_NUM_WORDS})*\s+{_UNIT_WORDS}\b",
+        r"\bmitad\s+de\b",
+        rf"\b(?:paga|pague|llev[ae]|llevate)\s+(?:\d+|{_NUM_WORDS})\b",
     )
 )
 _CLAIM_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
@@ -159,20 +183,32 @@ _CLAIM_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
 _THOUSANDS_FULL: Final[re.Pattern[str]] = re.compile(r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?")
 _DATE_LIKE: Final[re.Pattern[str]] = re.compile(r"\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}")
 
-_EMAIL: Final[re.Pattern[str]] = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_TLDS: Final[str] = (
-    "com|co|net|org|io|me|ly|gl|link|shop|store|app|info|biz|xyz|site|online|tk|ru|cn|top|"
-    "click|page|dev|ai|us|es|mx|edu|gov|ee|to|cc|tv|ws|vip|club|live|cloud|website|tech"
+_EMAIL: Final[re.Pattern[str]] = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# B-01: lineal. El inicio solo puede estar al comienzo de un "token" (lookbehind), sin repetición
+# anidada ni dependencia de una lista de TLD: cualquier ``token.token`` es un dominio.
+_URL_SCHEME: Final[re.Pattern[str]] = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
+_DOMAIN: Final[re.Pattern[str]] = re.compile(
+    r"(?<![\w.@/:-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?![a-z0-9-])(?:/\S*)?"
 )
-_URL: Final[re.Pattern[str]] = re.compile(
-    rf"(?i)(?:\b(?:https?://|www\.)\S+|\b(?:[a-z0-9-]+\.)+(?:{_TLDS})\b(?:/\S*)?"
-    r"|\b[a-z0-9-]+\.[a-z]{2,}/\S+)"
-)
+_OBF_DOT: Final[re.Pattern[str]] = re.compile(r"(?i)[\[({]\s*(?:\.|dot|punto)\s*[\])}]")
+_OBF_AT: Final[re.Pattern[str]] = re.compile(r"(?i)[\[({]\s*(?:@|at|arroba)\s*[\])}]")
+_SPACED_DOT: Final[re.Pattern[str]] = re.compile(r"(?<=[A-Za-z0-9])[ \t]+\.[ \t]+(?=[A-Za-z0-9])")
 _URL_OBFUSCATED: Final[re.Pattern[str]] = re.compile(
-    r"(?i)\b(?:punto|dot)\s*(?:com|co|net|org)\b|\barroba\b"
+    r"(?i)\b(?:punto|dot)\s*(?:com|co|net|org|pe|lat|io|me|shop|store|app|info|biz|xyz|link|ly|"
+    r"ec|mx|es|us|ai)\b|\barroba\b"
 )
 _MENTION: Final[re.Pattern[str]] = re.compile(r"(?<![\w@.])@([A-Za-z0-9_.]{2,30})")
-_PHONE: Final[re.Pattern[str]] = re.compile(r"(?<![\w.,])\+?\d[\d\s().-]{5,}\d(?![\w])")
+# C-01: 7 o más dígitos ASCII ignorando hasta 3 separadores no alfanuméricos entre ellos (``:``
+# se excluye para no tomar horarios como "8:00 - 17:00").
+_PHONE: Final[re.Pattern[str]] = re.compile(
+    r"(?<!\d)\+?\d(?:[^0-9A-Za-z\u00c0-\u00ff:]{0,3}\d){6,}(?!\d)"
+)
+_DIGIT_WORDS: Final[re.Pattern[str]] = re.compile(
+    r"\b(?:(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b[^a-z0-9]{0,3}){7,}"
+)
+_ASCII_EMOTICON: Final[re.Pattern[str]] = re.compile(
+    r"(?<!\w)[:;=8xX][-'^o]?[()dDpPoO*/\\|3vV](?!\w)"
+)
 _HASHTAG_RE: Final[re.Pattern[str]] = re.compile(r"^#[^\W]{2,40}$")
 _WORD: Final[re.Pattern[str]] = re.compile(r"[a-z]+")
 _TOKEN: Final[re.Pattern[str]] = re.compile(r"[a-z0-9]+")
@@ -313,6 +349,29 @@ def fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text)
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     return stripped.casefold()
+
+
+#: Homoglifos latinos y cirílicos frecuentes -> letra latina. La lista blanca ya los rechaza;
+#: esto hace que además las reglas de contenido (dinero, bloqueo...) los vean como lo que imitan.
+_CONFUSABLES: Final[dict[int, str]] = str.maketrans(
+    {
+        "ı": "i", "ᴅ": "d", "ɡ": "g", "ɘ": "e", "а": "a",
+        "е": "e", "о": "o", "р": "p", "с": "c", "х": "x",
+        "у": "y", "і": "i", "٪": "%", "ʙ": "b", "ᴀ": "a",
+        "ᴇ": "e", "ɪ": "i", "ᴏ": "o", "ᴛ": "t", "ᴜ": "u",
+    }
+)  # fmt: skip
+
+
+def canonical(text: str) -> str:
+    """NFKC, sin marcas/formatos invisibles, homoglifos y dígitos Unicode pasados a ASCII."""
+    out: list[str] = []
+    for ch in unicodedata.normalize("NFKC", text).translate(_CONFUSABLES):
+        category = unicodedata.category(ch)
+        if category in {"Mn", "Me", "Cf"} or (category == "Cc" and ch != "\n"):
+            continue
+        out.append(str(unicodedata.digit(ch)) if category == "Nd" else ch)
+    return "".join(out)
 
 
 def _collapse_repeats(text: str) -> str:
@@ -457,13 +516,17 @@ class CopyValidator:
         # Texto completo sobre el que se aplican las reglas de contenido.
         parts = [p for p in (text, cta, "\n".join(hashtags)) if p]
         raw = "\n".join(parts)
-        norm = unicodedata.normalize("NFKC", raw)
+        norm = canonical(raw)
 
         found += self.check_chars(raw)  # (a) (j)
+        found += self.check_whitelist(raw)  # C-01
+        if len(raw) > MAX_CHARS[platform] + LENGTH_SHORT_CIRCUIT_MARGIN:
+            return ValidationReport(tuple(dict.fromkeys(found)))  # B-01: no se analiza más
         found += self._check_emoticons(norm)  # (a)
         found += self.check_blocklist(norm + "\n" + hashtag_body)  # (d)
         found += self._check_contact(norm, auth)  # (e) (f) (g)
         semantic = fold(norm.replace("\n", " ")) + " " + fold(hashtag_body)
+        semantic = self._without_official_phones(semantic, auth)
         found += self._check_money(norm, semantic, auth)  # (b)
         found += self._check_claims(semantic, auth)  # (c)
         found += self._check_language(norm)  # (i)
@@ -480,11 +543,12 @@ class CopyValidator:
             codes = " ".join(f"U+{ord(c):04X}" for c in emojis[:6])
             out.append(Violation("EMOJI", f"contiene emojis o símbolos pictográficos ({codes})"))
         bad: dict[str, None] = {}
-        for ch in raw:
+        for ch in unicodedata.normalize("NFC", raw):  # NFC: é compuesta no es una marca suelta
             category = unicodedata.category(ch)
             if ch == "\n":
                 continue
-            if category in {"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"}:
+            # Mn/Me: marcas invisibles (U+034F, U+180B-D, U+17B4-5...) que parten las palabras.
+            if category in {"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp", "Mn", "Me"}:
                 bad.setdefault(f"U+{ord(ch):04X}")
         if bad:
             out.append(
@@ -497,6 +561,29 @@ class CopyValidator:
             )
         return out
 
+    @staticmethod
+    def check_whitelist(raw: str) -> list[Violation]:
+        """Solo ASCII imprimible, salto de línea y las letras/puntuación del español (C-01)."""
+        bad: dict[str, None] = {}
+        for ch in unicodedata.normalize("NFC", raw):
+            if not (" " <= ch <= "~") and ch not in ALLOWED_EXTRA_CHARS:
+                bad.setdefault(f"U+{ord(ch):04X}")
+        if not bad:
+            return []
+        return [
+            Violation(
+                "CARACTER",
+                "contiene caracteres fuera de la lista permitida (" + " ".join(list(bad)[:6]) + ")",
+            )
+        ]
+
+    @staticmethod
+    def _without_official_phones(semantic: str, auth: _Authorized) -> str:
+        def keep_or_blank(match: re.Match[str]) -> str:
+            return " " if phone_key(match.group(0)) in auth.phones else match.group(0)
+
+        return _PHONE.sub(keep_or_blank, semantic) if auth.phones else semantic
+
     def _check_emoticons(self, norm: str) -> list[Violation]:
         for emoticon in self._emoticons:
             pattern = re.escape(emoticon)
@@ -506,6 +593,8 @@ class CopyValidator:
                 pattern += r"(?!\w)"
             if re.search(pattern, norm):
                 return [Violation("EMOJI", f"contiene el emoticono «{emoticon}»")]
+        if _ASCII_EMOTICON.search(norm):
+            return [Violation("EMOJI", "contiene un emoticono")]
         return []
 
     def check_blocklist(self, norm: str) -> list[Violation]:
@@ -533,12 +622,21 @@ class CopyValidator:
             if email not in auth.emails:
                 out.append(Violation("CORREO", f"correo no autorizado «{email}»"))
             without_emails = without_emails.replace(match.group(0), " ")
-        # urls
-        for match in _URL.finditer(without_emails):
-            reason = self._url_problem(match.group(0).rstrip(".,;:)"), auth)
+        # urls (C-01: se desofuscan "[.]", "(.)", " . " y "(at)" y se analiza el texto plegado)
+        urls = _SPACED_DOT.sub(".", _OBF_DOT.sub(".", without_emails))
+        urls = fold(_OBF_AT.sub("@", urls))
+        for email_match in _EMAIL.finditer(urls):
+            email = email_match.group(0)
+            if email not in auth.emails:
+                out.append(Violation("CORREO", f"correo no autorizado «{email}»"))
+            urls = urls.replace(email, " ")
+        candidates = [m.group(0) for m in _URL_SCHEME.finditer(urls)]
+        candidates += [m.group(0) for m in _DOMAIN.finditer(_URL_SCHEME.sub(" ", urls))]
+        for candidate in candidates:
+            reason = self._url_problem(candidate.rstrip(".,;:)"), auth)
             if reason:
                 out.append(Violation("URL", reason))
-        if _URL_OBFUSCATED.search(without_emails):
+        if _URL_OBFUSCATED.search(urls):
             out.append(Violation("URL", "contiene una dirección web o correo ofuscado"))
         # menciones
         for match in _MENTION.finditer(without_emails):
@@ -553,6 +651,8 @@ class CopyValidator:
             digits = re.sub(r"\D", "", raw)
             if len(digits) >= 7 and phone_key(raw) not in auth.phones:
                 out.append(Violation("TELEFONO", "contiene un teléfono que no es el oficial"))
+        if _DIGIT_WORDS.search(fold(without_emails)):
+            out.append(Violation("TELEFONO", "contiene un número escrito con letras"))
         return out
 
     @staticmethod
@@ -580,7 +680,7 @@ class CopyValidator:
                 out.append(Violation("DINERO", f"símbolo de moneda «{ch}» sin respaldo"))
         for pattern in _MONEY_PATTERNS:
             for match in pattern.finditer(semantic):
-                piece = match.group(0).strip()
+                piece = (match.groupdict().get("n") or match.group(0)).strip()
                 numeric = any(c.isdigit() for c in piece) or piece == "%"
                 if numeric and phone_key(piece) in auth.phones:
                     continue  # el teléfono oficial no es una cifra comercial

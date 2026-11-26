@@ -16,14 +16,18 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import date, datetime
 from typing import Any, Final
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.ai.errors import AIBudgetExceededError
+from app.ai.budget import use_gate
+from app.ai.errors import AIBudgetExceededError, AIError
 from app.ai.models import AuthorizedFacts, GenerationMeta
 from app.ai.prompts import redact_bounded
 from app.core.clock import Clock, to_local
@@ -37,6 +41,11 @@ WARNING_FRACTION: Final[float] = 0.8
 #: Tope diario = 25 % del mensual (la configuración solo guarda el mensual).
 DAILY_FRACTION: Final[float] = 0.25
 BUDGET_ENTITY: Final[str] = "ai_budget"
+
+#: Reservas en curso (M-02), compartidas por todos los ``CostGuard`` del proceso que usan la misma
+#: base de datos (clave = identidad del motor/conexión). Se descuentan del tope antes de llamar.
+_LEDGER_LOCK = threading.Lock()
+_LEDGER: dict[int, int] = {}
 
 
 def facts_to_json(facts: AuthorizedFacts) -> dict[str, Any]:
@@ -64,6 +73,7 @@ class CostGuard:
         self._clock = clock
         self._settings = settings
         self._daily_fraction = daily_fraction
+        self._held = 0  # reservas de ESTE guard (reservado + gasto real aún sin registrar)
 
     # -- consultas ---------------------------------------------------------------------------
     def _today(self) -> date:
@@ -100,15 +110,23 @@ class CostGuard:
         return int(total or 0)
 
     # -- control -----------------------------------------------------------------------------
+    def _reserved_micro(self) -> int:
+        with _LEDGER_LOCK:
+            return _LEDGER.get(id(self._session.get_bind()), 0)
+
     def check_before_call(self) -> None:
-        """Bloquea la llamada si se alcanzó el tope mensual o diario (y avisa)."""
+        """Bloquea la llamada si se alcanzó el tope mensual o diario (y avisa).
+
+        Cuenta también lo reservado por otras llamadas en curso (M-02).
+        """
+        reserved = self._reserved_micro()
         month_cap = self.monthly_cap_micro()
         spent = self.month_spent_micro()
-        if spent >= month_cap:
+        if spent + reserved >= month_cap:
             self._notify_once("100", NotificationLevel.ERROR, "Tope mensual de IA alcanzado")
             self._session.commit()
             raise AIBudgetExceededError()
-        if self.day_spent_micro() >= self.daily_cap_micro():
+        if self.day_spent_micro() + reserved >= self.daily_cap_micro():
             self._notify_once(
                 f"dia-{self._today().isoformat()}",
                 NotificationLevel.ADVERTENCIA,
@@ -118,6 +136,67 @@ class CostGuard:
             raise AIBudgetExceededError(
                 "Se alcanzó el tope diario de gasto de IA. Se reanuda mañana."
             )
+
+    # -- reserva atómica por llamada HTTP (M-02) -----------------------------------------------
+    def reserve(self, estimate_micro: int) -> int:
+        """Reserva el costo máximo de UNA petición; falla si gasto + reservas + costo > tope."""
+        estimate = max(int(estimate_micro), 0)
+        key = id(self._session.get_bind())
+        message: str | None = None
+        month_reached = False
+        with _LEDGER_LOCK:
+            reserved = _LEDGER.get(key, 0)
+            spent = self.month_spent_micro()
+            month_cap = self.monthly_cap_micro()
+            if spent + reserved + estimate > month_cap or estimate > month_cap:
+                month_reached = spent >= month_cap
+                message = ""
+            elif self.day_spent_micro() + reserved + estimate > self.daily_cap_micro():
+                message = "Se alcanzó el tope diario de gasto de IA. Se reanuda mañana."
+            else:
+                _LEDGER[key] = reserved + estimate
+                self._held += estimate
+        if message is None:
+            return estimate
+        if month_reached:
+            self._notify_once("100", NotificationLevel.ERROR, "Tope mensual de IA alcanzado")
+            self._session.commit()
+        raise AIBudgetExceededError(message) if message else AIBudgetExceededError()
+
+    def settle(self, reserved_micro: int, actual_micro: int) -> None:
+        """Cambia la reserva por el costo real; sigue contando hasta ``release_held``."""
+        delta = max(int(actual_micro), 0) - reserved_micro
+        key = id(self._session.get_bind())
+        with _LEDGER_LOCK:
+            _LEDGER[key] = max(_LEDGER.get(key, 0) + delta, 0)
+            self._held += delta
+
+    def release_held(self) -> None:
+        """Libera lo retenido por este guard. Llamar DESPUÉS de registrar y confirmar el gasto."""
+        key = id(self._session.get_bind())
+        with _LEDGER_LOCK:
+            remaining = max(_LEDGER.get(key, 0) - self._held, 0)
+            if remaining:
+                _LEDGER[key] = remaining
+            else:
+                _LEDGER.pop(key, None)
+            self._held = 0
+
+    @contextmanager
+    def budget_scope(self) -> Iterator[None]:
+        """Instala este guard como compuerta del proveedor durante una generación.
+
+        Si la generación falla con algo que no es ``AIError`` nadie llamará a ``record``: se
+        libera aquí para no dejar presupuesto retenido para siempre.
+        """
+        try:
+            with use_gate(self):
+                yield
+        except AIError:
+            raise  # el llamador registra el gasto y luego llama a release_held
+        except BaseException:
+            self.release_held()
+            raise
 
     def _notify_once(self, suffix: str, level: NotificationLevel, title: str) -> None:
         month = self._month_start().strftime("%Y-%m")
@@ -197,26 +276,37 @@ class CostGuard:
 
     def _accumulate(self, model: str, meta: GenerationMeta, now: datetime) -> None:
         day = to_local(now).date()
-        daily = self._session.scalar(
-            select(AIUsageDaily).where(AIUsageDaily.day == day, AIUsageDaily.model == model)
-        )
-        if daily is None:
-            daily = AIUsageDaily(
-                day=day,
-                model=model,
-                requests=0,
-                input_tokens=0,
-                output_tokens=0,
-                cost_micro_usd=0,
-                created_at=now,
+        where = (AIUsageDaily.day == day, AIUsageDaily.model == model)
+        if self._session.scalar(select(AIUsageDaily.id).where(*where)) is None:
+            try:
+                with self._session.begin_nested():
+                    self._session.add(
+                        AIUsageDaily(
+                            day=day,
+                            model=model,
+                            requests=0,
+                            input_tokens=0,
+                            output_tokens=0,
+                            cost_micro_usd=0,
+                            created_at=now,
+                            updated_at=now,
+                        )
+                    )
+            except IntegrityError:
+                pass  # otra sesión la creó a la vez
+        # UPDATE atómico en SQL (sin leer-modificar-escribir): no se pierde gasto concurrente.
+        self._session.execute(
+            update(AIUsageDaily)
+            .where(*where)
+            .values(
+                requests=AIUsageDaily.requests + max(meta.calls, 1),
+                input_tokens=AIUsageDaily.input_tokens + meta.usage.input_tokens,
+                output_tokens=AIUsageDaily.output_tokens + meta.usage.output_tokens,
+                cost_micro_usd=AIUsageDaily.cost_micro_usd + meta.cost_micro_usd,
                 updated_at=now,
             )
-            self._session.add(daily)
-        daily.requests += max(meta.calls, 1)
-        daily.input_tokens += meta.usage.input_tokens
-        daily.output_tokens += meta.usage.output_tokens
-        daily.cost_micro_usd += meta.cost_micro_usd
-        daily.updated_at = now
+            .execution_options(synchronize_session=False)
+        )
         self._session.flush()
 
     def _warn_if_needed(self) -> None:

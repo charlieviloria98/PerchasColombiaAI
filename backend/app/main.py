@@ -152,11 +152,17 @@ def create_app(
     app.state.text_provider = SwitchingTextProvider(
         secret_store, ia_config, app.state.automation.config.real_mode
     )
+
+    def pause_automation_for_ia(reason: str) -> None:
+        """Pausa por rechazos seguidos de la IA; si no se puede persistir, pausa de seguridad."""
+        try:
+            app.state.automation.pause.pause(reason=reason, actor="ia", automatic=True)
+        except Exception:
+            app.state.automation_paused = True  # fallo seguro: ``external_pause`` detiene todo
+            raise
+
     app.state.copy_service_factory = build_copy_service_factory(
-        app.state.text_provider,
-        app_clock,
-        ia_config,
-        lambda reason: app.state.automation.pause.pause(reason=reason, actor="ia", automatic=True),
+        app.state.text_provider, app_clock, ia_config, pause_automation_for_ia
     )
 
     register_error_handlers(app)

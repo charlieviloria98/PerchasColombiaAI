@@ -134,7 +134,8 @@ class CopyService:
             for platform in pending:
                 attempts[platform] += 1
             try:
-                result = self._provider.generate_copy(attempt_ctx)
+                with self._guard.budget_scope():
+                    result = self._provider.generate_copy(attempt_ctx)
             except AIError as exc:
                 meta = exc.meta or self._empty_meta(attempt_ctx)
                 last_meta = meta
@@ -150,6 +151,12 @@ class CopyService:
                     post_id=context.post_id,
                 )
                 self._session.commit()
+                self._guard.release_held()
+                if isinstance(exc, AIBudgetExceededError):  # tope alcanzado a mitad de generación
+                    blocked = True
+                    for platform in pending:
+                        reasons[platform].append(f"TOPE: {exc.message}")
+                    break
                 if not isinstance(exc, _REGENERABLE):
                     raise
                 for platform in pending:
@@ -191,6 +198,7 @@ class CopyService:
                 post_id=context.post_id,
             )
             self._session.commit()
+            self._guard.release_held()
 
         discarded = tuple(
             DiscardedVariant(p, tuple(dict.fromkeys(reasons[p])), attempts[p]) for p in pending
@@ -260,7 +268,9 @@ class CopyService:
             post_id=context.post_id,
             accumulate=False,
         )
+        row_id = row.id
         paused = False
+        message = ""
         if status is AIGenerationStatus.RECHAZADA and self._streak_reached():
             paused = True
             message = (
@@ -274,12 +284,32 @@ class CopyService:
                 title="Textos de IA rechazados repetidamente",
                 message=message,
                 entity_type="ai_generations",
-                entity_id=str(row.id),
+                entity_id=str(row_id),
             )
-            if self._on_pause is not None:
-                self._on_pause(message)
-            logger.error("Pausa por rechazos seguidos del validador de IA")
+        # A-02: se confirma ANTES de pausar. ``on_pause`` abre su propia conexión con
+        # ``BEGIN IMMEDIATE``; con escrituras pendientes en esta sesión se bloquearía y, al fallar,
+        # revertiría la fila del rechazo y la notificación.
         self._session.commit()
+        if paused and self._on_pause is not None:
+            try:
+                self._on_pause(message)
+            except Exception:
+                logger.exception("No se pudo aplicar la pausa automática por rechazos seguidos")
+                create_notification(
+                    self._session,
+                    self._clock,
+                    level=NotificationLevel.CRITICA,
+                    title="No se pudo pausar la automatización",
+                    message=(
+                        "La IA acumuló rechazos seguidos y la pausa automática falló. "
+                        "Pausa la automatización manualmente."
+                    ),
+                    entity_type="ai_generations",
+                    entity_id=str(row_id),
+                )
+                self._session.commit()
+        if paused:
+            logger.error("Pausa por rechazos seguidos del validador de IA")
         return paused
 
     def _streak_reached(self) -> bool:

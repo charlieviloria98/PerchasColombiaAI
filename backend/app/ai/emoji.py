@@ -70,7 +70,7 @@ def find_emojis(text: str) -> list[str]:
     """Caracteres emoji/pictográficos presentes (sin duplicados, en orden de aparición)."""
     found: dict[str, None] = {}
     for candidate in (text, unicodedata.normalize("NFKC", text)):
-        for ch in candidate:
+        for ch in dict.fromkeys(candidate):  # únicos, en orden: lineal y rápido
             if is_emoji_char(ch):
                 found.setdefault(ch)
     return list(found)
