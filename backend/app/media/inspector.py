@@ -21,9 +21,12 @@ from app.media.errors import MediaRejectedError, MediaToolError
 from app.media.limits import (
     ALLOWED_AUDIO_CODECS,
     ALLOWED_VIDEO_CODECS,
+    CODEC_WHITELIST,
     FORMAT_WHITELIST,
     MAX_STREAMS,
     PILLOW_FORMATS,
+    PROBE_ANALYZE_US,
+    PROBE_SIZE,
     MediaLimits,
 )
 from app.media.process import MediaTools, ProcessRunner, run_process
@@ -169,6 +172,10 @@ class MediaInspector:
             return self._inspect_image(resolved, fmt, size, matches)
         return self._inspect_video(resolved, fmt, size, matches)
 
+    def check_path(self, path: Path) -> Path:
+        """Comprueba enlace, tipo de archivo y carpetas permitidas SIN leer el contenido (B-05)."""
+        return self._check_path(path)
+
     def _check_path(self, path: Path) -> Path:
         try:
             if path.is_symlink():
@@ -248,6 +255,12 @@ class MediaInspector:
             "file",
             "-format_whitelist",
             FORMAT_WHITELIST,
+            "-codec_whitelist",
+            CODEC_WHITELIST,
+            "-probesize",
+            PROBE_SIZE,
+            "-analyzeduration",
+            PROBE_ANALYZE_US,
             "-f",
             "mov",
             "-show_format",
@@ -289,32 +302,9 @@ class MediaInspector:
         streams = data.get("streams") or []
         if not isinstance(streams, list) or len(streams) > MAX_STREAMS:
             raise MediaRejectedError("El video tiene demasiadas pistas.", code="video_invalido")
-        video = next(
-            (
-                s
-                for s in streams
-                if s.get("codec_type") == "video"
-                and not (s.get("disposition") or {}).get("attached_pic")
-            ),
-            None,
-        )
-        if video is None:
-            raise MediaRejectedError("El archivo no contiene una pista de video.")
+        video, audio = self._select_tracks(streams)
         vcodec = str(video.get("codec_name", ""))
-        if vcodec not in ALLOWED_VIDEO_CODECS:
-            raise MediaRejectedError(
-                f"El códec de video {vcodec} no está permitido "
-                f"(se aceptan {', '.join(sorted(ALLOWED_VIDEO_CODECS))}).",
-                code="codec_no_permitido",
-            )
-        audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
         acodec = str(audio.get("codec_name", "")) if audio else None
-        if acodec is not None and acodec not in ALLOWED_AUDIO_CODECS:
-            raise MediaRejectedError(
-                f"El códec de audio {acodec} no está permitido "
-                f"(se aceptan {', '.join(sorted(ALLOWED_AUDIO_CODECS))}).",
-                code="codec_no_permitido",
-            )
         try:
             width, height = int(video["width"]), int(video["height"])
         except (KeyError, ValueError, TypeError) as exc:
@@ -362,6 +352,37 @@ class MediaInspector:
             audio_sample_rate=self._int(audio.get("sample_rate")) if audio else None,
             rotation=rotation,
         )
+
+    @staticmethod
+    def _select_tracks(streams: list[Any]) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        """Revisa TODAS las pistas (M-03): una de video, como mucho una de audio, todas con
+        códec permitido. Datos (``-dn``) y subtítulos (``-sn``) se descartan al convertir."""
+        videos = [s for s in streams if isinstance(s, dict) and s.get("codec_type") == "video"]
+        audios = [s for s in streams if isinstance(s, dict) and s.get("codec_type") == "audio"]
+        if not videos:
+            raise MediaRejectedError("El archivo no contiene una pista de video.")
+        if len(videos) > 1 or len(audios) > 1:
+            raise MediaRejectedError(
+                "El video trae pistas adicionales de video o audio (o una carátula): "
+                "solo se acepta una pista de cada tipo.",
+                code="pistas_extra",
+            )
+        video = videos[0]
+        if (video.get("disposition") or {}).get("attached_pic"):
+            raise MediaRejectedError("El archivo no contiene una pista de video.")
+        for kind, group, allowed in (
+            ("video", videos, ALLOWED_VIDEO_CODECS),
+            ("audio", audios, ALLOWED_AUDIO_CODECS),
+        ):
+            for track in group:
+                codec = str(track.get("codec_name", ""))
+                if codec not in allowed:
+                    raise MediaRejectedError(
+                        f"El códec de {kind} {codec} no está permitido "
+                        f"(se aceptan {', '.join(sorted(allowed))}).",
+                        code="codec_no_permitido",
+                    )
+        return video, (audios[0] if audios else None)
 
     @staticmethod
     def _int(value: object) -> int | None:

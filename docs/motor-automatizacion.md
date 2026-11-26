@@ -34,6 +34,14 @@ si falla, se pausa) y un evento de auditoría, y refleja el estado en `post_targ
 
 * `idempotency_key = sha256(post_id | plataforma | franja)`, `UNIQUE` en la BD; `enqueue` devuelve el
   existente si la clave ya está.
+* **Un trabajo activo por destino (A-01).** Índice único parcial `uq_jobs_publicar_activo_por_destino`
+  sobre `jobs(post_target_id)` (`PUBLICAR` en `PENDIENTE/PROGRAMADO/PROCESANDO/REPROGRAMADO`,
+  migración 0007). `enqueue` devuelve el trabajo activo (o el que ya publicó) del destino aunque la
+  franja sea otra, y lanza `ConflictError` si el destino ya está publicado sin trabajo. El reclamo y
+  las transiciones no sobrescriben el espejo de un destino ya publicado, y el worker decide por
+  `published_at/external_id` (no por el espejo): un segundo trabajo del mismo destino pasa a
+  `OMITIDO` ("ya publicado por el trabajo X"). Defensa en profundidad: aunque el índice no exista,
+  no hay doble publicación.
 * `claim_next` usa `BEGIN IMMEDIATE` + `UPDATE ... WHERE status IN (...) AND (locked_until IS NULL OR
   locked_until <= ahora)` (compare-and-swap): dos workers nunca toman el mismo trabajo. Un solo
   worker por proceso (candado no bloqueante).
@@ -68,7 +76,13 @@ si falla, se pausa) y un evento de auditoría, y refleja el estado en `post_targ
 | Separación entre publicaciones de una plataforma | 60 min | |
 | Atrasadas al arrancar por plataforma | 1 | |
 | Disyuntor | 6.º intento en 60 min o 3 fallos seguidos | pausa esa plataforma + notificación CRITICA |
-| Salto de reloj | > 6 h entre dos latidos (reloj vs. monotónico) | pausa global; al arrancar solo si el reloj va *atrás* del último latido (un apagado largo lo gestiona la recuperación) |
+| Salto de reloj | > 6 h entre dos latidos (reloj vs. monotónico), o retroceso > 10 min respecto a la marca de agua | pausa global; al arrancar solo si el reloj va *atrás* del último latido (un apagado largo lo gestiona la recuperación) |
+
+**Reloj retrasado (M-01).** Los límites se evalúan con un "ahora efectivo" que nunca retrocede: el
+mayor entre el reloj, la marca de agua monotónica guardada en el latido (`automation.heartbeat`,
+campo `watermark`) y la última publicación conocida; la ventana de 24 h no tiene cota superior. Un
+reloj atrasado (< 6 h o con saltos sucesivos pequeños) no se salta la separación de 60 min ni el tope
+de 3 en 24 h, y un retroceso > 10 min respecto a la marca de agua pausa el motor.
 
 El setting `limites` solo puede **bajar** estos valores; un valor mayor se acota y se audita.
 

@@ -204,3 +204,44 @@ def test_F4_02_cuota_del_directorio_de_trabajo(workdir: WorkDir) -> None:
     with pytest.raises(MediaRejectedError, match="cuota"):
         workdir.check_capacity(MediaLimits(workdir_quota_bytes=50, min_free_bytes=0))
     workdir.check_capacity(MediaLimits(workdir_quota_bytes=10_000, min_free_bytes=0))
+
+
+# --------------------------------------------------------------- ruta de FFmpeg (P-02/P-03)
+def test_P02_locate_no_ejecuta_ffmpeg_plantado_en_el_directorio_actual(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.media import MediaToolError, MediaTools
+
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    (cwd / "ffmpeg.exe").write_bytes(b"MZ")
+    (cwd / "ffprobe.exe").write_bytes(b"MZ")
+    (cwd / "ffmpeg").write_bytes(b"x")
+    (cwd / "ffprobe").write_bytes(b"x")
+    monkeypatch.chdir(cwd)
+    monkeypatch.delenv("PERCHAS_FFMPEG_DIR", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "sin_winget"))
+    monkeypatch.setenv("PATH", f"{cwd}{os.pathsep}.{os.pathsep}relativo")
+    with pytest.raises(MediaToolError):
+        MediaTools.locate()
+
+
+def test_P02_locate_usa_perchas_ffmpeg_dir_con_ruta_absoluta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.media import MediaTools
+
+    herramientas = tmp_path / "bin"
+    herramientas.mkdir()
+    suffix = ".exe" if os.name == "nt" else ""
+    for name in ("ffmpeg", "ffprobe"):
+        (herramientas / f"{name}{suffix}").write_bytes(b"x")
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    (cwd / f"ffmpeg{suffix}").write_bytes(b"x")
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("PERCHAS_FFMPEG_DIR", str(herramientas))
+    monkeypatch.setenv("PATH", "")
+    tools = MediaTools.locate()
+    assert tools.ffmpeg.parent == herramientas.resolve()
+    assert tools.ffmpeg.is_absolute()

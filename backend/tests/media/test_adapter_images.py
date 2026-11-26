@@ -353,3 +353,22 @@ def test_el_original_nunca_se_modifica(src_dir: Path, adapter: MediaAdapter) -> 
     assert (sha(source), source.stat().st_mtime_ns, source.stat().st_size) == before
     assert sorted(p.name for p in src_dir.iterdir()) == names_before
     assert result.output_path is not None and result.output_path != source
+
+
+def test_B05_ruta_fuera_de_las_raices_no_se_lee_para_el_hash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.media import AdaptStatus, MediaAdapter, WorkDir
+    from app.media import adapter as adapter_module
+
+    fuera = tmp_path / "fuera.jpg"
+    fuera.write_bytes(b"x" * 10)
+    leidos: list[Path] = []
+    monkeypatch.setattr(adapter_module, "sha256_file", lambda p: leidos.append(p) or "h")
+    permitida = tmp_path / "permitida"
+    permitida.mkdir()
+    with WorkDir.session(tmp_path / "trabajo") as wd:
+        adaptador = MediaAdapter(wd, allowed_input_roots=[permitida])
+        result = adaptador.adapt(fuera, "instagram_feed_image")
+    assert result.status is AdaptStatus.NOT_ADAPTABLE
+    assert leidos == []

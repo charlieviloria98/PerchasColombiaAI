@@ -9,7 +9,6 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import os
-import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -96,6 +95,39 @@ def sha256_file(path: Path, chunk: int = 1024 * 1024) -> str:
     return digest.hexdigest()
 
 
+def _search_dirs(directory: Path | None) -> list[Path]:
+    """Carpetas absolutas donde buscar, sin el directorio actual ni rutas relativas."""
+    cwd = Path.cwd().resolve()
+    candidates: list[Path] = [directory] if directory is not None else []
+    candidates += [Path(p) for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        candidates.append(Path(local) / "Microsoft" / "WinGet" / "Links")
+    result: list[Path] = []
+    for cand in candidates:
+        if not cand.is_absolute():
+            continue
+        try:
+            resolved = cand.resolve()
+        except OSError:
+            continue
+        if resolved != cwd and resolved not in result:
+            result.append(resolved)
+    return result
+
+
+def _find_executable(name: str, directory: Path | None) -> Path | None:
+    """Busca ``name`` en carpetas absolutas. ``shutil.which`` no sirve: en Windows mira primero
+    el directorio actual (un ``ffmpeg.exe`` plantado ahí se ejecutaría)."""
+    suffixes = (".exe",) if _WIN else ("",)
+    for folder in _search_dirs(directory):
+        for suffix in suffixes:
+            candidate = folder / f"{name}{suffix}"
+            if candidate.is_file():
+                return candidate
+    return None
+
+
 @dataclass(frozen=True)
 class MediaTools:
     """Rutas absolutas de FFmpeg y FFprobe."""
@@ -110,7 +142,8 @@ class MediaTools:
         extra_dir: Path | None = None,
         expected_sha256: dict[str, str] | None = None,
     ) -> MediaTools:
-        """Localiza los ejecutables (``extra_dir``, ``PERCHAS_FFMPEG_DIR`` o PATH).
+        """Localiza los ejecutables por ruta absoluta (``extra_dir``, ``PERCHAS_FFMPEG_DIR``,
+        el PATH absoluto o la carpeta de enlaces de WinGet), NUNCA el directorio actual.
 
         Si ``expected_sha256`` trae ``{"ffmpeg": ..., "ffprobe": ...}`` se verifica el hash.
         """
@@ -118,11 +151,12 @@ class MediaTools:
         directory = extra_dir or (Path(env_dir) if env_dir else None)
         found: dict[str, Path] = {}
         for name in ("ffmpeg", "ffprobe"):
-            exe = shutil.which(name, path=str(directory)) if directory else None
-            exe = exe or shutil.which(name)
+            exe = _find_executable(name, directory)
             if exe is None:
-                raise MediaToolError(f"No se encontró {name}. Instala FFmpeg y ponlo en el PATH.")
-            found[name] = Path(exe).resolve()
+                raise MediaToolError(
+                    f"No se encontró {name}. Instala FFmpeg (WinGet) o define PERCHAS_FFMPEG_DIR."
+                )
+            found[name] = exe
         for name, expected in (expected_sha256 or {}).items():
             if name in found and sha256_file(found[name]) != expected.lower():
                 raise MediaToolError(f"El ejecutable {name} no coincide con el hash esperado.")

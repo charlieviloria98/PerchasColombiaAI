@@ -43,6 +43,7 @@ from app.automation.revalidation import PromotionCampaignRevalidator, Revalidato
 from app.automation.slots import SlotCalendar
 from app.automation.worker import PublishWorker, WorkResult
 from app.core.clock import Clock
+from app.core.errors import ConflictError
 from app.integrations.base import PublisherPort
 from app.integrations.simulator import SimulatorPublisher
 from app.models.config_models import Setting
@@ -128,6 +129,7 @@ class AutomationEngine:
         self.last_tick_at: datetime | None = None
         self.last_error: str | None = None
         self.last_recovery: RecoverySummary | None = None
+        self._backward_alarmed = False
 
     # ================================================================== ciclo de vida
     def start(self, *, run_scheduler: bool = True) -> RecoverySummary:
@@ -237,9 +239,12 @@ class AutomationEngine:
             enqueued = 0
             for item in self.planner.plan_for_slot(slot):
                 key = make_idempotency_key(item.post_id, item.platform, SlotCalendar.slot_key(slot))
-                _, created = self.queue.enqueue(
-                    idempotency_key=key, run_at=slot, post_target_id=item.post_target_id
-                )
+                try:
+                    _, created = self.queue.enqueue(
+                        idempotency_key=key, run_at=slot, post_target_id=item.post_target_id
+                    )
+                except ConflictError:  # destino ya publicado: no se vuelve a encolar (A-01)
+                    continue
                 enqueued += 1 if created else 0
             return enqueued
         except Exception:
@@ -251,7 +256,13 @@ class AutomationEngine:
     def _save_heartbeat(self, now: datetime) -> None:
         with write_session(self.factory) as session:
             row = session.get(Setting, KEY_HEARTBEAT)
-            value = {"at": now.isoformat()}
+            # M-01: marca de agua monotónica (el reloj retrocedido no la baja nunca).
+            previous = (
+                parse_iso(row.value.get("watermark"))
+                if row and isinstance(row.value, dict)
+                else None
+            )
+            value = {"at": now.isoformat(), "watermark": max(now, previous or now).isoformat()}
             if row is None:
                 session.add(Setting(key=KEY_HEARTBEAT, value=value, description="Último latido"))
             else:
@@ -274,7 +285,27 @@ class AutomationEngine:
                 "atrasado respecto al último latido guardado"
             )
 
+    def _watermark(self) -> datetime | None:
+        try:
+            with read_session(self.factory) as session:
+                row = session.get(Setting, KEY_HEARTBEAT)
+                if row is not None and isinstance(row.value, dict):
+                    return parse_iso(row.value.get("watermark"))
+        except Exception:
+            return None
+        return None
+
     def _detect_clock_jump(self, now: datetime) -> None:
+        mark = self._watermark()
+        if mark is not None and mark - now > CLOCK_BACKWARD_TOLERANCE:
+            # M-01: retroceso acumulado respecto a la marca de agua, aunque cada salto sea
+            # menor que el umbral. Se avisa una sola vez por episodio.
+            if not self._backward_alarmed:
+                self._backward_alarmed = True
+                minutes = int((mark - now).total_seconds() // 60)
+                self._clock_alarm(f"el reloj del equipo retrocedió {minutes} minutos")
+        else:
+            self._backward_alarmed = False
         mono = self._monotonic()
         previous = self._last_tick
         self._last_tick = (now, mono)

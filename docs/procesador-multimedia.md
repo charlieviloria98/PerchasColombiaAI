@@ -58,6 +58,18 @@ Página 3-90 s, TikTok (23-60 fps, lados 360-4096, 4 GB, 3 min que todos pueden 
 WhatsApp 9:16 (1080x1920). El Estado de WhatsApp no tiene API: se publica a mano, así
 que sus límites de tamaño y duración no están en el informe.
 
+## Endurecimiento de FFmpeg/FFprobe (auditoría M-03, P-02)
+
+* `-codec_whitelist aac,h264,hevc,mp3,vp9` (antes de `-i`) en ffprobe y ffmpeg, más
+  `-probesize`/`-analyzeduration` acotados en ffprobe: un códec fuera de la lista no se abre.
+* El inspector revisa TODAS las pistas: exactamente una de video (sin carátula `attached_pic`) y
+  como mucho una de audio, todas con códec permitido (`pistas_extra` / `codec_no_permitido`). Datos y
+  subtítulos se descartan al convertir (`-dn -sn`) y ffmpeg mapea solo `0:v:0` y `0:a:0?`.
+* `MediaTools.locate` ya no usa `shutil.which` (en Windows mira primero el directorio actual): busca
+  por ruta absoluta en `PERCHAS_FFMPEG_DIR`, el PATH absoluto y la carpeta de enlaces de WinGet,
+  excluyendo el directorio actual. El SHA-256 fijo sigue pendiente (Fase 10).
+* `adapt` valida la ruta (enlace, raíces permitidas, tipo) antes de calcular el hash (B-05).
+
 ## Decisiones
 
 1. **Solo relleno, nunca recorte.** Si la proporción cae fuera del rango, el lienzo se

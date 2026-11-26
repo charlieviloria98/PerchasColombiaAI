@@ -21,7 +21,7 @@ from app.media.errors import (
 )
 from app.media.inspector import MediaInfo, MediaInspector, configure_pillow
 from app.media.layout import Layout, plan_layout
-from app.media.limits import FORMAT_WHITELIST, PILLOW_FORMATS, MediaLimits
+from app.media.limits import CODEC_WHITELIST, FORMAT_WHITELIST, PILLOW_FORMATS, MediaLimits
 from app.media.process import MediaTools, ProcessRunner, run_process, sha256_file
 from app.media.profiles import MediaKind, PlatformProfile, get_profile
 from app.media.results import AdaptationResult, AdaptStatus, PadStyle
@@ -99,6 +99,7 @@ class MediaAdapter:
         produced: Path | None = None
         src_hash: str | None = None
         try:
+            self.inspector.check_path(source)  # antes de leerlo entero para el hash (B-05)
             src_hash = sha256_file(source)
             info = self.inspector.inspect(source)
             if info.kind is not prof.kind:
@@ -332,6 +333,8 @@ class MediaAdapter:
             "file",
             "-format_whitelist",
             FORMAT_WHITELIST,
+            "-codec_whitelist",
+            CODEC_WHITELIST,
             "-f",
             "mov",
             "-i",

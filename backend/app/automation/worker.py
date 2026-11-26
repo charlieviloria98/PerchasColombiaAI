@@ -22,6 +22,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.automation.breaker import CircuitBreaker
@@ -59,7 +60,7 @@ from app.integrations.base import (
 )
 from app.models.enums import Platform
 from app.models.enums import PublishStatus as S
-from app.models.publishing import Post, PostTarget
+from app.models.publishing import Job, Post, PostTarget
 from app.services.error_log_service import Gravedad, record_error
 
 logger = logging.getLogger(__name__)
@@ -171,6 +172,11 @@ class PublishWorker:
         job = claim
         platform = ctx.platform
         if self._target_already_published(ctx.target_id):
+            by_other = self._published_by_other_job(job.id, ctx.target_id)
+            if by_other is not None:
+                return self._skip(
+                    job, f"ya publicado por el trabajo {by_other}", "job.skipped.already_published"
+                )
             return self._finish_published(
                 job, ctx, self._target_external_id(ctx.target_id), simulated=None, how="ya_en_bd"
             )
@@ -669,7 +675,19 @@ class PublishWorker:
     def _target_already_published(self, target_id: int) -> bool:
         with read_session(self._factory) as session:
             target = session.get(PostTarget, target_id)
-            return bool(target and target.status is S.PUBLICADO and target.external_id)
+            # A-01: se mira el hecho (published_at/external_id), no el espejo de estado, que el
+            # reclamo de otro trabajo del mismo destino ya sobrescribió con PROCESANDO.
+            return bool(target and (target.published_at is not None or target.external_id))
+
+    def _published_by_other_job(self, job_id: str, target_id: int) -> str | None:
+        with read_session(self._factory) as session:
+            return session.scalars(
+                select(Job.id).where(
+                    Job.post_target_id == target_id,
+                    Job.id != job_id,
+                    Job.status == S.PUBLICADO,
+                )
+            ).first()
 
     def _target_external_id(self, target_id: int) -> str | None:
         with read_session(self._factory) as session:

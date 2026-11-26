@@ -18,6 +18,11 @@ FORMAT_WHITELIST: Final[str] = "mov,mp4,m4a,3gp,3g2,mj2"
 ALLOWED_VIDEO_CODECS: Final[frozenset[str]] = frozenset({"h264", "hevc", "vp9"})
 ALLOWED_AUDIO_CODECS: Final[frozenset[str]] = frozenset({"aac", "mp3"})
 MAX_STREAMS: Final[int] = 8
+#: Códecs que FFprobe/FFmpeg pueden abrir (``-codec_whitelist``, M-03): los aceptados y nada más.
+CODEC_WHITELIST: Final[str] = ",".join(sorted(ALLOWED_VIDEO_CODECS | ALLOWED_AUDIO_CODECS))
+#: Acota el sondeo de FFprobe (bytes y microsegundos).
+PROBE_SIZE: Final[str] = str(10 * MB)
+PROBE_ANALYZE_US: Final[str] = "10000000"
 
 
 @dataclass(frozen=True)

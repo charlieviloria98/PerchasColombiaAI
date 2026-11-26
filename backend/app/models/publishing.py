@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -98,6 +99,16 @@ class Job(TimestampMixin, Base):
     __table_args__ = (
         Index("ix_jobs_status_run_at", "status", "run_at"),
         CheckConstraint("attempts >= 0", name="attempts_nonneg"),
+        # A-01: como máximo UN trabajo de publicación activo por destino.
+        Index(
+            "uq_jobs_publicar_activo_por_destino",
+            "post_target_id",
+            unique=True,
+            sqlite_where=text(
+                "job_type = 'PUBLICAR' AND post_target_id IS NOT NULL AND status IN "
+                "('PENDIENTE', 'PROGRAMADO', 'PROCESANDO', 'REPROGRAMADO')"
+            ),
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)

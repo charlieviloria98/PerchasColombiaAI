@@ -25,10 +25,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.automation.constants import ACTOR_ENGINE, DEFAULT_MAX_ATTEMPTS, LOCK_LEASE
 from app.automation.db import read_session, write_session
 from app.automation.events import append_job_event
-from app.automation.state_machine import CLAIMABLE, QUEUED, assert_transition
+from app.automation.state_machine import ACTIVE, CLAIMABLE, QUEUED, assert_transition
 from app.core.audit import AuditService
 from app.core.clock import Clock
-from app.core.errors import AppError, NotFoundError, ValidationAppError
+from app.core.errors import AppError, ConflictError, NotFoundError, ValidationAppError
 from app.models.enums import JobType, Platform
 from app.models.enums import PublishStatus as S
 from app.models.publishing import Job, PostTarget
@@ -36,6 +36,11 @@ from app.models.publishing import Job, PostTarget
 _TARGET_FIELDS = frozenset(
     {"published_at", "external_id", "is_simulated", "error_code", "error_message", "scheduled_for"}
 )
+
+
+def _is_published(target: PostTarget) -> bool:
+    """El destino ya se publicó (no se fía del espejo de estado: lo sobrescribe el reclamo)."""
+    return target.published_at is not None or bool(target.external_id)
 
 
 class LockLostError(AppError):
@@ -150,6 +155,15 @@ class JobQueue:
             ).first()
             if existing is not None:
                 return snapshot(existing), False
+            if job_type is JobType.PUBLICAR and post_target_id is not None:
+                # A-01: un destino tiene como máximo UN trabajo de publicación activo y nunca
+                # se vuelve a encolar si ya está publicado (aunque la franja sea otra).
+                other = self._job_for_target(session, post_target_id)
+                if other is not None:
+                    return snapshot(other), False
+                target = session.get(PostTarget, post_target_id)
+                if target is not None and _is_published(target):
+                    raise ConflictError("El destino de publicación ya fue publicado.")
             status = S.PENDIENTE if pending else S.PROGRAMADO
             job = Job(
                 job_type=job_type,
@@ -185,10 +199,21 @@ class JobQueue:
             )
             if post_target_id is not None:
                 target = session.get(PostTarget, post_target_id)
-                if target is not None:
+                if target is not None and not _is_published(target):
                     target.status = status
                     target.scheduled_for = run_at
             return snapshot(job), True
+
+    @staticmethod
+    def _job_for_target(session: Session, post_target_id: int) -> Job | None:
+        """Trabajo de publicación activo del destino o, si no hay, el que lo publicó."""
+        stmt = select(Job).where(
+            Job.post_target_id == post_target_id, Job.job_type == JobType.PUBLICAR
+        )
+        active = session.scalars(stmt.where(Job.status.in_(ACTIVE))).first()
+        if active is not None:
+            return active
+        return session.scalars(stmt.where(Job.status == S.PUBLICADO)).first()
 
     # ------------------------------------------------------------------ reclamar
     def claim_next(
@@ -283,7 +308,8 @@ class JobQueue:
         )
         if job.post_target_id is not None:
             target = session.get(PostTarget, job.post_target_id)
-            if target is not None:
+            # A-01: un destino ya publicado conserva PUBLICADO (el worker lo detecta y omite).
+            if target is not None and not _is_published(target):
                 target.status = S.PROCESANDO
                 target.attempts = job.attempts
 
@@ -353,7 +379,7 @@ class JobQueue:
             )
             if job.post_target_id is not None:
                 target = session.get(PostTarget, job.post_target_id)
-                if target is not None:
+                if target is not None and (to is S.PUBLICADO or not _is_published(target)):
                     target.status = to
                     target.attempts = job.attempts
                     if to is S.REPROGRAMADO:

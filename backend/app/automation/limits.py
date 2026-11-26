@@ -14,14 +14,16 @@ import enum
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.automation.config import ConfigReader, EffectiveLimits
-from app.automation.constants import HARD_MIN_SEPARATION
+from app.automation.constants import HARD_MIN_SEPARATION, KEY_HEARTBEAT
 from app.automation.db import read_session
+from app.automation.pause import parse_iso
 from app.automation.slots import SlotCalendar
 from app.core.clock import Clock
+from app.models.config_models import Setting
 from app.models.enums import PublishStatus as S
 from app.models.publishing import PostTarget
 
@@ -79,6 +81,28 @@ class LimitChecker:
         )
         return set(rows)
 
+    @staticmethod
+    def effective_now(session: Session, now: datetime) -> datetime:
+        """M-01: "ahora" que no retrocede nunca.
+
+        Es el mayor entre el reloj, la marca de agua persistida por el latido del motor y la
+        última publicación conocida. Un reloj retrasado (NTP, zona, manipulación, saltos
+        sucesivos pequeños) no puede dejar "en el futuro" las publicaciones recientes y así
+        saltarse la separación de 60 min ni el tope de 3 en 24 h.
+        """
+        effective = now
+        row = session.get(Setting, KEY_HEARTBEAT)
+        if row is not None and isinstance(row.value, dict):
+            mark = parse_iso(row.value.get("watermark"))
+            if mark is not None and mark > effective:
+                effective = mark
+        newest = session.scalar(
+            select(func.max(PostTarget.published_at)).where(PostTarget.status == S.PUBLICADO)
+        )
+        if newest is not None and newest > effective:
+            effective = newest
+        return effective
+
     def check(self, target_id: int) -> LimitDecision:
         """Decide si ``target_id`` puede publicarse AHORA (cuenta en la BD)."""
         now = self._clock.now()
@@ -88,6 +112,7 @@ class LimitChecker:
             target = session.get(PostTarget, target_id)
             if target is None:
                 return LimitDecision(LimitVerdict.OMITIR, "el destino de publicación ya no existe")
+            now = self.effective_now(session, now)
             return self._decide(session, target, limits, calendar, now)
 
     def _decide(
@@ -117,11 +142,7 @@ class LimitChecker:
             select(PostTarget.id, PostTarget.status, PostTarget.published_at).where(
                 PostTarget.platform == target.platform,
                 PostTarget.id != target.id,
-                (
-                    (PostTarget.status == S.PUBLICADO)
-                    & (PostTarget.published_at >= window_start)
-                    & (PostTarget.published_at <= now)
-                )
+                ((PostTarget.status == S.PUBLICADO) & (PostTarget.published_at >= window_start))
                 | (PostTarget.status == S.PROCESANDO),
             )
         ).all()

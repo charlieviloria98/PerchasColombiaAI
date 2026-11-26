@@ -306,3 +306,81 @@ def test_mp4_con_cabecera_valida_pero_contenido_basura(tools: MediaTools, tmp_pa
     with pytest.raises(MediaRejectedError) as exc:
         MediaInspector(tools).inspect(fake_video(tmp_path))
     assert exc.value.code == "video_invalido"
+
+
+# --------------------------------------------------------------- M-03 (auditoría)
+def test_F4_04_ffprobe_lleva_codec_whitelist_y_sondeo_acotado(tmp_path: Path) -> None:
+    calls: list[Sequence[str]] = []
+
+    def spy(args: Sequence[str], *, timeout: float) -> ProcessResult:
+        calls.append(args)
+        return ProcessResult(0, json.dumps(probe_payload()).encode(), b"")
+
+    MediaInspector(FAKE_TOOLS, runner=spy).inspect(fake_video(tmp_path))
+    args = list(calls[0])
+    assert args[args.index("-codec_whitelist") + 1] == "aac,h264,hevc,mp3,vp9"
+    assert "-probesize" in args and "-analyzeduration" in args
+    assert args.index("-codec_whitelist") < args.index("-i")
+
+
+def test_F4_04_pista_extra_codec_no_permitido_rechazada(tmp_path: Path) -> None:
+    payload = probe_payload(extra_streams=[{"codec_type": "video", "codec_name": "prores"}])
+    with pytest.raises(MediaRejectedError) as exc:
+        MediaInspector(FAKE_TOOLS, runner=fake_runner(payload)).inspect(fake_video(tmp_path))
+    assert exc.value.code == "pistas_extra"
+
+
+def test_F4_04_dos_pistas_de_audio_se_rechazan(tmp_path: Path) -> None:
+    audio = {"codec_type": "audio", "codec_name": "aac"}
+    payload = probe_payload(extra_streams=[audio, dict(audio)])
+    with pytest.raises(MediaRejectedError) as exc:
+        MediaInspector(FAKE_TOOLS, runner=fake_runner(payload)).inspect(fake_video(tmp_path))
+    assert exc.value.code == "pistas_extra"
+
+
+def test_F4_04_audio_extra_con_codec_no_permitido_se_rechaza(tmp_path: Path) -> None:
+    payload = probe_payload(extra_streams=[{"codec_type": "audio", "codec_name": "ac3"}])
+    with pytest.raises(MediaRejectedError) as exc:
+        MediaInspector(FAKE_TOOLS, runner=fake_runner(payload)).inspect(fake_video(tmp_path))
+    assert exc.value.code == "codec_no_permitido"
+
+
+def test_F4_04_pistas_de_datos_y_subtitulos_se_toleran(tmp_path: Path) -> None:
+    payload = probe_payload(
+        extra_streams=[
+            {"codec_type": "audio", "codec_name": "aac"},
+            {"codec_type": "data", "codec_name": "none"},
+            {"codec_type": "subtitle", "codec_name": "mov_text"},
+        ]
+    )
+    info = MediaInspector(FAKE_TOOLS, runner=fake_runner(payload)).inspect(fake_video(tmp_path))
+    assert info.audio_codec == "aac"
+
+
+def test_F4_04_ffmpeg_lleva_codec_whitelist_y_mapea_solo_lo_aceptado(tmp_path: Path) -> None:
+    from app.media import MediaAdapter, WorkDir
+
+    calls: list[list[str]] = []
+
+    def spy(args: Sequence[str], *, timeout: float) -> ProcessResult:
+        calls.append(list(args))
+        return ProcessResult(1, b"", b"")
+
+    src = fake_video(tmp_path)
+    inspect_ok = fake_runner(probe_payload(video={"codec_name": "hevc"}))
+
+    def runner(args: Sequence[str], *, timeout: float) -> ProcessResult:
+        return (
+            inspect_ok(args, timeout=timeout)
+            if "-show_streams" in args
+            else spy(args, timeout=timeout)
+        )
+
+    with WorkDir.session(tmp_path / "w") as wd:
+        MediaAdapter(wd, tools=FAKE_TOOLS, runner=runner).adapt(src, "tiktok_video")
+    args = calls[0]
+    assert args[args.index("-codec_whitelist") + 1] == "aac,h264,hevc,mp3,vp9"
+    assert args.index("-codec_whitelist") < args.index("-i")
+    maps = [args[k + 1] for k, a in enumerate(args) if a == "-map"]
+    assert set(maps) <= {"[v]", "0:v:0", "0:a:0?"}  # nunca "0" (todas las pistas)
+    assert "0:a:0?" in args and "-dn" in args and "-sn" in args

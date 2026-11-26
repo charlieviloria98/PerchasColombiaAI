@@ -30,6 +30,9 @@ ALLOWED_TRANSITIONS: Final[dict[S, frozenset[S]]] = {
 
 TERMINAL: Final[frozenset[S]] = frozenset({S.PUBLICADO, S.OMITIDO})
 CLAIMABLE: Final[frozenset[S]] = frozenset({S.PROGRAMADO, S.REPROGRAMADO})
+ACTIVE: Final[frozenset[S]] = frozenset(
+    {S.PENDIENTE, S.PROGRAMADO, S.PROCESANDO, S.REPROGRAMADO}
+)  # = estados del índice único parcial
 QUEUED: Final[frozenset[S]] = frozenset({S.PENDIENTE, S.PROGRAMADO, S.REPROGRAMADO, S.PROCESANDO})
 
 
