@@ -1,0 +1,228 @@
+"""Control de costos de IA (T-39, F5-07, F5-08).
+
+* ``CostGuard.check_before_call`` se ejecuta ANTES de cada llamada: si el gasto del mes (o del
+  día) alcanzó el tope, lanza ``AIBudgetExceededError`` y crea la notificación. Con ``tope = 0``
+  la IA queda bloqueada (nunca significa "sin límite").
+* ``CostGuard.record`` guarda cada intento en ``ai_generations`` (prompt redactado y su hash,
+  datos comerciales usados, modelo, tokens, costo y resultado del validador con el motivo) y
+  acumula ``ai_usage_daily``. Al cruzar el 80 % crea un aviso (una vez por mes).
+* Los tokens de caché y los metadatos que la tabla no tiene como columna (hash del prompt,
+  versión, llamadas, fallback, ``request_id``) van en ``commercial_data["trazabilidad"]``.
+
+El mes y el día se calculan en la zona de presentación (America/Bogota); la BD guarda UTC.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from collections.abc import Callable
+from datetime import date, datetime
+from typing import Any, Final
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.ai.errors import AIBudgetExceededError
+from app.ai.models import AuthorizedFacts, GenerationMeta
+from app.ai.prompts import redact_bounded
+from app.core.clock import Clock, to_local
+from app.models.ai_analytics import AIGeneration, AIUsageDaily, Notification
+from app.models.enums import AIGenerationStatus, NotificationLevel
+from app.schemas.settings import IaConfig
+from app.services.notification_service import create_notification
+
+MICRO: Final[int] = 1_000_000
+WARNING_FRACTION: Final[float] = 0.8
+#: Tope diario = 25 % del mensual (la configuración solo guarda el mensual).
+DAILY_FRACTION: Final[float] = 0.25
+BUDGET_ENTITY: Final[str] = "ai_budget"
+
+
+def facts_to_json(facts: AuthorizedFacts) -> dict[str, Any]:
+    """Datos comerciales en forma serializable (para ``commercial_data``)."""
+
+    def default(value: object) -> str:
+        if isinstance(value, datetime):
+            return value.isoformat()
+        raise TypeError(type(value).__name__)
+
+    data: dict[str, Any] = json.loads(json.dumps(dataclasses.asdict(facts), default=default))
+    return data
+
+
+class CostGuard:
+    def __init__(
+        self,
+        session: Session,
+        clock: Clock,
+        settings: Callable[[], IaConfig],
+        *,
+        daily_fraction: float = DAILY_FRACTION,
+    ) -> None:
+        self._session = session
+        self._clock = clock
+        self._settings = settings
+        self._daily_fraction = daily_fraction
+
+    # -- consultas ---------------------------------------------------------------------------
+    def _today(self) -> date:
+        return to_local(self._clock.now()).date()
+
+    def _month_start(self) -> date:
+        return self._today().replace(day=1)
+
+    def _next_month_start(self) -> date:
+        start = self._month_start()
+        return date(start.year + (start.month == 12), start.month % 12 + 1, 1)
+
+    def monthly_cap_micro(self) -> int:
+        return round(self._settings().tope_mensual_usd * MICRO)
+
+    def daily_cap_micro(self) -> int:
+        return round(self.monthly_cap_micro() * self._daily_fraction)
+
+    def month_spent_micro(self) -> int:
+        total = self._session.scalar(
+            select(func.coalesce(func.sum(AIUsageDaily.cost_micro_usd), 0)).where(
+                AIUsageDaily.day >= self._month_start(),
+                AIUsageDaily.day < self._next_month_start(),
+            )
+        )
+        return int(total or 0)
+
+    def day_spent_micro(self) -> int:
+        total = self._session.scalar(
+            select(func.coalesce(func.sum(AIUsageDaily.cost_micro_usd), 0)).where(
+                AIUsageDaily.day == self._today()
+            )
+        )
+        return int(total or 0)
+
+    # -- control -----------------------------------------------------------------------------
+    def check_before_call(self) -> None:
+        """Bloquea la llamada si se alcanzó el tope mensual o diario (y avisa)."""
+        month_cap = self.monthly_cap_micro()
+        spent = self.month_spent_micro()
+        if spent >= month_cap:
+            self._notify_once("100", NotificationLevel.ERROR, "Tope mensual de IA alcanzado")
+            self._session.commit()
+            raise AIBudgetExceededError()
+        if self.day_spent_micro() >= self.daily_cap_micro():
+            self._notify_once(
+                f"dia-{self._today().isoformat()}",
+                NotificationLevel.ADVERTENCIA,
+                "Tope diario de IA alcanzado",
+            )
+            self._session.commit()
+            raise AIBudgetExceededError(
+                "Se alcanzó el tope diario de gasto de IA. Se reanuda mañana."
+            )
+
+    def _notify_once(self, suffix: str, level: NotificationLevel, title: str) -> None:
+        month = self._month_start().strftime("%Y-%m")
+        entity_id = f"{month}:{suffix}"
+        exists = self._session.scalar(
+            select(Notification.id).where(
+                Notification.entity_type == BUDGET_ENTITY, Notification.entity_id == entity_id
+            )
+        )
+        if exists is not None:
+            return
+        cap_usd = self.monthly_cap_micro() / MICRO
+        spent_usd = self.month_spent_micro() / MICRO
+        create_notification(
+            self._session,
+            self._clock,
+            level=level,
+            title=title,
+            message=(
+                f"Gasto de IA del mes: USD {spent_usd:.2f} de un tope de USD {cap_usd:.2f}. "
+                "Las publicaciones con texto ya validado siguen; no se generan textos nuevos "
+                "al llegar al 100 %."
+            ),
+            entity_type=BUDGET_ENTITY,
+            entity_id=entity_id,
+        )
+
+    # -- registro ----------------------------------------------------------------------------
+    def record(
+        self,
+        *,
+        purpose: str,
+        meta: GenerationMeta,
+        status: AIGenerationStatus,
+        response: str | None = None,
+        commercial_data: dict[str, Any] | None = None,
+        validation_errors: list[str] | None = None,
+        post_id: int | None = None,
+        accumulate: bool = True,
+    ) -> AIGeneration:
+        now = self._clock.now()
+        usage = meta.usage
+        trace = {
+            "prompt_sha256": meta.prompt_sha256,
+            "prompt_version": meta.prompt_version,
+            "proveedor": meta.provider,
+            "simulado": meta.simulated,
+            "llamadas": meta.calls,
+            "stop_reason": meta.stop_reason,
+            "fallback_usado": meta.fallback_used,
+            "request_id": meta.request_id,
+            "tokens_cache_lectura": usage.cache_read_tokens,
+            "tokens_cache_escritura": usage.cache_creation_tokens,
+        }
+        row = AIGeneration(
+            post_id=post_id,
+            purpose=purpose,
+            model="SIMULADO" if meta.simulated else meta.model,
+            prompt=redact_bounded(meta.prompt_text),
+            commercial_data={"datos": commercial_data or {}, "trazabilidad": trace},
+            response=redact_bounded(response) if response is not None else None,
+            status=status,
+            validation_errors=validation_errors or None,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cost_micro_usd=meta.cost_micro_usd,
+            created_at=now,
+            updated_at=now,
+        )
+        self._session.add(row)
+        if accumulate:
+            self._accumulate(row.model, meta, now)
+        self._session.flush()
+        if meta.cost_micro_usd:
+            self._warn_if_needed()
+        return row
+
+    def _accumulate(self, model: str, meta: GenerationMeta, now: datetime) -> None:
+        day = to_local(now).date()
+        daily = self._session.scalar(
+            select(AIUsageDaily).where(AIUsageDaily.day == day, AIUsageDaily.model == model)
+        )
+        if daily is None:
+            daily = AIUsageDaily(
+                day=day,
+                model=model,
+                requests=0,
+                input_tokens=0,
+                output_tokens=0,
+                cost_micro_usd=0,
+                created_at=now,
+                updated_at=now,
+            )
+            self._session.add(daily)
+        daily.requests += max(meta.calls, 1)
+        daily.input_tokens += meta.usage.input_tokens
+        daily.output_tokens += meta.usage.output_tokens
+        daily.cost_micro_usd += meta.cost_micro_usd
+        daily.updated_at = now
+        self._session.flush()
+
+    def _warn_if_needed(self) -> None:
+        cap = self.monthly_cap_micro()
+        spent = self.month_spent_micro()
+        if cap and spent >= cap * WARNING_FRACTION:
+            self._notify_once("80", NotificationLevel.ADVERTENCIA, "Gasto de IA al 80 % del tope")
+        if spent >= cap:
+            self._notify_once("100", NotificationLevel.ERROR, "Tope mensual de IA alcanzado")

@@ -1,0 +1,169 @@
+# Motor de IA (Fase 5)
+
+Genera textos comerciales y análisis con Claude, con la IA siempre detrás de un validador
+determinista. Código en `backend/app/ai/`; pruebas en `backend/tests/ai/`.
+
+## Piezas
+
+| Archivo | Responsabilidad |
+|---|---|
+| `ai/ports.py` | Puerto `TextProvider` (`generate_copy`, `analyze`, `is_simulated`). |
+| `ai/models.py` | Contexto de entrada de lista blanca, `AuthorizedFacts`, esquemas de salida y resultados. |
+| `ai/prompts.py` | System prompts congelados y versionados; constructor de prompts con delimitadores. |
+| `ai/claude_provider.py` | `ClaudeProvider`: SDK oficial `anthropic` 2.8.0, errores, refusal, truncado, costos. |
+| `ai/transport.py` | Transporte `httpx2` con la política de `core/http.py` (lista blanca, IP públicas). |
+| `ai/simulated.py` | `SimulatedTextProvider` (SIMULADO, determinista, sin red). |
+| `ai/validators.py`, `ai/emoji.py` | `CopyValidator` y `AnalysisValidator` deterministas. |
+| `ai/revalidator.py` | `CopyRevalidator` + `DbFactsProvider`: el validador como `Revalidator`. |
+| `ai/costs.py` | `CostGuard`: topes, avisos, registro en `ai_generations` y `ai_usage_daily`. |
+| `ai/service.py` | `CopyService`: genera, valida, regenera (máx. 2), descarta y pausa. |
+| `ai/pricing.py` | Modelos permitidos y tabla de precios (micro-USD). |
+| `api/ai_settings.py`, `schemas/ai.py` | `GET/PUT /api/settings/ai`. |
+
+## Uso del SDK (llamada exacta)
+
+```python
+client = anthropic.Anthropic(
+    api_key=<SecretStore "anthropic_api_key">,
+    base_url="https://api.anthropic.com",      # explícita: el entorno no puede redirigir
+    http_client=<httpx2.Client con AllowListTransport + PinnedSyncTransport>,
+    max_retries=2,
+)
+response = client.beta.messages.create(
+    model="claude-opus-5-5",                   # ia.modelo; solo opus/sonnet/haiku 5.5
+    max_tokens=6000,                           # copy; análisis 10000; reintento por truncado 16000
+    system=[{"type": "text", "text": COPY_SYSTEM_PROMPT,
+             "cache_control": {"type": "ephemeral"}}],
+    messages=[{"role": "user", "content": <prompt variable>}],
+    output_config={"effort": "low",            # copy: ia.effort_copy; análisis: ia.effort_analisis
+                   "format": {"type": "json_schema", "schema": anthropic.transform_schema(CopyDraft)}},
+    betas=["server-side-fallback-2026-07-01"], # solo Opus 5.5 y Sonnet 5.5 (Haiku da 400)
+    fallbacks="default",
+)
+```
+
+Sin `temperature`, `top_p`, `top_k`, `thinking`, `tools`, `tool_choice` ni prefill.
+
+### Por qué `create` + `output_config.format` y no `messages.parse`
+
+`messages.parse` valida el JSON dentro del SDK y lanza `ValidationError` antes de que el código
+pueda leer `stop_reason` (respuesta truncada) o `usage` (los tokens ya se facturaron), y no
+acepta `fallbacks`/`betas` fuera de `beta.messages`. Aquí se usa el mismo contrato
+(esquema Pydantic -> `transform_schema` -> JSON validado con Pydantic) pero se revisa primero
+`stop_reason` y se registra siempre `usage`. Los `maxLength` los aplica Pydantic del lado cliente,
+porque el esquema del servidor no los admite.
+
+### Cliente HTTP
+
+`anthropic` 2.x usa `httpx2` (no `httpx`) y rechaza objetos de `httpx`, así que no se puede pasar el
+`SafeHttpClient` de `core/http.py`. `ai/transport.py` replica la misma política con
+`httpx2`: solo HTTPS, puerto 443, host exacto `api.anthropic.com`, sin credenciales en la URL,
+sin proxies ni entorno, sin redirecciones, todas las IP resueltas deben ser públicas y se conecta a la
+IP validada (anti-rebinding). Reutiliza `assert_public_addresses`, `default_resolver` y
+`BlockedRequestError` de `core/http.py`. Nota: la clave viaja en `Authorization: Bearer` (así lo
+envía el SDK 2.8.0). La prueba F1-14 que busca `httpx.Client(` no se ve afectada (`httpx2.Client(`).
+
+### Caching
+
+El system prompt es una constante sin fechas ni IDs; lleva `cache_control` en su propio bloque
+(no a nivel superior, para no escribir en caché el mensaje variable). Se verifica byte a byte entre
+llamadas. El caché solo se activa cuando el prefijo supera el mínimo del modelo; `usage` registra
+`cache_read_input_tokens` y `cache_creation_input_tokens`.
+
+### Rechazos, truncado y fallback
+
+* `stop_reason == "refusal"` -> `AIRefusalError(category)` con `stop_details.category`; se registra.
+* `max_tokens` -> un único reintento con 16 000 tokens; si vuelve a truncarse, `AITruncatedError`.
+* Cualquier otro `stop_reason` distinto de `end_turn` -> `AIUnexpectedStopError`.
+* Fallback de servidor (`fallbacks="default"` + beta `server-side-fallback-2026-07-01`) en Opus y
+  Sonnet. Si respondió el modelo de reemplazo (`usage.iterations`, tipo `fallback_message`) se
+  factura cada tramo con el precio de su modelo y `meta.fallback_used` queda en `True`.
+
+### Errores (mensajes en español, sin la clave)
+
+| SDK | Dominio | ¿Reintentable? |
+|---|---|---|
+| `BadRequestError` | `AIBadRequestError` (o `AIBillingError` si "credit balance") | no |
+| `AuthenticationError`, `PermissionDeniedError` | `AIAuthError` | no |
+| `NotFoundError` | `AIModelNotFoundError` | no |
+| `RateLimitError` | `AIRateLimitError(retry_after_seconds)` | sí |
+| `APIStatusError` >= 500 / 529 | `AIServerError` | sí |
+| 402 | `AIBillingError` | no |
+| `APIConnectionError`, `APITimeoutError` | `AIConnectionError` | sí |
+
+El SDK ya reintenta 2 veces 408/409/429/5xx; el motor de colas añade los suyos.
+
+## Validador determinista (`CopyValidator`)
+
+No tiene parámetro para desactivarse; solo se pueden ampliar la lista de bloqueo y los emoticonos.
+Reglas: EMOJI (rangos Unicode, ZWJ, selectores de variación, banderas, keycaps, etiquetas, y todo
+carácter de categoría `So`), CONTROL (control, ancho cero, bidi), DINERO, AFIRMACION, MATERIAL,
+BLOQUEO (con tildes, mayúsculas, leetspeak y letras repetidas), URL, CORREO, TELEFONO, MENCION,
+LONGITUD, HASHTAG, IDIOMA, VACIO y STOP_REASON.
+
+Las cifras, descuentos, garantías, plazos, materiales, teléfonos, URLs, correos y menciones solo se
+aceptan si coinciden literalmente con `AuthorizedFacts` (promociones vigentes según el `Clock`,
+precios y afirmaciones aprobados, contactos de la configuración). Las afirmaciones se comparan con su
+contexto inmediato: "garantía de 30 días" aprobada no autoriza "garantía de por vida".
+
+Límites conservadores por red:
+
+| Red | Caracteres (texto + CTA + hashtags) | Hashtags |
+|---|---|---|
+| Instagram | 2 000 (real 2 200) | 10 |
+| Facebook | 2 000 | 5 |
+| TikTok | 2 000 (real 2 200) | 8 |
+| WhatsApp (Estado) | 650 (real 700) | 3 |
+
+Símbolos `(c)`, `(r)`, `TM` también se rechazan (son `Extended_Pictographic`). Se permiten `°` y `N°`.
+
+Flujo de `CopyService`: tope de costo -> proveedor -> validador -> hasta 2 regeneraciones solo de las
+redes que fallaron -> descarte con motivo. Con 3 resultados rechazados seguidos se crea una
+notificación crítica y se llama a `on_pause` (para enchufar la pausa global de la automatización).
+
+Enchufe como `Revalidator` (se ejecuta otra vez sobre el texto final al publicar):
+
+```python
+revalidators = [
+    PromotionCampaignRevalidator(),
+    CopyRevalidator(CopyValidator(clock), DbFactsProvider(base_facts_o_funcion)),
+]
+```
+
+## Costos
+
+* Tabla (USD por millón de tokens, entrada/salida): Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5
+  0,10/0,50; lectura de caché 0,1x y escritura 1,25x. El costo se guarda en micro-USD enteros.
+* Tope mensual = `ia.tope_mensual_usd` (en el contrato del panel: `limite_mensual_cop`, con
+  `COP_PER_USD = 4000` fijo). Tope diario = 25 % del mensual. Con tope 0 la IA queda bloqueada.
+* Se comprueba ANTES de cada llamada. Al 80 % se avisa (una vez por mes); al 100 % se detiene la
+  generación y se crea una notificación. Las publicaciones con texto ya validado siguen.
+* `ai_generations` guarda el prompt redactado, los datos comerciales usados, el modelo, tokens,
+  costo, la respuesta y el resultado del validador con el motivo. Lo que la tabla no tiene como
+  columna (hash y versión del prompt, tokens de caché, llamadas, fallback, `request_id`) va en
+  `commercial_data["trazabilidad"]`.
+
+## Controles F5-xx
+
+| Control | Archivo | Prueba |
+|---|---|---|
+| F5-01 sin herramientas, esquema Pydantic, `stop_reason` != `end_turn` descarta | `ai/claude_provider.py` | `tests/ai/test_claude_provider.py::test_F5_01_*` |
+| F5-02 system fijo y versionado, datos delimitados | `ai/prompts.py` | `tests/ai/test_prompts.py::test_F5_02_*` |
+| F5-03 validador completo (a-k), sin desactivar, al generar y al publicar | `ai/validators.py`, `ai/emoji.py`, `ai/revalidator.py` | `tests/ai/test_validator.py::test_F5_03_*`, `test_simulated_revalidator.py::test_F5_03_*` |
+| F5-04 corpus de 20 inyecciones; 3 rechazos seguidos pausan | `ai/service.py`, `ai/simulated.py` | `tests/ai/test_service_costs.py::test_F5_04_*` |
+| F5-05 cifras y contactos solo de datos estructurados | `ai/validators.py` | `tests/ai/test_validator.py::test_F5_05_*` |
+| F5-06 lista blanca de tipos, sin tokens/rutas/teléfonos ajenos | `ai/models.py`, `ai/prompts.py` | `tests/ai/test_prompts.py::test_F5_06_*` |
+| F5-07 topes diario y mensual, 2 regeneraciones, `max_tokens` fijo, aviso al 80 % | `ai/costs.py`, `ai/service.py` | `tests/ai/test_service_costs.py::test_F5_07_*` |
+| F5-08 `ai_generations` con prompt, datos, modelo, tokens, costo y motivo | `ai/costs.py` | `tests/ai/test_service_costs.py::test_F5_08_*` |
+| T-33 salida solo a `api.anthropic.com` | `ai/transport.py` | `tests/ai/test_transport.py` |
+| T-44 revalidación al publicar | `ai/revalidator.py` | `tests/ai/test_simulated_revalidator.py::test_T44_*` |
+
+## Registro en `main.py` (lo hace quien integra)
+
+* Router: `app.api.ai_settings.router`, registrado **antes** de `app.api.settings.router`
+  (si no, `PUT /api/settings/{clave}` captura `/api/settings/ai`).
+* Proveedor: según `modo_real` y la presencia de `anthropic_api_key`, `ClaudeProvider(secret_store,
+  lambda: IaConfig.model_validate(settings_service.get("ia")))` o `SimulatedTextProvider()`.
+* Servicio: `CopyService(provider, CopyValidator(clock), CostGuard(session, clock, ia_config), session,
+  clock, on_pause=<PauseController.pause global>)`.
+* Revalidator: añadir `CopyRevalidator` a la lista de `AutomationEngine`.

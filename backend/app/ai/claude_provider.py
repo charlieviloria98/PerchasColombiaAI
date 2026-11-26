@@ -1,0 +1,339 @@
+"""ClaudeProvider: adaptador del puerto ``TextProvider`` sobre el SDK oficial ``anthropic``.
+
+Llamada (una por intento, SIN herramientas, SIN temperature/top_p/top_k, SIN prefill)::
+
+    client.beta.messages.create(
+        model=<ia.modelo>,                      # claude-opus-5-5 por defecto
+        max_tokens=<fijo por tarea>,
+        system=[{"type": "text", "text": <SYSTEM congelado>,
+                 "cache_control": {"type": "ephemeral"}}],
+        messages=[{"role": "user", "content": <prompt variable>}],
+        output_config={"effort": <low|medium|high>,
+                       "format": {"type": "json_schema", "schema": transform_schema(Modelo)}},
+        betas=["server-side-fallback-2026-07-01"],   # solo Opus 5.5 y Sonnet 5.5
+        fallbacks="default",
+    )
+
+Por qué ``create`` + ``output_config.format`` y no ``messages.parse``: ``parse`` valida el JSON
+dentro del propio SDK y lanza ``ValidationError`` ANTES de que el código pueda leer
+``stop_reason`` (respuesta truncada por ``max_tokens``) ni ``usage`` (los tokens ya se
+facturaron). Aquí se revisa primero ``stop_reason`` y ``usage`` y después se valida con Pydantic
+(que además aplica los ``maxLength`` que el esquema del servidor no admite). El resultado es el
+mismo contrato que ``parse``: un modelo Pydantic validado.
+
+``anthropic.messages.parse`` tampoco acepta ``fallbacks``/``betas`` (solo ``beta.messages``).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any, Final, Literal, TypeVar, cast
+
+import anthropic
+import httpx2
+from pydantic import BaseModel, ValidationError
+
+from app.ai.errors import (
+    AIAuthError,
+    AIBadRequestError,
+    AIBillingError,
+    AIConnectionError,
+    AIError,
+    AIInvalidOutputError,
+    AIKeyMissingError,
+    AIModelNotFoundError,
+    AIRateLimitError,
+    AIRefusalError,
+    AIServerError,
+    AITruncatedError,
+    AIUnexpectedStopError,
+)
+from app.ai.models import (
+    AnalysisDraft,
+    AnalysisInput,
+    AnalysisResult,
+    CopyContext,
+    CopyDraft,
+    CopyResult,
+    GenerationMeta,
+    TokenUsage,
+)
+from app.ai.pricing import (
+    DEFAULT_MODEL,
+    FALLBACK_CAPABLE_MODELS,
+    PRICES_USD_PER_MTOK,
+    cost_micro_usd,
+    ensure_allowed_model,
+)
+from app.ai.prompts import BuiltPrompt, build_analysis_prompt, build_copy_prompt
+from app.ai.transport import ANTHROPIC_BASE_URL, build_http_client
+from app.core.http import Resolver, default_resolver
+from app.core.logging import redact_text
+from app.core.secrets import SecretStore
+from app.schemas.settings import IaConfig
+
+logger = logging.getLogger(__name__)
+
+API_KEY_SECRET: Final[str] = "anthropic_api_key"  # noqa: S105 - nombre de la referencia, no el valor
+FALLBACK_BETA: Final[str] = "server-side-fallback-2026-07-01"
+
+#: ``max_tokens`` fijo (T-39). Con Opus 5.5 el thinking siempre está activo y cuenta aquí.
+COPY_MAX_TOKENS: Final[int] = 6_000
+ANALYSIS_MAX_TOKENS: Final[int] = 10_000
+#: Segundo (y último) intento si la respuesta se trunca. Debe ser <= 21 333 en no streaming.
+TRUNCATION_RETRY_MAX_TOKENS: Final[int] = 16_000
+DEFAULT_RETRY_AFTER_SECONDS: Final[int] = 60
+MAX_RETRY_AFTER_SECONDS: Final[int] = 3_600
+
+Effort = Literal["low", "medium", "high"]
+DraftT = TypeVar("DraftT", bound=BaseModel)
+
+
+def _retry_after(exc: anthropic.RateLimitError) -> int:
+    raw = exc.response.headers.get("retry-after", "")
+    try:
+        seconds = int(float(raw))
+    except ValueError:
+        return DEFAULT_RETRY_AFTER_SECONDS
+    return max(1, min(seconds, MAX_RETRY_AFTER_SECONDS))
+
+
+def map_api_error(exc: anthropic.APIError) -> AIError:
+    """Cadena específica -> excepción de dominio en español (sin clave ni cuerpo de respuesta)."""
+    request_id = getattr(exc, "request_id", None)
+    status = getattr(exc, "status_code", None)
+    logger.warning(
+        "Error del proveedor de IA",
+        extra={"tipo": type(exc).__name__, "estado": status, "request_id": request_id},
+    )
+    detail = redact_text(str(getattr(exc, "message", ""))).lower()
+    mapped: AIError
+    if isinstance(exc, anthropic.BadRequestError):
+        mapped = AIBillingError() if "credit balance" in detail else AIBadRequestError()
+    elif isinstance(exc, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+        mapped = AIAuthError()
+    elif isinstance(exc, anthropic.NotFoundError):
+        mapped = AIModelNotFoundError()
+    elif isinstance(exc, anthropic.RateLimitError):
+        mapped = AIRateLimitError(_retry_after(exc))
+    elif isinstance(exc, anthropic.APIStatusError):
+        if exc.status_code == 402:
+            mapped = AIBillingError()
+        elif exc.status_code >= 500:
+            mapped = AIServerError()
+        else:
+            mapped = AIBadRequestError()
+    elif isinstance(exc, anthropic.APIConnectionError):  # incluye APITimeoutError
+        mapped = AIConnectionError()
+    else:
+        mapped = AIError()
+    return mapped
+
+
+class ClaudeProvider:
+    """Proveedor de texto basado en Claude. Sin herramientas: solo devuelve JSON validado."""
+
+    is_simulated: bool = False
+
+    def __init__(
+        self,
+        secrets: SecretStore,
+        settings: Callable[[], IaConfig],
+        *,
+        http_client: httpx2.Client | None = None,
+        resolver: Resolver = default_resolver,
+        prices: dict[str, tuple[Decimal, Decimal]] | None = None,
+    ) -> None:
+        self._secrets = secrets
+        self._settings = settings
+        self._http_client = http_client or build_http_client(resolver=resolver)
+        self._prices = prices or dict(PRICES_USD_PER_MTOK)
+        self._client: anthropic.Anthropic | None = None
+        self._client_key: str | None = None
+
+    # -- cliente ---------------------------------------------------------------------------
+    def _get_client(self) -> anthropic.Anthropic:
+        key = self._secrets.get(API_KEY_SECRET)
+        if not key:
+            raise AIKeyMissingError()
+        if self._client is None or key != self._client_key:
+            # ``base_url`` explícita: ANTHROPIC_BASE_URL del entorno no puede redirigir el tráfico.
+            self._client = anthropic.Anthropic(
+                api_key=key,
+                base_url=ANTHROPIC_BASE_URL,
+                http_client=self._http_client,
+                max_retries=2,
+            )
+            self._client_key = key
+        return self._client
+
+    # -- puerto ----------------------------------------------------------------------------
+    def generate_copy(self, context: CopyContext) -> CopyResult:
+        config = self._settings()
+        prompt = build_copy_prompt(context)
+        draft, meta = self._run(
+            prompt, CopyDraft, config.modelo, config.effort_copy, COPY_MAX_TOKENS
+        )
+        return CopyResult(variants=tuple(draft.variants), meta=meta)
+
+    def analyze(self, data: AnalysisInput) -> AnalysisResult:
+        config = self._settings()
+        prompt = build_analysis_prompt(data)
+        draft, meta = self._run(
+            prompt, AnalysisDraft, config.modelo, config.effort_analisis, ANALYSIS_MAX_TOKENS
+        )
+        return AnalysisResult(recommendations=tuple(draft.recommendations), meta=meta)
+
+    # -- núcleo ----------------------------------------------------------------------------
+    def _run(
+        self,
+        prompt: BuiltPrompt,
+        schema: type[DraftT],
+        model: str,
+        effort: Effort,
+        max_tokens: int,
+    ) -> tuple[DraftT, GenerationMeta]:
+        ensure_allowed_model(model)
+        client = self._get_client()
+        usage = TokenUsage()
+        cost = 0
+        calls = 0
+        fallback_used = False
+        tokens = max_tokens
+        for attempt in range(2):
+            calls += 1
+            try:
+                response = self._call(client, prompt, schema, model, effort, tokens)
+            except anthropic.APIError as exc:
+                error = map_api_error(exc)
+                error.meta = self._meta(prompt, model, usage, cost, calls - 1, "error", False)
+                raise error from exc
+            call_usage, call_cost, used_fallback = self._usage(response, model)
+            usage, cost = usage + call_usage, cost + call_cost
+            fallback_used = fallback_used or used_fallback
+            stop = cast("str | None", response.stop_reason)
+            meta = self._meta(
+                prompt, model, usage, cost, calls, stop, fallback_used, response._request_id
+            )
+            if stop == "max_tokens" and attempt == 0:
+                logger.warning("Respuesta de IA truncada; se reintenta con más tokens")
+                tokens = TRUNCATION_RETRY_MAX_TOKENS
+                continue
+            return self._finish(response, stop, schema, meta)
+        raise AssertionError("inalcanzable")  # pragma: no cover
+
+    def _call(
+        self,
+        client: anthropic.Anthropic,
+        prompt: BuiltPrompt,
+        schema: type[BaseModel],
+        model: str,
+        effort: Effort,
+        max_tokens: int,
+    ) -> Any:
+        use_fallback = model in FALLBACK_CAPABLE_MODELS
+        return client.beta.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            system=[
+                {
+                    "type": "text",
+                    "text": prompt.system,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            messages=[{"role": "user", "content": prompt.user}],
+            output_config={
+                "effort": effort,
+                "format": {"type": "json_schema", "schema": anthropic.transform_schema(schema)},
+            },
+            betas=[FALLBACK_BETA] if use_fallback else anthropic.omit,
+            fallbacks="default" if use_fallback else anthropic.omit,
+        )
+
+    def _finish(
+        self, response: Any, stop: str | None, schema: type[DraftT], meta: GenerationMeta
+    ) -> tuple[DraftT, GenerationMeta]:
+        failure: AIError | None = None
+        if stop == "refusal":
+            details = getattr(response, "stop_details", None)
+            category = getattr(details, "category", None)
+            logger.warning("El modelo rechazó la solicitud", extra={"categoria": category})
+            failure = AIRefusalError(category)
+        elif stop == "max_tokens":
+            failure = AITruncatedError()
+        elif stop != "end_turn":
+            failure = AIUnexpectedStopError()
+        if failure is not None:
+            failure.meta = meta
+            raise failure
+        text = next((b.text for b in response.content if b.type == "text"), None)
+        try:
+            if text is None:
+                raise ValueError("sin bloque de texto")
+            draft = schema.model_validate_json(text)
+        except (ValidationError, ValueError) as exc:
+            invalid = AIInvalidOutputError()
+            invalid.meta = meta
+            raise invalid from exc
+        return draft, meta
+
+    # -- contabilidad ----------------------------------------------------------------------
+    def _usage(self, response: Any, model: str) -> tuple[TokenUsage, int, bool]:
+        """Tokens y costo de una respuesta; con fallback factura cada tramo con su modelo."""
+        iterations = getattr(response.usage, "iterations", None)
+        if iterations:
+            total, cost, fallback = TokenUsage(), 0, False
+            for entry in iterations:
+                kind = getattr(entry, "type", "message")
+                if kind not in ("message", "fallback_message"):
+                    continue
+                part = TokenUsage(
+                    int(getattr(entry, "input_tokens", 0) or 0),
+                    int(getattr(entry, "output_tokens", 0) or 0),
+                    int(getattr(entry, "cache_read_input_tokens", 0) or 0),
+                    int(getattr(entry, "cache_creation_input_tokens", 0) or 0),
+                )
+                entry_model = str(getattr(entry, "model", None) or model)
+                if entry_model not in self._prices:
+                    entry_model = DEFAULT_MODEL  # el más caro: nunca se subestima el gasto
+                cost += cost_micro_usd(entry_model, part, self._prices)
+                total += part
+                fallback = fallback or kind == "fallback_message"
+            return total, cost, fallback
+        raw = response.usage
+        part = TokenUsage(
+            int(raw.input_tokens or 0),
+            int(raw.output_tokens or 0),
+            int(getattr(raw, "cache_read_input_tokens", 0) or 0),
+            int(getattr(raw, "cache_creation_input_tokens", 0) or 0),
+        )
+        return part, cost_micro_usd(model, part, self._prices), False
+
+    def _meta(
+        self,
+        prompt: BuiltPrompt,
+        model: str,
+        usage: TokenUsage,
+        cost: int,
+        calls: int,
+        stop: str | None,
+        fallback_used: bool,
+        request_id: str | None = None,
+    ) -> GenerationMeta:
+        return GenerationMeta(
+            provider="claude",
+            model=model,
+            prompt_version=prompt.version,
+            prompt_sha256=prompt.sha256,
+            prompt_text=prompt.record_text,
+            usage=usage,
+            cost_micro_usd=cost,
+            calls=calls,
+            stop_reason=stop,
+            fallback_used=fallback_used,
+            simulated=False,
+            request_id=request_id,
+        )
