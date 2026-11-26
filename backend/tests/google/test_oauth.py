@@ -34,6 +34,7 @@ from app.integrations.google.runtime import GoogleRuntime
 from app.models.audit import AuditEvent
 from app.models.config_models import Setting
 from tests.google.fake_google import FakeGoogle
+from tests.google.fake_google import Rule as _Rule
 from tests.google.helpers import CLIENT_ID, CLIENT_SECRET, REFRESH, audit_actions, notifications
 
 BASE = "http://127.0.0.1:8765"
@@ -420,3 +421,117 @@ def test_F3_01_refresh_rotado_se_guarda_en_el_secretstore(
 
 def test_F3_01_session_public_id_es_derivado() -> None:
     assert SessionStore.public_id("abc") != "abc"
+
+
+# ----------------------------------------------------------------- H3-01: cambio de cuenta
+def _otro(n: str) -> str:
+    return f"RT-rotado-{n}"
+
+
+def _seed_inventory(runtime: GoogleRuntime) -> None:
+    with runtime.session_factory() as s:
+        s.add(Setting(key="google.drive.root", value={"id": "ROOT00001"}))
+        s.add(Setting(key="google.master_doc", value={"doc_id": "DOC000001"}))
+        s.add(Setting(key="google.drive.sync", value={"start_page_token": "tok-9"}))
+        s.commit()
+
+
+def _inventory_keys(runtime: GoogleRuntime) -> set[str]:
+    with runtime.session_factory() as s:
+        keys = set(s.scalars(select(Setting.key)))
+    return keys & {"google.drive.root", "google.master_doc", "google.drive.sync"}
+
+
+def _reconnect(oauth: TestClient) -> httpx.Response:
+    return callback(oauth, start(oauth)["state"])
+
+
+def test_H3_01_otra_cuenta_sin_refresh_token_no_queda_conectada(
+    oauth: TestClient,
+    fake: FakeGoogle,
+    runtime: GoogleRuntime,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    finish_ok(oauth, fake)
+    _seed_inventory(runtime)
+    old_refresh = runtime.secrets.get(SECRET_REFRESH_TOKEN)
+    fake.account_permission_id = "perm-cuenta-B"
+    fake.refresh_token_issued = None  # Google no reentrega refresh token sin prompt=consent
+    with caplog.at_level(logging.DEBUG):
+        r = _reconnect(oauth)
+    assert r.status_code == 400
+    assert "Desconecte primero y vuelva a conectar con la cuenta correcta" in r.text
+    status = oauth.get("/api/oauth/google/status").json()
+    assert status["estado"] == "requiere_reconexion" and status["conectada"] is False
+    assert "Desconecte primero" in status["mensaje"]
+    assert runtime.secrets.get(SECRET_REFRESH_TOKEN) == old_refresh  # se conserva el anterior
+    assert _inventory_keys(runtime) == {
+        "google.drive.root",
+        "google.master_doc",
+        "google.drive.sync",
+    }
+    access_revoked = fake.calls("/revoke", "POST")[-1].content.decode()
+    assert "AT-secreto" in access_revoked  # se revocó el access token de la cuenta ajena
+    assert fake.account_email not in caplog.text and fake.account_email not in r.text
+    with runtime.session_factory() as s:
+        assert "google.account_mismatch" in audit_actions(s)
+        events = json.dumps([e.payload for e in s.scalars(select(AuditEvent))], default=str)
+        assert fake.account_email not in events and "perm-cuenta-B" not in events
+
+
+def test_H3_01_otra_cuenta_con_refresh_token_reemplaza_y_reinicia_el_inventario(
+    oauth: TestClient, fake: FakeGoogle, runtime: GoogleRuntime
+) -> None:
+    finish_ok(oauth, fake)
+    _seed_inventory(runtime)
+    old_refresh = runtime.secrets.get(SECRET_REFRESH_TOKEN)
+    assert old_refresh
+    fake.account_permission_id = "perm-cuenta-B"
+    fake.refresh_token_issued = _otro("0002")
+    assert _reconnect(oauth).status_code == 200
+    assert runtime.secrets.get(SECRET_REFRESH_TOKEN) == _otro("0002")
+    assert old_refresh in fake.calls("/revoke", "POST")[-1].content.decode()
+    assert _inventory_keys(runtime) == set()  # el dueño debe volver a elegir carpeta y documento
+    assert oauth.get("/api/oauth/google/status").json()["estado"] == "conectada"
+    with runtime.session_factory() as s:
+        row = s.get(Setting, "google.connection")
+        assert row is not None and row.value["cuenta_id"] == "perm-cuenta-B"
+
+
+def test_H3_01_misma_cuenta_conserva_el_inventario(
+    oauth: TestClient, fake: FakeGoogle, runtime: GoogleRuntime
+) -> None:
+    finish_ok(oauth, fake)
+    _seed_inventory(runtime)
+    fake.refresh_token_issued = None
+    assert _reconnect(oauth).status_code == 200
+    assert len(_inventory_keys(runtime)) == 3
+    assert oauth.get("/api/oauth/google/status").json()["estado"] == "conectada"
+
+
+def test_H3_01_desconectar_y_conectar_otra_cuenta_reinicia_el_inventario(
+    oauth: TestClient, fake: FakeGoogle, runtime: GoogleRuntime
+) -> None:
+    finish_ok(oauth, fake)
+    _seed_inventory(runtime)
+    oauth.post("/api/oauth/google/disconnect")
+    fake.account_permission_id = "perm-cuenta-B"
+    assert _reconnect(oauth).status_code == 200
+    assert _inventory_keys(runtime) == set()
+
+
+def test_H3_01_identidad_no_verificable_no_pisa_la_conexion(
+    oauth: TestClient, fake: FakeGoogle, runtime: GoogleRuntime
+) -> None:
+    finish_ok(oauth, fake)
+    old_refresh = runtime.secrets.get(SECRET_REFRESH_TOKEN)
+    fake.refresh_token_issued = _otro("0003")
+    fake.rules.append(
+        _Rule(
+            match=lambda r: r.url.path.endswith("/about"),
+            make=lambda r: httpx.Response(500, json={}),
+        )
+    )
+    assert _reconnect(oauth).status_code == 400
+    assert runtime.secrets.get(SECRET_REFRESH_TOKEN) == old_refresh
+    assert _otro("0003") in fake.calls("/revoke", "POST")[-1].content.decode()

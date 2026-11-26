@@ -271,7 +271,7 @@ class PublishWorker:
         how: str,
     ) -> WorkResult:
         is_sim = simulated if simulated is not None else self._is_simulated_now(ctx.platform)
-        now = self._clock.now()
+        now = self._limits.stamp_now()  # R-01: nunca por detrás de la marca de agua
         self._queue.transition(
             job.id,
             S.PUBLICADO,

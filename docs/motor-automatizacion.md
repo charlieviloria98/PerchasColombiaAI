@@ -84,6 +84,13 @@ campo `watermark`) y la última publicación conocida; la ventana de 24 h no tie
 reloj atrasado (< 6 h o con saltos sucesivos pequeños) no se salta la separación de 60 min ni el tope
 de 3 en 24 h, y un retroceso > 10 min respecto a la marca de agua pausa el motor.
 
+**Reloj adelantado y luego corregido (R-01).** `published_at` se sella con `LimitChecker.stamp_now()`
+(el "ahora efectivo", nunca menor que la marca de agua), no con el reloj crudo. Si el reloj salta
+< 6 h hacia adelante, se corrige y el dueño reanuda, la publicación hecha cuenta como "reciente"
+y el motor no vuelve a publicar en esa plataforma hasta que el reloj real supere la marca de agua
+más 60 min (y el tope de 3 en 24 h sigue contando). Consecuencia: `published_at` puede quedar
+unas horas "en el futuro" respecto del reloj corregido. Lo mismo vale para la recuperación.
+
 El setting `limites` solo puede **bajar** estos valores; un valor mayor se acota y se audita.
 
 ## Recuperación al arrancar (`recovery.py`)

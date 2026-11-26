@@ -103,6 +103,16 @@ class LimitChecker:
             effective = newest
         return effective
 
+    def stamp_now(self) -> datetime:
+        """R-01: instante con el que se sella ``published_at``.
+
+        Es ``effective_now`` (nunca menor que la marca de agua): así una publicación hecha con
+        el reloj corregido tras un salto hacia adelante sigue contando como "reciente" para la
+        separación de 60 min y el tope de 3 en 24 h, hasta que el reloj real supere la marca.
+        """
+        with read_session(self._factory) as session:
+            return self.effective_now(session, self._clock.now())
+
     def check(self, target_id: int) -> LimitDecision:
         """Decide si ``target_id`` puede publicarse AHORA (cuenta en la BD)."""
         now = self._clock.now()

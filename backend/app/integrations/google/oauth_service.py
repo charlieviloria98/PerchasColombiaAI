@@ -16,7 +16,15 @@ from app.core.errors import ValidationAppError
 from app.integrations.google.constants import (
     ALLOWED_SCOPES,
     BASE_SCOPES,
+    KEY_CALENDAR,
+    KEY_CAMPAIGN_FOLDERS,
+    KEY_CATEGORY_MAP,
     KEY_CONNECTION,
+    KEY_DRIVE_FILE_INDEX,
+    KEY_DRIVE_FOLDERS,
+    KEY_DRIVE_ROOT,
+    KEY_DRIVE_SYNC,
+    KEY_MASTER_DOC,
     SCOPE_CALENDAR_APP,
     SCOPE_DRIVE_FILE,
     SCOPE_DRIVE_READONLY,
@@ -41,6 +49,23 @@ FEATURES_BY_SCOPE: dict[str, tuple[str, ...]] = {
     SCOPE_DRIVE_FILE: ("carpetas_de_campana",),
     SCOPE_CALENDAR_APP: ("calendario",),
 }
+
+
+#: H3-01: estado ligado a la cuenta; al cambiar de cuenta se borra y el dueño elige otra vez.
+ACCOUNT_BOUND_KEYS: tuple[str, ...] = (
+    KEY_DRIVE_ROOT,
+    KEY_DRIVE_FOLDERS,
+    KEY_DRIVE_FILE_INDEX,
+    KEY_DRIVE_SYNC,  # incluye el page token de ``changes``
+    KEY_CATEGORY_MAP,
+    KEY_CAMPAIGN_FOLDERS,
+    KEY_MASTER_DOC,
+    KEY_CALENDAR,
+)
+WRONG_ACCOUNT_MESSAGE = (
+    "Esta es otra cuenta de Google distinta a la conectada. "
+    "Desconecte primero y vuelva a conectar con la cuenta correcta."
+)
 
 
 @dataclass(frozen=True)
@@ -85,7 +110,11 @@ def _public_status(conn: dict[str, Any], *, configured: bool, has_token: bool) -
         "funciones_no_disponibles": unavailable,
         "conectada_en": conn.get("conectada_en"),
         "mensaje": (
-            "Vuelva a conectar Google Drive: el permiso caducó o fue revocado."
+            (
+                WRONG_ACCOUNT_MESSAGE
+                if conn.get("motivo") == "cuenta_distinta"
+                else "Vuelva a conectar Google Drive: el permiso caducó o fue revocado."
+            )
             if conn.get("requiere_reconexion")
             else None
         ),
@@ -120,7 +149,7 @@ class GoogleOAuthService:
                 # Otro cliente OAuth: el refresh token anterior ya no sirve.
                 self._rt.secrets.delete(SECRET_REFRESH_TOKEN)
                 self._rt.auth.clear_cache()
-                repo.put(KEY_CONNECTION, {"estado": "desconectada"})
+                repo.put(KEY_CONNECTION, self._disconnected_state(repo))
             self._rt.audit(
                 session,
                 actor=actor,
@@ -191,6 +220,27 @@ class GoogleOAuthService:
                 raise OAuthRejectedError(
                     "Google no entregó el acceso continuo. Desconecte y vuelva a conectar."
                 )
+            # H3-01: ¿es la misma cuenta que ya estaba conectada?
+            stored_id = self._rt.auth.connection().get("cuenta_id")
+            stored_id = stored_id if isinstance(stored_id, str) and stored_id else None
+            account_id: str | None = None
+            if SCOPE_DRIVE_READONLY in grant.scopes:
+                account_id = await self._rt.auth.account_id(http, grant.access_token)
+            changed = False
+            if stored_id is not None:
+                if account_id is None:  # no verificable: no se acepta ni se pisa nada
+                    await self._rt.auth.revoke(http, grant.refresh_token or grant.access_token)
+                    raise OAuthRejectedError(
+                        "No se pudo verificar la cuenta de Google. Inténtelo de nuevo."
+                    )
+                changed = account_id != stored_id
+            if changed and not grant.refresh_token:
+                # Otra cuenta y Google no entregó refresh token: no se marca como conectada.
+                await self._rt.auth.revoke(http, grant.access_token)
+                self._mark_wrong_account()
+                raise OAuthRejectedError(WRONG_ACCOUNT_MESSAGE)
+            if changed and existing:  # puede no haber (tras desconectar)
+                await self._rt.auth.revoke(http, existing)  # el token de la cuenta anterior
         now = self._rt.clock.now()
         # T-24: primero el keyring, después la BD.
         if grant.refresh_token and grant.refresh_token != existing:
@@ -200,6 +250,9 @@ class GoogleOAuthService:
         with self._rt.session_factory() as session:
             repo = GoogleStateRepository(session)
             repo.ensure_secret_ref(SECRET_REFRESH_TOKEN, "Refresh token de Google", now)
+            if changed:  # cuenta nueva: nada del inventario anterior vale; el dueño vuelve a elegir
+                for key in ACCOUNT_BOUND_KEYS:
+                    repo.delete(key)
             repo.put(
                 KEY_CONNECTION,
                 {
@@ -209,6 +262,7 @@ class GoogleOAuthService:
                     "calendario_solicitado": SCOPE_CALENDAR_APP in st.scopes,
                     "conectada_en": now.isoformat(),
                     "requiere_reconexion": False,
+                    "cuenta_id": account_id or stored_id,
                 },
             )
             self._rt.audit(
@@ -217,10 +271,38 @@ class GoogleOAuthService:
                 action="google.connected",
                 entity_type="google",
                 entity_id="oauth",
-                payload={"scopes": granted, "faltantes": sorted(set(st.scopes) - set(granted))},
+                payload={
+                    "scopes": granted,
+                    "faltantes": sorted(set(st.scopes) - set(granted)),
+                    "cuenta_cambiada": changed,
+                },
             )
             session.commit()
         return self.status()
+
+    @staticmethod
+    def _disconnected_state(repo: GoogleStateRepository) -> dict[str, Any]:
+        """Desconectada, pero recordando la cuenta para detectar un cambio al reconectar."""
+        state: dict[str, Any] = {"estado": "desconectada"}
+        account = repo.get(KEY_CONNECTION).get("cuenta_id")
+        if isinstance(account, str) and account:
+            state["cuenta_id"] = account
+        return state
+
+    def _mark_wrong_account(self) -> None:
+        """Deja la conexión previa intacta pero exige desconectar antes de reconectar."""
+        with self._rt.session_factory() as session:
+            repo = GoogleStateRepository(session)
+            repo.update(KEY_CONNECTION, requiere_reconexion=True, motivo="cuenta_distinta")
+            self._rt.audit(
+                session,
+                actor="panel",
+                action="google.account_mismatch",
+                entity_type="google",
+                entity_id="oauth",
+                payload={},  # sin identificadores de cuenta
+            )
+            session.commit()
 
     def park_code(self, state: str | None, code: str) -> bool:
         return self._rt.oauth_states.park_code(state, code)
@@ -252,7 +334,10 @@ class GoogleOAuthService:
         self._rt.auth.clear_cache()
         with self._rt.session_factory() as session:
             repo = GoogleStateRepository(session)
-            repo.put(KEY_CONNECTION, {"estado": "desconectada", "requiere_reconexion": False})
+            repo.put(
+                KEY_CONNECTION,
+                {**self._disconnected_state(repo), "requiere_reconexion": False},
+            )
             repo.drop_secret_ref(SECRET_REFRESH_TOKEN)
             if delete_credentials:
                 repo.drop_secret_ref(SECRET_CLIENT_ID)

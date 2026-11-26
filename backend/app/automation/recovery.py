@@ -380,7 +380,7 @@ class RecoveryService:
             fields: dict[str, Any]
             if to is S.PUBLICADO:
                 fields = {
-                    "published_at": self._clock.now(),
+                    "published_at": self._limits.stamp_now(),
                     "external_id": external_id,
                     "is_simulated": simulated,
                     "error_code": None,

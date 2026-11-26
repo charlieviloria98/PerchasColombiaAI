@@ -64,6 +64,8 @@ class FakeGoogle:
     access_counter: int = 0
     invalid_grant: bool = False
     revoke_status: int = 200
+    account_permission_id: str = "perm-cuenta-A"
+    account_email: str = "dueno@example.com"
     token_posts: list[dict[str, str]] = field(default_factory=list)
     # changes
     start_token: str = "tok-1"
@@ -215,6 +217,16 @@ class FakeGoogle:
             return self._list(request)
         if request.method == "POST" and path == "/files":
             return self._create_folder(request)
+        if path == "/about":
+            return httpx.Response(
+                200,
+                json={
+                    "user": {
+                        "permissionId": self.account_permission_id,
+                        "emailAddress": self.account_email,
+                    }
+                },
+            )
         if path == "/changes/startPageToken":
             return httpx.Response(200, json={"startPageToken": self.start_token})
         if path == "/changes":

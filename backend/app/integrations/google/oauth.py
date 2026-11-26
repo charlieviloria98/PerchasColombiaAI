@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -34,6 +35,7 @@ from app.integrations.google.constants import (
     ACCESS_TOKEN_SAFETY_SECONDS,
     ALLOWED_SCOPES,
     AUTH_URL,
+    DRIVE_BASE,
     KEY_CONNECTION,
     REVOKE_ENDPOINT,
     SECRET_CLIENT_ID,
@@ -163,6 +165,9 @@ class TokenGrant:
     refresh_token: str | None = field(repr=False)
     scopes: frozenset[str]
     expires_in: int
+
+
+_PERMISSION_ID = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
 
 
 def _json_dict(response: httpx.Response) -> dict[str, Any]:
@@ -347,6 +352,31 @@ class GoogleAuth:
             scopes=scopes,
             expires_in=int(data.get("expires_in", 3600)),
         )
+
+    async def account_id(self, http: SafeHttpClient, access_token: str) -> str | None:
+        """H3-01: ``permissionId`` de la cuenta dueña del token (Drive ``about``).
+
+        Se usa solo el ``permissionId`` (estable, no es un dato de contacto): el correo no se
+        pide ni se guarda. ``None`` si no se pudo verificar.
+        """
+        try:
+            response = await http.get(
+                f"{DRIVE_BASE}/about",
+                params={"fields": "user(permissionId)"},
+                headers={"Authorization": f"Bearer {access_token}"},
+                max_bytes=100_000,
+            )
+        except Exception:
+            logger.warning("Google: no se pudo consultar la identidad de la cuenta")
+            return None
+        if response.status_code != 200:
+            logger.warning(
+                "Google: identidad de la cuenta no disponible (HTTP %s)", response.status_code
+            )
+            return None
+        user = _json_dict(response).get("user")
+        pid = user.get("permissionId") if isinstance(user, dict) else None
+        return pid if isinstance(pid, str) and _PERMISSION_ID.match(pid) else None
 
     async def revoke(self, http: SafeHttpClient, token: str) -> bool:
         """Revoca en Google. True si el token quedó revocado (o ya lo estaba)."""

@@ -297,3 +297,58 @@ def test_F2_03_saltos_acumulados_de_1h_bajo_el_umbral_no_saltan_limites(
         row = s.get(Setting, "automation.heartbeat")
         assert row is not None and row.value["watermark"] == START.isoformat()
     assert engine.pause.check(None).paused  # el retroceso acumulado pausó el motor
+
+
+def _publish_new(
+    engine: AutomationEngine, factory: sessionmaker[Session], tag: str, run_at: object
+) -> None:
+    target_id = make_target(factory, FB)
+    post_id = _post_id(factory, target_id)
+    engine.queue.enqueue(
+        idempotency_key=make_idempotency_key(post_id, FB, tag),
+        run_at=START - timedelta(hours=6),
+        post_target_id=target_id,
+    )
+    engine.worker.run_pending()
+
+
+def test_F2_03_salto_adelante_corregido_y_reanudado_respeta_60min(
+    engine: AutomationEngine,
+    session_factory: sessionmaker[Session],
+    clock: FixedClock,
+    sim: SimulatorPublisher,
+) -> None:
+    """R-01, escenario exacto: adelante 5 h, corrección, reanudar y 3 intentos en 4 min."""
+    clock.set(START + timedelta(hours=5))
+    engine.tick()  # marca de agua START+5h (menos de 6 h: sin alarma)
+    clock.set(START)
+    engine.tick()  # retroceso: pausa
+    assert engine.pause.check(None).paused
+    engine.pause.resume()
+    for minutes in (0, 2, 4):
+        clock.set(START + timedelta(minutes=minutes))
+        _publish_new(engine, session_factory, f"r{minutes}", START)
+    assert sim.remote_count(FB) == 1
+
+
+def test_F2_03_salto_adelante_y_atras_combinados_bloquean_hasta_superar_la_marca(
+    engine: AutomationEngine,
+    session_factory: sessionmaker[Session],
+    clock: FixedClock,
+    sim: SimulatorPublisher,
+) -> None:
+    clock.set(START + timedelta(hours=5))
+    engine.tick()
+    clock.set(START)
+    engine.pause.resume()
+    _publish_new(engine, session_factory, "a", START)
+    assert sim.remote_count(FB) == 1
+    with session_factory() as s:  # sellado con la marca de agua, no con el reloj corregido
+        stamp = s.query(PostTarget).filter(PostTarget.status == S.PUBLICADO).one().published_at
+    assert stamp is not None and stamp.replace(tzinfo=START.tzinfo) == START + timedelta(hours=5)
+    clock.set(START + timedelta(hours=5, minutes=30))  # reloj real ya pasó la marca, <60 min
+    _publish_new(engine, session_factory, "b", START)
+    assert sim.remote_count(FB) == 1
+    clock.set(START + timedelta(hours=6, minutes=1))
+    _publish_new(engine, session_factory, "c", START)
+    assert sim.remote_count(FB) == 2
