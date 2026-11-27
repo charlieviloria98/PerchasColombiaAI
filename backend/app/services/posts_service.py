@@ -101,4 +101,5 @@ class PostsService:
             ),
             campana=row.campaign_name,
             motivo=reason,
+            external_id=target.external_id,
         )

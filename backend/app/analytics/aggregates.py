@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Final, Literal
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.orm import Session
 
 from app.analytics.domain import METRIC_KEYS, METRIC_LABELS
@@ -19,6 +19,7 @@ from app.models.campaigns import Campaign
 from app.models.content import ContentCategory, MediaFile
 from app.models.enums import MediaType, PublishStatus
 from app.models.publishing import Post, PostTarget
+from app.services.assisted_ports import ASSISTED_EXTERNAL_PREFIX
 
 GroupBy = Literal["red", "categoria", "franja", "tipo", "campana"]
 GROUPINGS: Final[tuple[GroupBy, ...]] = ("red", "categoria", "franja", "tipo", "campana")
@@ -102,6 +103,14 @@ class GroupStats:
         return out
 
 
+def is_real_publication() -> ColumnElement[bool]:
+    """F-12: los destinos asistidos (``asistido-…``) no son publicaciones reales: no cuentan."""
+    return or_(
+        PostTarget.external_id.is_(None),
+        ~PostTarget.external_id.startswith(ASSISTED_EXTERNAL_PREFIX),
+    )
+
+
 def load_facts(session: Session, start: datetime, end: datetime) -> list[TargetFact]:
     """Destinos PUBLICADOS en ``[start, end)`` con su ÚLTIMA métrica disponible por nombre."""
     rows = session.execute(
@@ -115,6 +124,7 @@ def load_facts(session: Session, start: datetime, end: datetime) -> list[TargetF
             PostTarget.published_at.is_not(None),
             PostTarget.published_at >= start,
             PostTarget.published_at < end,
+            is_real_publication(),
         )
         .order_by(PostTarget.published_at)
     ).all()

@@ -388,7 +388,7 @@ def test_posts_forma_exacta(client: TestClient, app: FastAPI) -> None:
     first = data["items"][0]
     assert set(first) <= {
         "id", "titulo", "texto", "red", "estado", "programada_para", "publicada_en",
-        "simulado", "miniatura_url", "campana", "motivo",
+        "simulado", "miniatura_url", "campana", "motivo", "external_id",
     }  # fmt: skip
     assert {"id", "red", "estado", "simulado"} <= set(first)
     assert first["red"] == "facebook" and first["estado"] == "publicado"

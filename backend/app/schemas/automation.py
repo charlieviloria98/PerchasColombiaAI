@@ -106,6 +106,8 @@ class PostItem(BaseModel):
     miniatura_url: str | None = None
     campana: str | None = None
     motivo: str | None = None
+    #: Id externo del destino; ``asistido-…`` = «Listo para publicar a mano» (F-12).
+    external_id: str | None = None
 
 
 class PostPage(BaseModel):

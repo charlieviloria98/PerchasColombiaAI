@@ -14,6 +14,8 @@ Network = Literal["facebook", "instagram", "tiktok", "whatsapp"]
 class DayCount(BaseModel):
     dia: str
     publicadas: int
+    #: F-12: paquetes asistidos entregados (WhatsApp/TikTok); NO son publicaciones reales.
+    listas_a_mano: int = 0
 
 
 class DashboardSummary(BaseModel):

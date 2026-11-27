@@ -149,6 +149,7 @@ def test_resumen_del_dashboard_tiene_la_forma_del_contrato(
     assert len(body["por_dia"]) == 7 and body["por_dia"][-1] == {
         "dia": "2026-12-02",
         "publicadas": 1,
+        "listas_a_mano": 0,
     }
     assert len(body["proximas"]) == 1
     assert {"id", "red", "estado", "simulado"} <= set(body["proximas"][0])

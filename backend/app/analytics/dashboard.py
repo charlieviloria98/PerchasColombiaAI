@@ -27,6 +27,7 @@ from app.schemas.analytics import (
     SeriesPoint,
     StatsResponse,
 )
+from app.services.assisted_ports import is_assisted_external_id
 from app.services.budget_service import BudgetService
 from app.services.posts_service import PostsService
 
@@ -106,20 +107,26 @@ class DashboardService:
         first = today - timedelta(days=6)
         start, end = _bounds(first, today)
         counts: dict[date, int] = defaultdict(int)
-        moments = self._session.scalars(
-            select(PostTarget.published_at).where(
+        manual: dict[date, int] = defaultdict(int)
+        moments = self._session.execute(
+            select(PostTarget.published_at, PostTarget.external_id).where(
                 PostTarget.status == PublishStatus.PUBLICADO,
                 PostTarget.published_at >= start,
                 PostTarget.published_at < end,
             )
         )
-        for moment in moments:
-            if moment is not None:
+        for moment, external_id in moments:
+            if moment is None:
+                continue
+            if is_assisted_external_id(external_id):  # F-12: no es una publicación real
+                manual[to_local(moment).date()] += 1
+            else:
                 counts[to_local(moment).date()] += 1
         return [
             DayCount(
                 dia=(first + timedelta(days=i)).isoformat(),
                 publicadas=counts[first + timedelta(days=i)],
+                listas_a_mano=manual[first + timedelta(days=i)],
             )
             for i in range(7)
         ]
