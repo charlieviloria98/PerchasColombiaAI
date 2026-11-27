@@ -41,7 +41,7 @@ from app.core.clock import Clock, to_local
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
 from app.models.campaigns import Campaign, Promotion
 from app.models.content import MediaFile
-from app.models.enums import JobType, NotificationLevel
+from app.models.enums import JobType, NotificationLevel, Platform
 from app.models.enums import PublishStatus as S
 from app.models.publishing import Job, Post, PostTarget
 from app.services.notification_service import create_notification_once
@@ -86,10 +86,39 @@ def _as_dict(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def effective_caption(payload: Mapping[str, Any] | None, post: Post) -> str | None:
-    """Texto final del destino: el editado por el dueño (``texto_final``) o el del post."""
+def network_variant(post: Post, platform: Platform | None) -> dict[str, Any]:
+    """Variante de texto de ESA red (``posts.extra.variantes``, P-19), o vacío."""
+    if platform is None:
+        return {}
+    return _as_dict(_as_dict(_as_dict(post.extra).get("variantes")).get(platform.value))
+
+
+def effective_caption(
+    payload: Mapping[str, Any] | None, post: Post, platform: Platform | None = None
+) -> str | None:
+    """Texto final del destino, POR RED (P-19, P-33).
+
+    Orden: el editado por el dueño (``texto_final`` del trabajo, que ya es de esa red), la
+    variante de esa red (``posts.extra.variantes``) y, por último, el texto común del post.
+    """
     override = (payload or {}).get("texto_final")
-    return override if isinstance(override, str) else post.caption
+    if isinstance(override, str):
+        return override
+    variant = network_variant(post, platform)
+    text = variant.get("texto")
+    if isinstance(text, str) and text.strip():
+        cta = variant.get("cta")
+        has_cta = isinstance(cta, str) and cta.strip()
+        return (f"{text}\n\n{cta}" if has_cta else text).strip()
+    return post.caption
+
+
+def effective_hashtags(post: Post, platform: Platform | None = None) -> tuple[str, ...]:
+    """Hashtags de ESA red (variante) o los del post."""
+    tags = network_variant(post, platform).get("hashtags")
+    if isinstance(tags, list) and all(isinstance(t, str) for t in tags) and tags:
+        return tuple(tags)
+    return tuple(post.hashtags or ())
 
 
 def compute_fingerprint(
@@ -115,8 +144,8 @@ def compute_fingerprint(
             "perfil": red_meta.get("perfil"),
         },
         "texto": {
-            "texto": effective_caption(payload, post),
-            "hashtags": list(post.hashtags or []),
+            "texto": effective_caption(payload, post, target.platform),
+            "hashtags": list(effective_hashtags(post, target.platform)),
         },
         "red": {"red": target.platform.value},
         "hora": {"franja": (payload or {}).get("franja_programada") or _iso(run_at)},
@@ -397,7 +426,7 @@ class ApprovalManager:
             post = session.get(Post, target.post_id) if target is not None else None
             if post is None:
                 raise NotFoundError("La publicación ya no tiene destino.")
-            before = effective_caption(job.payload, post) or ""
+            before = effective_caption(job.payload, post, target.platform if target else None) or ""
             audit = AuditService(session, self._clock, self._audit_key())
             payload_after = {
                 "sesion": session_ref,

@@ -32,7 +32,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.automation.approvals import ApprovalManager
+from app.automation.approvals import ApprovalManager, effective_caption, effective_hashtags
 from app.automation.config import ConfigReader
 from app.automation.constants import (
     ACTOR_ENGINE,
@@ -179,8 +179,8 @@ class RecoveryService:
             post_id=post.id,
             target_id=target.id,
             platform=target.platform,
-            caption=post.caption,
-            hashtags=tuple(post.hashtags or ()),
+            caption=effective_caption(job.payload, post, target.platform),
+            hashtags=effective_hashtags(post, target.platform),
             media_id=post.media_id,
             promotion_id=post.promotion_id,
             campaign_id=post.campaign_id,

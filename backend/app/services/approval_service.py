@@ -30,6 +30,7 @@ from app.automation.approvals import (
     Fingerprint,
     compute_fingerprint,
     effective_caption,
+    effective_hashtags,
 )
 from app.automation.constants import SETTING_APPROVAL
 from app.automation.revalidation import PublishContext
@@ -206,8 +207,8 @@ class ApprovalService:
             red=target.platform.value.lower(),  # type: ignore[arg-type]
             estado=job.status.value.lower(),
             titulo=title if isinstance(title, str) else None,
-            texto=effective_caption(payload, post),
-            hashtags=list(post.hashtags or []),
+            texto=effective_caption(payload, post, target.platform),
+            hashtags=list(effective_hashtags(post, target.platform)),
             programada_para=to_local(job.run_at).isoformat(),
             simulado=not self._real_mode(),
             campana=row.campaign,
@@ -271,8 +272,8 @@ class ApprovalService:
             job_id=row.job.id,
             platform=row.target.platform,
             folder=folder,
-            text=effective_caption(row.job.payload, row.post) or "",
-            hashtags=tuple(row.post.hashtags or ()),
+            text=effective_caption(row.job.payload, row.post, row.target.platform) or "",
+            hashtags=effective_hashtags(row.post, row.target.platform),
             media_path=self._runtime.media.locate(row.post.id, row.target.platform),
             huella=huella,
         )
@@ -329,7 +330,7 @@ class ApprovalService:
             target_id=row.target.id,
             platform=row.target.platform,
             caption=clean,
-            hashtags=tuple(row.post.hashtags or ()),
+            hashtags=effective_hashtags(row.post, row.target.platform),
             media_id=row.post.media_id,
             promotion_id=row.post.promotion_id,
             campaign_id=row.post.campaign_id,
