@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, userMessage } from '../api/client';
 import { useResource } from '../api/hooks';
 import type { Schedule } from '../api/types';
 import { Button } from '../components/ui/Button';
+import { useCodeGate } from '../components/ui/CodeGate';
 import { FormField, TextInput } from '../components/ui/FormField';
 import { PageHeader, ResourceView } from '../components/ui/PageParts';
 import { useToast } from '../components/ui/Toast';
@@ -27,14 +28,21 @@ function ScheduleForm({ initial }: { initial: Schedule }) {
 
   const check = (v: string) => (!v ? 'Escriba la hora.' : v < MIN || v > MAX ? RANGE_MSG : undefined);
 
-  const save = useMutation({
-    mutationFn: () => api.put(ENDPOINT, { manana, tarde }),
-    onSuccess: () => {
-      toast.push({ tone: 'exito', title: 'Listo', message: 'Los horarios quedaron guardados.' });
-      void qc.invalidateQueries({ queryKey: ['schedule'] });
-    },
-    onError: (err) => toast.push({ tone: 'error', title: 'No se pudieron guardar los horarios', message: userMessage(err) }),
-  });
+  const gate = useCodeGate();
+  const [saving, setSaving] = useState(false);
+  // Cambiar horarios es una acción crítica (F7-04): si el programa pide código, se abre el diálogo.
+  const saveNow = async () => {
+    setSaving(true);
+    await gate.attempt('cambiar_horarios', (codigo) => api.put(ENDPOINT, { manana, tarde, ...(codigo ? { codigo } : {}) }), {
+      confirmLabel: 'Guardar horarios',
+      onSuccess: () => {
+        toast.push({ tone: 'exito', title: 'Listo', message: 'Los horarios quedaron guardados.' });
+        void qc.invalidateQueries({ queryKey: ['schedule'] });
+      },
+      onError: (err) => toast.push({ tone: 'error', title: 'No se pudieron guardar los horarios', message: userMessage(err) }),
+    });
+    setSaving(false);
+  };
 
   return (
     <form
@@ -44,7 +52,7 @@ function ScheduleForm({ initial }: { initial: Schedule }) {
         e.preventDefault();
         const next = { manana: check(manana), tarde: check(tarde) };
         setErrors(next);
-        if (!next.manana && !next.tarde) save.mutate();
+        if (!next.manana && !next.tarde) void saveNow();
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -74,10 +82,11 @@ function ScheduleForm({ initial }: { initial: Schedule }) {
       <p className="text-small text-ink-2">Zona horaria: {initial.zona_horaria}. No se puede cambiar.</p>
       <div className="flex items-center justify-end gap-3">
         {dirty ? <span className="text-small font-semibold text-sem-aviso-fg">Cambios sin guardar</span> : null}
-        <Button type="submit" disabled={!dirty} loading={save.isPending} loadingLabel="Guardando...">
+        <Button type="submit" disabled={!dirty} loading={saving} loadingLabel="Guardando...">
           Guardar cambios
         </Button>
       </div>
+      {gate.dialog}
     </form>
   );
 }

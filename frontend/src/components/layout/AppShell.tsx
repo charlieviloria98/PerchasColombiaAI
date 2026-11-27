@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useIsSimulator } from '../../api/hooks';
 import { cn } from '../../lib/format';
 import { useFocusTrap, useMediaQuery } from '../../lib/hooks';
 import { IconButton } from '../ui/Button';
+import { AVISO_PRIVACIDAD_PIE, RUTA_PRIVACIDAD } from '../../legal/avisos';
 import { SimulatorRibbon } from '../ui/SimulatorBadge';
 import { SidebarContent } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -92,6 +93,14 @@ export function AppShell() {
         >
           <Outlet />
         </main>
+        <footer className="mx-auto w-full max-w-page border-t border-line px-4 py-4 text-small text-ink-2 sm:px-6 lg:px-8">
+          <p>
+            {AVISO_PRIVACIDAD_PIE}{' '}
+            <Link to={RUTA_PRIVACIDAD} className="font-semibold text-primary underline">
+              Ver política de privacidad
+            </Link>
+          </p>
+        </footer>
       </div>
 
       {!isDesktop && drawerOpen ? <Drawer onClose={() => setDrawerOpen(false)} /> : null}

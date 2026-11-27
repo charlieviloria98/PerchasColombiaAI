@@ -6,6 +6,8 @@ import type { Page, Priority } from '../api/types';
 import { Button } from '../components/ui/Button';
 import { PageHeader, ResourceView } from '../components/ui/PageParts';
 import { useToast } from '../components/ui/Toast';
+import { ReglasAdminCard } from './ReglasAdmin';
+import { ReglasCard } from './ReglasCard';
 
 const ENDPOINT = '/api/priorities';
 
@@ -82,7 +84,7 @@ export default function Prioridades() {
   return (
     <>
       <PageHeader
-        title="Prioridades comerciales"
+        title="Prioridades y reglas"
         description="Cuánto peso tiene cada categoría al elegir qué publicar. La IA solo ajusta dentro de los límites que se definan aquí."
       />
       <ResourceView
@@ -102,6 +104,8 @@ export default function Prioridades() {
       >
         {(d) => <Editor initial={d.items} />}
       </ResourceView>
+      <ReglasAdminCard />
+      <ReglasCard />
     </>
   );
 }

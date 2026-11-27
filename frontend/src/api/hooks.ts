@@ -60,8 +60,12 @@ export function useAutomation() {
 /** Pausa o reanuda toda la automatización. */
 export function useAutomationToggle() {
   const qc = useQueryClient();
-  return useMutation<AutomationState, Error, 'pause' | 'resume'>({
-    mutationFn: (action) => api.post<AutomationState>(`/api/automation/${action}`),
+  return useMutation<AutomationState, Error, 'pause' | 'resume' | { action: 'pause' | 'resume'; codigo?: string }>({
+    mutationFn: (arg) => {
+      const { action, codigo } = typeof arg === 'string' ? { action: arg, codigo: undefined } : arg;
+      // El backend exige confirmacion:true; al reanudar también el código de F7-04 si está instalado.
+      return api.post<AutomationState>(`/api/automation/${action}`, { confirmacion: true, ...(codigo ? { codigo } : {}) });
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['automation'] });
       void qc.invalidateQueries({ queryKey: ['system-status'] });

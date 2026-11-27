@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, userMessage } from '../../api/client';
 import { useResource } from '../../api/hooks';
-import type { BackupInfo, Page } from '../../api/types';
+import { useAction } from '../../api/panel';
+import type { Budget } from '../../api/panel';
 import { Button } from '../../components/ui/Button';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { DataTable } from '../../components/ui/DataTable';
-import type { Column } from '../../components/ui/DataTable';
-import { FormField, SelectInput, Switch } from '../../components/ui/FormField';
+import { ConfirmationCodeDialog } from '../../components/ui/ConfirmationCodeDialog';
+import { FormField, SelectInput, TextInput } from '../../components/ui/FormField';
 import { MoneyInput } from '../../components/ui/MoneyInput';
-import { ResourceView } from '../../components/ui/PageParts';
+import { Card, ResourceView } from '../../components/ui/PageParts';
 import { useToast } from '../../components/ui/Toast';
-import { formatBytes, formatCOP, formatDateTime } from '../../lib/format';
+import { MasterDocPanel } from '../../components/conexiones/MasterDocPanel';
+import { AVISO_IA } from '../../legal/avisos';
+import { formatCOP } from '../../lib/format';
 
 /** Guarda con PUT y avisa con toasts. */
 function useSave<T>(path: string, key: string, okMessage: string) {
@@ -89,6 +91,7 @@ function AiForm({ initial }: { initial: AiSettings }) {
       <FormField label="Tope de consumo mensual" hint="Al llegar al 80 % se le avisa; al 100 % se detiene la generación de textos nuevos." error={err}>
         {(p) => <MoneyInput {...p} value={limite} onValueChange={setLimite} />}
       </FormField>
+      <p className="rounded-md bg-sem-info-bg p-3 text-small text-sem-info-fg">{AVISO_IA}</p>
       <SaveBar dirty={dirty} pending={save.isPending} />
     </form>
   );
@@ -111,34 +114,77 @@ export function AiTab() {
 
 /* ---------- Presupuesto ---------- */
 
-interface Budget {
-  semanal_cop: number | null;
-  usado_cop?: number;
-}
-
 function BudgetForm({ initial }: { initial: Budget }) {
   const [v, setV] = useState<number | null>(initial.semanal_cop);
   const [err, setErr] = useState<string>();
+  const [spend, setSpend] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const [spendErr, setSpendErr] = useState<string>();
   useEffect(() => setV(initial.semanal_cop), [initial]);
   const save = useSave<{ semanal_cop: number }>('/api/settings/budget', 'settings-budget', 'El presupuesto semanal quedó guardado.');
+  const gasto = useAction<{ monto_cop: number; nota?: string }>({
+    run: (b) => api.post('/api/settings/budget/gasto', b),
+    invalidate: ['settings-budget', 'dashboard'],
+    okTitle: 'Gasto registrado',
+    okMessage: 'Se sumó al gasto de esta semana.',
+    errorTitle: 'No se pudo registrar el gasto',
+    onDone: () => {
+      setSpend(null);
+      setNote('');
+    },
+  });
   const dirty = v !== initial.semanal_cop;
+  const left = Math.max(0, initial.semanal_cop - initial.usado_cop);
+  const pct = initial.semanal_cop > 0 ? Math.min(100, Math.round((initial.usado_cop / initial.semanal_cop) * 100)) : 0;
   return (
-    <form
-      noValidate
-      className="card max-w-xl space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (v === null) return setErr('Escriba el presupuesto semanal en pesos.');
-        setErr(undefined);
-        save.mutate({ semanal_cop: v });
-      }}
-    >
-      <FormField label="Presupuesto semanal de publicidad" hint="La IA no gastará más de esto por semana. La semana empieza el lunes." error={err}>
-        {(p) => <MoneyInput {...p} value={v} onValueChange={setV} />}
-      </FormField>
-      {initial.usado_cop !== undefined ? <p className="text-small text-ink-2">Usado esta semana: {formatCOP(initial.usado_cop)}</p> : null}
-      <SaveBar dirty={dirty} pending={save.isPending} />
-    </form>
+    <div className="max-w-xl space-y-6">
+      <form
+        noValidate
+        className="card space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (v === null) return setErr('Escriba el presupuesto semanal en pesos.');
+          setErr(undefined);
+          save.mutate({ semanal_cop: v });
+        }}
+      >
+        <FormField label="Presupuesto semanal de publicidad" hint="Es un tope de control: Perchas no compra anuncios, solo lleva el registro. La semana empieza el lunes." error={err}>
+          {(p) => <MoneyInput {...p} value={v} onValueChange={setV} />}
+        </FormField>
+        <div>
+          <p className="text-small text-ink-2">
+            Usado esta semana: <strong className="text-ink">{formatCOP(initial.usado_cop)}</strong> de {formatCOP(initial.semanal_cop)} ({pct} %). Quedan {formatCOP(left)}.
+          </p>
+          <div role="progressbar" aria-label="Presupuesto usado esta semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
+            <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        <SaveBar dirty={dirty} pending={save.isPending} />
+      </form>
+
+      <form
+        noValidate
+        className="card space-y-4"
+        aria-label="Registrar un gasto"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          if (spend === null || spend <= 0) return setSpendErr('Escriba cuánto gastó, en pesos.');
+          setSpendErr(undefined);
+          gasto.mutate({ monto_cop: spend, ...(note.trim() ? { nota: note.trim() } : {}) });
+        }}
+      >
+        <h3 className="text-h3 font-semibold text-ink">Registrar un gasto de la semana</h3>
+        <FormField label="Monto gastado" error={spendErr}>
+          {(p) => <MoneyInput {...p} value={spend} onValueChange={setSpend} />}
+        </FormField>
+        <FormField label="Nota (opcional)">
+          {(p) => <TextInput {...p} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />}
+        </FormField>
+        <Button type="submit" variant="secondary" loading={gasto.isPending} loadingLabel="Registrando...">
+          Registrar gasto
+        </Button>
+      </form>
+    </div>
   );
 }
 
@@ -159,285 +205,80 @@ export function BudgetTab() {
 
 /* ---------- Documento maestro ---------- */
 
-interface MasterDoc {
-  version: string | null;
-  estado: 'valido' | 'con_errores' | 'sin_cargar';
-  validado_en?: string | null;
-  errores?: string[];
-}
-
 export function MasterDocTab() {
-  const q = useResource<MasterDoc>('master-document', '/api/master-document');
-  return (
-    <ResourceView
-      query={q}
-      endpoint="/api/master-document"
-      fallback="cards"
-      notConnected={{ title: 'El documento maestro aún no está conectado', description: 'Falta conectar el documento maestro con el programa.' }}
-      empty={{ title: 'Sin documento maestro', description: 'Cuando se cargue, aquí verá su versión y si pasó la validación.' }}
-    >
-      {(d) => (
-        <div className="card max-w-xl space-y-3">
-          <p className="text-base text-ink">
-            Versión vigente: <strong>{d.version ?? 'ninguna'}</strong>
-          </p>
-          <p className="text-base text-ink">
-            Validación:{' '}
-            <strong>{d.estado === 'valido' ? 'Correcto' : d.estado === 'con_errores' ? 'Con errores' : 'Sin cargar'}</strong>
-            {d.validado_en ? ` (${formatDateTime(d.validado_en)})` : ''}
-          </p>
-          {d.errores && d.errores.length > 0 ? (
-            <ul className="list-disc space-y-1 pl-5 text-base text-sem-error-fg">
-              {d.errores.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      )}
-    </ResourceView>
-  );
+  return <MasterDocPanel />;
 }
 
-/* ---------- Respaldos ---------- */
+/* ---------- Aprobación por publicación (F7-04 / P-31) ---------- */
 
-export function BackupsTab() {
-  const toast = useToast();
+interface ApprovalConfig {
+  activa: boolean;
+  desactivar_disponible: boolean;
+}
+
+export function ApprovalTab() {
+  const q = useResource<ApprovalConfig>('approvals-config', '/api/approvals/config');
+  const [open, setOpen] = useState(false);
+  const refresh = ['approvals-config', 'approvals', 'approvals-count', 'settings'];
+  const enable = useAction<void>({
+    run: () => api.post('/api/approvals/activar'),
+    invalidate: refresh,
+    okTitle: 'Aprobación activada',
+    okMessage: 'Cada publicación vuelve a esperar su visto bueno.',
+    errorTitle: 'No se pudo activar',
+  });
+  const disable = async (codigo: string | undefined) => {
+    await api.post('/api/approvals/desactivar', codigo ? { codigo } : {});
+    setOpen(false);
+    void q.refetch();
+    toastRefresh();
+  };
   const qc = useQueryClient();
-  const q = useResource<Page<BackupInfo>>('backups', '/api/backups');
-  const [target, setTarget] = useState<BackupInfo | null>(null);
-
-  const create = useMutation({
-    mutationFn: () => api.post('/api/backups'),
-    onSuccess: () => {
-      toast.push({ tone: 'exito', title: 'Respaldo creado', message: 'Lo comprobamos y está completo.' });
-      void qc.invalidateQueries({ queryKey: ['backups'] });
-    },
-    onError: (err) => toast.push({ tone: 'error', title: 'No se pudo crear el respaldo', message: userMessage(err) }),
-  });
-  const validate = useMutation({
-    mutationFn: (id: string) => api.post(`/api/backups/${encodeURIComponent(id)}/validate`),
-    onSuccess: () => {
-      toast.push({ tone: 'exito', title: 'Respaldo comprobado' });
-      void qc.invalidateQueries({ queryKey: ['backups'] });
-    },
-    onError: (err) => toast.push({ tone: 'error', title: 'No se pudo comprobar', message: userMessage(err) }),
-  });
-  const restore = useMutation({
-    mutationFn: (id: string) => api.post(`/api/backups/${encodeURIComponent(id)}/restore`, { confirmacion: 'RESTAURAR' }),
-    onSuccess: () => {
-      setTarget(null);
-      toast.push({
-        tone: 'aviso',
-        title: 'Respaldo restaurado',
-        message: 'Revise las conexiones: las credenciales no se restauran.',
-      });
-      void qc.invalidateQueries();
-    },
-    onError: (err) => {
-      setTarget(null);
-      toast.push({ tone: 'error', title: 'No se pudo restaurar', message: userMessage(err) });
-    },
-  });
-
-  const columns: Column<BackupInfo>[] = [
-    { key: 'fecha', header: 'Fecha', cell: (b) => formatDateTime(b.creado_en) },
-    { key: 'tamano', header: 'Tamaño', align: 'right', cell: (b) => formatBytes(b.tamano_bytes) },
-    { key: 'valido', header: 'Comprobación', cell: (b) => (b.valido === null ? 'Sin comprobar' : b.valido ? 'Completo' : 'Con problemas') },
-    {
-      key: 'acciones',
-      header: 'Acciones',
-      cell: (b) => (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="px-3 text-small" onClick={() => validate.mutate(b.id)}>
-            Comprobar
-          </Button>
-          <Button variant="danger" className="px-3 text-small" onClick={() => setTarget(b)}>
-            Restaurar
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const toast = useToast();
+  const toastRefresh = () => {
+    refresh.forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
+    toast.push({ tone: 'aviso', title: 'Aprobación desactivada', message: 'Las publicaciones saldrán sin su visto bueno. Puede volver a activarla cuando quiera.' });
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button loading={create.isPending} loadingLabel="Creando respaldo..." onClick={() => create.mutate()}>
-          Crear respaldo ahora
-        </Button>
-      </div>
-      <ResourceView
-        query={q}
-        endpoint="/api/backups"
-        notConnected={{ title: 'Los respaldos aún no están conectados', description: 'Falta conectar los respaldos con el programa.', motif: 'rollo' }}
-        empty={{ title: 'Todavía no hay respaldos', description: 'Cree el primero con el botón "Crear respaldo ahora".', motif: 'rollo' }}
-        isEmpty={(d) => d.items.length === 0}
-      >
-        {(d) => (
-          <DataTable
-            caption="Respaldos"
-            columns={columns}
-            rows={d.items}
-            getRowKey={(b) => b.id}
-            renderCard={(b) => (
-              <div className="space-y-2">
-                <p className="text-base font-semibold">{formatDateTime(b.creado_en)}</p>
-                <p className="text-small text-ink-2">{formatBytes(b.tamano_bytes)}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" className="px-3 text-small" onClick={() => validate.mutate(b.id)}>
-                    Comprobar
-                  </Button>
-                  <Button variant="danger" className="px-3 text-small" onClick={() => setTarget(b)}>
-                    Restaurar
-                  </Button>
-                </div>
-              </div>
+    <ResourceView
+      query={q}
+      endpoint="/api/approvals/config"
+      fallback="cards"
+      notConnected={{ title: 'La aprobación aún no está conectada', description: 'Falta conectar este ajuste con el programa.' }}
+      empty={{ title: 'Sin datos', description: 'No se pudo leer el estado de la aprobación.' }}
+    >
+      {(c) => (
+        <Card title="Aprobación por publicación" className="max-w-xl">
+          <p className="text-base text-ink">
+            Estado: <strong>{c.activa ? 'Activada. Cada publicación espera su visto bueno.' : 'Desactivada. Las publicaciones salen sin pedirle permiso.'}</strong>
+          </p>
+          <p className="mt-2 text-small text-ink-2">
+            Con la aprobación activada, usted ve y aprueba cada publicación antes de que salga. Es la protección principal contra textos o precios equivocados.
+          </p>
+          <div className="mt-4">
+            {c.activa ? (
+              <Button variant="danger" onClick={() => setOpen(true)}>
+                Desactivar aprobación por publicación
+              </Button>
+            ) : (
+              <Button onClick={() => enable.mutate()} loading={enable.isPending} loadingLabel="Activando...">
+                Volver a activar la aprobación
+              </Button>
             )}
+          </div>
+          <ConfirmationCodeDialog
+            open={open}
+            accion="desactivar_aprobacion"
+            title="¿Desactivar la aprobación por publicación?"
+            description="La IA publicará en sus redes sin que usted revise antes cada texto, precio y condición."
+            warning="Usted será responsable de todo lo que se publique. Si algo sale mal (un precio equivocado, una promoción vencida), ya estará en sus redes. Puede volver a activarla en cualquier momento."
+            confirmLabel="Desactivar aprobación"
+            onSubmit={disable}
+            onClose={() => setOpen(false)}
           />
-        )}
-      </ResourceView>
-      <ConfirmDialog
-        open={target !== null}
-        tone="danger"
-        title="¿Restaurar este respaldo?"
-        description={
-          target
-            ? `Va a reemplazar los datos actuales por los del respaldo del ${formatDateTime(target.creado_en)}. Se creará primero una copia de lo actual por seguridad. Esto puede tardar unos minutos.`
-            : ''
-        }
-        keeps="Las credenciales no se restauran: habrá que revisar las conexiones de las redes y de Drive."
-        confirmLabel="Restaurar respaldo"
-        requireText="RESTAURAR"
-        busy={restore.isPending}
-        onConfirm={() => target && restore.mutate(target.id)}
-        onCancel={() => setTarget(null)}
-      />
-    </div>
-  );
-}
-
-/* ---------- Competencia e Informes (listas) ---------- */
-
-interface Competitor {
-  id: string;
-  nombre: string;
-  enlace?: string | null;
-  nota?: string | null;
-}
-
-export function CompetitorsTab() {
-  const q = useResource<Page<Competitor>>('competitors', '/api/competitors');
-  return (
-    <ResourceView
-      query={q}
-      endpoint="/api/competitors"
-      fallback="cards"
-      notConnected={{ title: 'La competencia aún no está conectada', description: 'Falta conectar el registro de competencia con el programa.', motif: 'rollo' }}
-      empty={{
-        title: 'Todavía no hay competidores registrados',
-        description: 'Registre a mano los enlaces públicos. Lo que no esté disponible públicamente no se estima.',
-        motif: 'rollo',
-      }}
-      isEmpty={(d) => d.items.length === 0}
-    >
-      {(d) => (
-        <ul className="card divide-y divide-line">
-          {d.items.map((c) => (
-            <li key={c.id} className="py-3">
-              <p className="text-base font-semibold text-ink">{c.nombre}</p>
-              {c.enlace ? <p className="break-all font-mono text-[0.875rem] text-ink-2">{c.enlace}</p> : null}
-              <p className="text-small text-ink-2">{c.nota ?? 'No disponible públicamente. No lo estimamos.'}</p>
-            </li>
-          ))}
-        </ul>
+        </Card>
       )}
-    </ResourceView>
-  );
-}
-
-interface Report {
-  id: string;
-  tipo: 'semanal' | 'mensual';
-  periodo: string;
-  creado_en: string;
-}
-
-export function ReportsTab() {
-  const q = useResource<Page<Report>>('reports', '/api/reports');
-  return (
-    <ResourceView
-      query={q}
-      endpoint="/api/reports"
-      fallback="cards"
-      notConnected={{ title: 'Los informes aún no están conectados', description: 'Falta conectar los informes con el programa. Solo se leen en este panel.', motif: 'bastidor' }}
-      empty={{ title: 'Todavía no hay informes', description: 'El primer informe semanal aparece cuando haya publicaciones con datos.', motif: 'bastidor' }}
-      isEmpty={(d) => d.items.length === 0}
-    >
-      {(d) => (
-        <ul className="card divide-y divide-line">
-          {d.items.map((r) => (
-            <li key={r.id} className="py-3">
-              <p className="text-base font-semibold capitalize text-ink">
-                Informe {r.tipo}: {r.periodo}
-              </p>
-              <p className="text-small text-ink-2">Generado el {formatDateTime(r.creado_en)}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </ResourceView>
-  );
-}
-
-/* ---------- Notificaciones ---------- */
-
-interface NotifSettings {
-  errores: boolean;
-  presupuesto: boolean;
-  resumen_semanal: boolean;
-}
-
-function NotifForm({ initial }: { initial: NotifSettings }) {
-  const [v, setV] = useState(initial);
-  useEffect(() => setV(initial), [initial]);
-  const save = useSave<NotifSettings>('/api/settings/notifications', 'settings-notifications', 'Las notificaciones quedaron guardadas.');
-  const dirty = JSON.stringify(v) !== JSON.stringify(initial);
-  const rows: { key: keyof NotifSettings; label: string }[] = [
-    { key: 'errores', label: 'Avisarme cuando una publicación falle' },
-    { key: 'presupuesto', label: 'Avisarme al llegar al 80 % del presupuesto o del tope de IA' },
-    { key: 'resumen_semanal', label: 'Avisarme cuando esté listo el informe semanal' },
-  ];
-  return (
-    <form
-      className="card max-w-xl space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate(v);
-      }}
-    >
-      {rows.map((r) => (
-        <div key={r.key} className="flex flex-wrap items-center justify-between gap-3">
-          <p className="min-w-[12rem] flex-1 text-base text-ink">{r.label}</p>
-          <Switch label={r.label} checked={v[r.key]} onChange={(val) => setV((cur) => ({ ...cur, [r.key]: val }))} />
-        </div>
-      ))}
-      <SaveBar dirty={dirty} pending={save.isPending} />
-    </form>
-  );
-}
-
-export function NotificationsTab() {
-  const q = useResource<NotifSettings>('settings-notifications', '/api/settings/notifications');
-  return (
-    <ResourceView
-      query={q}
-      endpoint="/api/settings/notifications"
-      fallback="cards"
-      notConnected={{ title: 'Las notificaciones aún no están conectadas', description: 'Falta conectar este ajuste con el programa.' }}
-      empty={{ title: 'Sin preferencias', description: 'Todavía no hay preferencias de notificación.' }}
-    >
-      {(d) => <NotifForm initial={d} />}
     </ResourceView>
   );
 }

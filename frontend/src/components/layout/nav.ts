@@ -12,6 +12,11 @@ import {
   Share2,
   SquarePen,
   TriangleAlert,
+  Bell,
+  DatabaseBackup,
+  Eye,
+  Plug,
+  TrendingUp,
   Clock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -43,12 +48,14 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Historial', path: '/historial', icon: History },
       { label: 'Explorador de Drive', path: '/drive', icon: FolderOpen },
       { label: 'Campañas', path: '/campanas', icon: Megaphone },
-      { label: 'Prioridades comerciales', path: '/prioridades', icon: ListOrdered },
+      { label: 'Prioridades y reglas', path: '/prioridades', icon: ListOrdered },
+      { label: 'Competidores', path: '/competidores', icon: Eye },
     ],
   },
   {
     label: 'Rendimiento',
     items: [
+      { label: 'Analítica', path: '/analitica', icon: TrendingUp },
       { label: 'Estadísticas', path: '/estadisticas', icon: ChartNoAxesColumn },
       { label: 'Registro de errores', path: '/errores', icon: TriangleAlert },
     ],
@@ -56,9 +63,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Sistema',
     items: [
+      { label: 'Conexiones', path: '/conexiones', icon: Plug },
       { label: 'Redes sociales', path: '/redes', icon: Share2 },
       { label: 'Horarios y frecuencia', path: '/horarios', icon: Clock },
       { label: 'Control de automatización', path: '/control', icon: PauseCircle },
+      { label: 'Notificaciones', path: '/notificaciones', icon: Bell },
+      { label: 'Respaldos', path: '/respaldos', icon: DatabaseBackup },
       { label: 'Configuración', path: '/configuracion', icon: Settings },
     ],
   },
@@ -69,5 +79,6 @@ export function titleForPath(pathname: string): string {
   const exact = all.find((i) => i.path === pathname);
   if (exact) return exact.label;
   const prefix = all.find((i) => i.path !== '/' && pathname.startsWith(i.path));
+  if (pathname === '/privacidad') return 'Política de privacidad';
   return prefix?.label ?? 'Perchas Colombia AI';
 }

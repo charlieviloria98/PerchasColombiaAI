@@ -21,6 +21,12 @@ const Redes = lazy(() => import('./pages/Redes'));
 const Horarios = lazy(() => import('./pages/Horarios'));
 const Control = lazy(() => import('./pages/Control'));
 const Configuracion = lazy(() => import('./pages/Configuracion'));
+const Conexiones = lazy(() => import('./pages/Conexiones'));
+const Analitica = lazy(() => import('./pages/Analitica'));
+const Competidores = lazy(() => import('./pages/Competidores'));
+const Notificaciones = lazy(() => import('./pages/Notificaciones'));
+const Respaldos = lazy(() => import('./pages/Respaldos'));
+const Privacidad = lazy(() => import('./pages/Privacidad'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -51,6 +57,12 @@ export default function App() {
         <Route path="redes" element={<Lazy><Redes /></Lazy>} />
         <Route path="horarios" element={<Lazy><Horarios /></Lazy>} />
         <Route path="control" element={<Lazy><Control /></Lazy>} />
+        <Route path="conexiones" element={<Lazy><Conexiones /></Lazy>} />
+        <Route path="analitica/*" element={<Lazy><Analitica /></Lazy>} />
+        <Route path="competidores" element={<Lazy><Competidores /></Lazy>} />
+        <Route path="notificaciones" element={<Lazy><Notificaciones /></Lazy>} />
+        <Route path="respaldos" element={<Lazy><Respaldos /></Lazy>} />
+        <Route path="privacidad" element={<Lazy><Privacidad /></Lazy>} />
         <Route path="configuracion/*" element={<Lazy><Configuracion /></Lazy>} />
         <Route path="*" element={<Lazy><NotFound /></Lazy>} />
       </Route>

@@ -4,6 +4,7 @@ import { userMessage } from '../../api/client';
 import { useAutomation, useAutomationToggle } from '../../api/hooks';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../ui/Button';
+import { useCodeGate } from '../ui/CodeGate';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useToast } from '../ui/Toast';
 
@@ -17,6 +18,7 @@ export function AutomationToggle({ large = false }: { large?: boolean }) {
   const toggle = useAutomationToggle();
   const toast = useToast();
   const [confirm, setConfirm] = useState<'pause' | 'resume' | null>(null);
+  const gate = useCodeGate();
 
   const known = state.data !== undefined;
   const active = state.data?.activa === true;
@@ -29,8 +31,7 @@ export function AutomationToggle({ large = false }: { large?: boolean }) {
         : 'En pausa';
 
   const run = (action: 'pause' | 'resume') => {
-    toggle.mutate(action, {
-      onSuccess: (next) => {
+    const done = (next: { proxima_publicacion?: string | null }) => {
         setConfirm(null);
         if (action === 'pause') {
           toast.push({
@@ -47,12 +48,23 @@ export function AutomationToggle({ large = false }: { large?: boolean }) {
               : 'No hay publicaciones programadas todavía.',
           });
         }
-      },
-      onError: (err) => {
-        setConfirm(null);
-        toast.push({ tone: 'error', title: 'No se pudo cambiar el estado', message: userMessage(err) });
-      },
-    });
+    };
+    const fail = (err: unknown) => {
+      setConfirm(null);
+      toast.push({ tone: 'error', title: 'No se pudo cambiar el estado', message: userMessage(err) });
+    };
+    if (action === 'resume') {
+      // Con el servicio de códigos instalado, reanudar pide código (F7-04).
+      let result: { proxima_publicacion?: string | null } = {};
+      void gate.attempt('reanudar_automatizacion', async (codigo) => { result = await toggle.mutateAsync({ action, codigo }); }, {
+        onSuccess: () => done(result),
+        onError: fail,
+        confirmLabel: 'Reanudar',
+        description: 'Reanudar la automatización puede publicar en sus redes. Confirme con el código.',
+      }).then(() => setConfirm(null));
+      return;
+    }
+    toggle.mutate(action, { onSuccess: done, onError: fail });
   };
 
   const Icon = active ? PauseCircle : PlayCircle;
@@ -83,6 +95,7 @@ export function AutomationToggle({ large = false }: { large?: boolean }) {
         </button>
       )}
 
+      {gate.dialog}
       <ConfirmDialog
         open={confirm === 'pause'}
         tone="danger"

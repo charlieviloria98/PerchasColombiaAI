@@ -50,6 +50,25 @@ const pairs = (t) => {
     txt('sem-aviso-fg', bg);
     txt('sem-error-fg', bg);
   }
+  // Fase 7b: avisos legales, diff del documento maestro, confirmación de código, chips de la cabecera.
+  for (const bg of ['color-surface-2', 'color-surface-3']) {
+    for (const s of ['exito', 'aviso', 'error', 'info']) txt(`sem-${s}-fg`, bg);
+    txt('color-accent', bg);
+    txt('color-text-muted', bg);
+  }
+  for (const bg of ['color-primary-soft', 'sem-info-bg', 'sem-aviso-bg', 'sem-error-bg', 'sem-exito-bg', 'color-accent-soft']) {
+    txt('color-text', bg);
+    txt('color-text-2', bg);
+  }
+  txt('color-on-primary', 'color-accent'); // contador "Por aprobar" del menú (fondo fucsia)
+  txt('color-accent', 'color-accent-soft'); // chip "Nueva" de las notificaciones
+  txt('color-on-primary', 'color-primary'); // botón primario
+  txt('color-on-danger', 'color-danger'); // botones de acciones críticas
+  txt('color-primary', 'color-surface-3'); // enlaces sobre superficies tintadas
+  txt('color-focus', 'color-surface-2', 3);
+  txt('color-focus', 'color-surface-3', 3);
+  txt('color-focus', 'color-primary-soft', 3);
+  txt('color-border-strong', 'color-surface-2', 3); // contorno de campos sobre tarjetas
   return p.filter(([a, b]) => t[a] && t[b]);
 };
 
