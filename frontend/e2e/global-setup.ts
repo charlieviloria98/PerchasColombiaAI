@@ -56,6 +56,7 @@ export default async function globalSetup(): Promise<void> {
       PYTHONPATH: BACKEND,
       PERCHAS_PORT: String(port),
       PERCHAS_DATA_DIR: dataDir,
+      PERCHAS_PANEL_DIR: dist, // lo usa el backend cuando sirve el panel (E2E_PANEL=backend)
       PYTHONIOENCODING: 'utf-8',
     },
     stdio: ['ignore', out, out],
