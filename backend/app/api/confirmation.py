@@ -29,6 +29,7 @@ ActionName = Literal[
     "desconectar_cuenta",
     "guardar_credenciales",
     "cambiar_cuenta_publicacion",
+    "respaldo_destino_externo",
 ]
 
 

@@ -70,6 +70,7 @@ ACTIONS: Final[dict[str, str]] = {
     "desconectar_cuenta": "desconectar o revocar una cuenta",
     "guardar_credenciales": "guardar, cambiar o borrar una clave o credencial",
     "cambiar_cuenta_publicacion": "cambiar las cuentas o páginas de destino",
+    "respaldo_destino_externo": "crear un respaldo en un destino externo",
 }
 
 CodeSink = Callable[[str, str, int], None]

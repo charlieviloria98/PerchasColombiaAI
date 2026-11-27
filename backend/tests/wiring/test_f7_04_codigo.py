@@ -278,3 +278,26 @@ def test_F10_credenciales_y_cuentas_exigen_codigo(
         assert ok.status_code != 428, (path, ok.text)
         replay = client.request(method, path, json={**body, "codigo": code}, headers=csrf_headers)
         assert replay.status_code == 428  # un solo uso
+
+
+def test_acciones_propias_de_ia_y_respaldo_externo(
+    clock: FixedClock, client: TestClient, csrf_headers: dict[str, str], codes: Sink
+) -> None:
+    from app.api.ai_credentials import CODE_ACTION
+    from app.api.backups import EXTERNAL_ACTION
+
+    assert CODE_ACTION == "guardar_credenciales"
+    assert EXTERNAL_ACTION == "respaldo_destino_externo"
+    clock.advance(timedelta(minutes=11))
+    code = _code(client, csrf_headers, codes, "respaldo_destino_externo")
+    clock.advance(timedelta(minutes=11))
+    other = client.request(
+        "DELETE", "/api/ai/credentials", json={"codigo": code}, headers=csrf_headers
+    )
+    assert other.status_code == 428  # el código de otra acción no sirve
+    clock.advance(timedelta(minutes=11))
+    mine = _code(client, csrf_headers, codes, "guardar_credenciales")
+    ok = client.request(
+        "DELETE", "/api/ai/credentials", json={"codigo": mine}, headers=csrf_headers
+    )
+    assert ok.status_code != 428
