@@ -9,10 +9,21 @@
   administrador; sin privilegios solo se muestra el comando a ejecutar.
 .PARAMETER Dev
   Instala tambien las dependencias de desarrollo (pytest, ruff, mypy...).
+.PARAMETER Comprobar
+  Modo de solo lectura: revisa Python, Node, FFmpeg/FFprobe, el panel compilado y los accesos
+  directos, informa y termina SIN cambiar nada (codigo 0 si todo esta listo, 1 si falta algo).
+.PARAMETER SinPanel
+  No compila el panel (npm ci + npm run build). Util si ya esta compilado.
+.NOTES
+  Ademas compila el panel (frontend\dist, que el backend sirve en "/"), verifica FFmpeg y FFprobe
+  (PATH, WinGet o PERCHAS_FFMPEG_DIR) y crea en el Escritorio los accesos "Perchas Colombia AI"
+  y "Pausar Perchas" (se recrean en cada ejecucion; PERCHAS_DESKTOP_DIR cambia la carpeta).
 #>
 [CmdletBinding()]
 param(
-    [switch]$Dev
+    [switch]$Dev,
+    [switch]$Comprobar,
+    [switch]$SinPanel
 )
 
 $ErrorActionPreference = 'Stop'
@@ -108,6 +119,81 @@ function Test-LocalDumps {
     }
 }
 
+# --- Panel, FFmpeg y accesos directos ---------------------------------------------------------
+
+$Frontend = Join-Path $Root 'frontend'
+$PanelIndex = Join-Path $Frontend 'dist\index.html'
+$DesktopDir = [Environment]::GetFolderPath('Desktop')
+if ($env:PERCHAS_DESKTOP_DIR) { $DesktopDir = $env:PERCHAS_DESKTOP_DIR }
+$ShortcutNames = @('Perchas Colombia AI', 'Pausar Perchas')
+
+# Vite 7 exige Node 20.19+ o 22.12+. Devuelve $null si no hay Node o la version no sirve.
+function Test-NodeVersion {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) { return $null }
+    $raw = (& $node.Source --version) 2>&1
+    if ("$raw" -notmatch '^v(\d+)\.(\d+)\.(\d+)') { return $null }
+    $v = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
+    $ok = ($v -ge [version]'22.12.0') -or (($v -ge [version]'20.19.0') -and ($v.Major -eq 20))
+    if ($ok) { return "$v" } else { return $null }
+}
+
+# P-03: busca ffmpeg.exe y ffprobe.exe en PERCHAS_FFMPEG_DIR, el PATH y los paquetes de WinGet.
+function Find-FfmpegTools {
+    $dirs = New-Object System.Collections.Generic.List[string]
+    if ($env:PERCHAS_FFMPEG_DIR) { $dirs.Add($env:PERCHAS_FFMPEG_DIR) }
+    foreach ($name in 'ffmpeg', 'ffprobe') {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        if ($cmd) { $dirs.Add((Split-Path -Parent $cmd.Source)) }
+    }
+    $pkgs = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+    if (Test-Path -LiteralPath $pkgs) {
+        $hit = Get-ChildItem -LiteralPath $pkgs -Filter 'ffmpeg.exe' -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($hit) { $dirs.Add($hit.DirectoryName) }
+    }
+    foreach ($d in $dirs) {
+        if ((Test-Path -LiteralPath (Join-Path $d 'ffmpeg.exe')) -and
+            (Test-Path -LiteralPath (Join-Path $d 'ffprobe.exe'))) { return $d }
+    }
+    return $null
+}
+
+function Test-Shortcuts {
+    foreach ($n in $ShortcutNames) {
+        if (-not (Test-Path -LiteralPath (Join-Path $DesktopDir "$n.lnk"))) { return $false }
+    }
+    return $true
+}
+
+function New-PerchasShortcut {
+    param([string]$Name, [string]$Script)
+    New-Item -ItemType Directory -Force -Path $DesktopDir | Out-Null
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut((Join-Path $DesktopDir "$Name.lnk"))
+    $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Script`""
+    $lnk.WorkingDirectory = $Root
+    $lnk.Description = $Name
+    $lnk.Save()
+}
+
+if ($Comprobar) {
+    Write-Host '== Perchas Colombia AI: comprobacion (no cambia nada) ==' -ForegroundColor Cyan
+    $missing = 0
+    if (Test-Path -LiteralPath $Python312) { Write-Ok 'Python 3.12' } else { $missing++; Write-Host "  [FALTA] Python 3.12 en $Python312" -ForegroundColor Red }
+    if (Test-Path -LiteralPath $VenvPy) { Write-Ok 'Entorno virtual' } else { $missing++; Write-Host '  [FALTA] Entorno virtual (backend\.venv)' -ForegroundColor Red }
+    $nv = Test-NodeVersion
+    if ($nv) { Write-Ok "Node $nv" } else { $missing++; Write-Host '  [FALTA] Node 20.19+ o 22.12+ (winget install OpenJS.NodeJS.LTS)' -ForegroundColor Red }
+    $ff = Find-FfmpegTools
+    if ($ff) { Write-Ok "FFmpeg y FFprobe en $ff" } else { $missing++; Write-Host '  [FALTA] FFmpeg/FFprobe (winget install Gyan.FFmpeg, o defina PERCHAS_FFMPEG_DIR)' -ForegroundColor Red }
+    if (Test-Path -LiteralPath $PanelIndex) { Write-Ok 'Panel compilado (frontend\dist)' } else { $missing++; Write-Host '  [FALTA] Panel sin compilar: ejecute install.ps1' -ForegroundColor Red }
+    if (Test-Shortcuts) { Write-Ok "Accesos directos en $DesktopDir" } else { $missing++; Write-Host "  [FALTA] Accesos directos en $DesktopDir" -ForegroundColor Red }
+    if ($missing -eq 0) { Write-Host 'Todo listo.' -ForegroundColor Green; exit 0 }
+    Write-Host "Faltan $missing elemento(s)." -ForegroundColor Yellow
+    exit 1
+}
+
 # --- Instalacion ---------------------------------------------------------------------------
 
 Write-Host '== Perchas Colombia AI: instalacion ==' -ForegroundColor Cyan
@@ -195,10 +281,48 @@ try {
     Pop-Location
 }
 
+# 9. Panel: npm ci + npm run build (el backend sirve frontend\dist en "/").
+if ($SinPanel) {
+    Add-Warn 'Se omitio la compilacion del panel (-SinPanel).'
+} else {
+    $nodeVersion = Test-NodeVersion
+    $npm = Get-Command npm -ErrorAction SilentlyContinue
+    if (-not $nodeVersion -or -not $npm) {
+        Add-Warn 'No se encontro Node 20.19+/22.12+ con npm: no se pudo compilar el panel. Instale Node (winget install OpenJS.NodeJS.LTS) y vuelva a ejecutar install.ps1.'
+    } else {
+        Write-Host "Compilando el panel (Node $nodeVersion)..."
+        Push-Location $Frontend
+        try {
+            Invoke-Checked $npm.Source @('ci', '--no-audit', '--no-fund')
+            Invoke-Checked $npm.Source @('run', 'build')
+        } finally {
+            Pop-Location
+        }
+        if (Test-Path -LiteralPath $PanelIndex) { Write-Ok 'Panel compilado en frontend\dist' }
+        else { Add-Warn 'La compilacion termino pero falta frontend\dist\index.html.' }
+    }
+}
+
+# 10. FFmpeg y FFprobe (P-03): sin ellos no se adaptan videos ni imagenes.
+$ffmpegDir = Find-FfmpegTools
+if ($ffmpegDir) {
+    Write-Ok "FFmpeg y FFprobe encontrados en $ffmpegDir"
+    if (-not $env:PERCHAS_FFMPEG_DIR -and -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+        Add-Warn "FFmpeg no esta en el PATH (solo en $ffmpegDir). Defina la variable de usuario PERCHAS_FFMPEG_DIR con esa carpeta para que la app lo encuentre."
+    }
+} else {
+    Add-Warn 'Falta FFmpeg/FFprobe. Instale con: winget install Gyan.FFmpeg (o defina PERCHAS_FFMPEG_DIR con la carpeta que tenga ffmpeg.exe y ffprobe.exe).'
+}
+
+# 11. Accesos directos en el Escritorio (se recrean: idempotente).
+New-PerchasShortcut -Name 'Perchas Colombia AI' -Script (Join-Path $PSScriptRoot 'Iniciar-Perchas.ps1')
+New-PerchasShortcut -Name 'Pausar Perchas' -Script (Join-Path $PSScriptRoot 'Pausar-Perchas.ps1')
+Write-Ok "Accesos directos en $DesktopDir"
+
 if ($script:Warnings.Count -gt 0) {
     Write-Host ''
     Write-Host "Instalacion completada con $($script:Warnings.Count) aviso(s) de seguridad (revisalos arriba)." -ForegroundColor Yellow
 } else {
     Write-Host 'Instalacion completada sin avisos.' -ForegroundColor Green
 }
-Write-Host 'Inicia con: .\scripts\Iniciar-Perchas.ps1' -ForegroundColor Green
+Write-Host 'Inicia con el acceso directo "Perchas Colombia AI" del Escritorio (o .\scripts\Iniciar-Perchas.ps1)' -ForegroundColor Green
