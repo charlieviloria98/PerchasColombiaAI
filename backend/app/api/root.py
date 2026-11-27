@@ -9,8 +9,8 @@ Reglas:
   ``index.html`` y el resto, con revalidación.
 * Una ruta sin extensión que no es archivo es una ruta del panel: se devuelve ``index.html``.
   Un recurso con extensión que no existe es 404 (nunca HTML disfrazado).
-* Sin listado de directorios, sin ``..``, rutas absolutas, ``:``/``\``, enlaces fuera de la
-  carpeta ni coincidencias por mayúsculas (se exige el nombre exacto, también en Windows).
+* Sin listado de directorios, sin ``..``, rutas absolutas, dos puntos, barras invertidas,
+  enlaces fuera de la carpeta ni coincidencias por mayúsculas (nombre exacto, también en Windows).
 * Si falta el panel compilado: página clara con instrucciones (503).
 """
 
