@@ -170,3 +170,55 @@ def test_sin_integraciones_la_app_queda_como_antes(settings: Settings, clock: Fi
     assert getattr(app.state, "wiring", None) is None
     with pytest.raises(ValueError):
         create_app(settings, clock=clock, integrations=WiringOptions())  # sin secret_store
+
+
+def test_P17_una_regla_creada_por_la_api_afecta_la_eleccion(
+    settings: Settings, clock: FixedClock, options: WiringOptions
+) -> None:
+    """La franja usa las etiquetas del planificador (manana/tarde) y la exclusión actúa."""
+    from datetime import UTC, datetime
+
+    from app.models.audit import AuditEvent
+    from app.models.content import MediaFile
+    from app.models.enums import MediaType
+
+    app, tokens = _boot(settings, clock, options, jobs=False)
+    with TestClient(app, base_url=BASE) as client:
+        csrf = _login(client, tokens)
+        with app.state.session_factory() as s:
+            cat = ContentCategory(name="Bordados", slug="bordados", priority=50, active=True)
+            s.add(cat)
+            s.flush()
+            s.add(
+                MediaFile(
+                    drive_file_id="B1", name="B1", media_type=MediaType.IMAGEN, category_id=cat.id
+                )
+            )
+            s.commit()
+        rule = {
+            "nombre": "sin-bordados",
+            "accion": "excluir",
+            "categoria": "bordados",
+            "franja": "tarde",
+        }
+        bad = client.put("/api/priorities/rules", json={**rule, "franja": "08:30"}, headers=csrf)
+        assert bad.status_code == 422  # ya no se aceptan horas
+        assert client.put("/api/priorities/rules", json=rule, headers=csrf).status_code == 200
+        planner = app.state.automation.planner
+        morning = datetime(2027, 2, 15, 13, 30, tzinfo=UTC)  # 08:30 Bogotá -> «manana»
+        evening = datetime(2027, 2, 15, 22, 30, tzinfo=UTC)  # 17:30 Bogotá -> «tarde»
+
+        def actions() -> list[str]:
+            with app.state.session_factory() as s:
+                return [
+                    e.action
+                    for e in s.scalars(select(AuditEvent))
+                    if e.action.startswith("planner")
+                ]
+
+        planner.plan_for_slot(morning)
+        # Por la mañana el archivo SÍ es elegible: llega a descargarse (Drive no conectado).
+        assert actions().count("planner.file_discarded") == 1
+        planner.plan_for_slot(evening)
+        # Por la tarde la regla lo excluye en R0: ni siquiera se intenta.
+        assert actions().count("planner.file_discarded") == 1

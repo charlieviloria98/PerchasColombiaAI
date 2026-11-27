@@ -35,7 +35,8 @@ class AdminRuleIn(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
     ]
     dias_semana: list[Annotated[int, Field(ge=0, le=6)]] | None = Field(default=None, max_length=7)
-    franja: Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")] | None = None
+    #: Etiqueta de franja que compara el planificador (antes del mediodía local o después).
+    franja: Literal["manana", "tarde"] | None = None
     factor: float = Field(default=2.0, ge=1.0, le=10.0)
 
 
