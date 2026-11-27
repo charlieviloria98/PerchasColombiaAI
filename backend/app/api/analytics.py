@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Path, Request
 from pydantic import BaseModel, ConfigDict, StrictInt
 from sqlalchemy.orm import Session
 
@@ -196,12 +196,12 @@ def list_proposals(
 
 
 @router.post("/analytics/proposals/{proposal_id}/accept", response_model=ProposalItem)
-def accept_proposal(proposal_id: int, service: ServiceDep) -> ProposalItem:
+def accept_proposal(proposal_id: Annotated[int, Path(ge=1)], service: ServiceDep) -> ProposalItem:
     return service.accept(proposal_id)
 
 
 @router.post("/analytics/proposals/{proposal_id}/reject", response_model=ProposalItem)
-def reject_proposal(proposal_id: int, service: ServiceDep) -> ProposalItem:
+def reject_proposal(proposal_id: Annotated[int, Path(ge=1)], service: ServiceDep) -> ProposalItem:
     return service.reject(proposal_id)
 
 

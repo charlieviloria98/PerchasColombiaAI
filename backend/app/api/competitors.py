@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.analytics.runtime import IaConfigDep, ProviderDep
@@ -60,12 +60,12 @@ def suggestions(
 
 @router.put("/{competitor_id}", response_model=CompetitorItem, response_model_exclude_none=True)
 def update_competitor(
-    competitor_id: int, body: CompetitorIn, service: ServiceDep
+    competitor_id: Annotated[int, Path(ge=1)], body: CompetitorIn, service: ServiceDep
 ) -> CompetitorItem:
     return service.update(competitor_id, body)
 
 
 @router.delete("/{competitor_id}", status_code=204)
-def delete_competitor(competitor_id: int, service: ServiceDep) -> Response:
+def delete_competitor(competitor_id: Annotated[int, Path(ge=1)], service: ServiceDep) -> Response:
     service.delete(competitor_id)
     return Response(status_code=204)

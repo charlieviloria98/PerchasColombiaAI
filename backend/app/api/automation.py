@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.automation.db import write_session
@@ -105,7 +105,11 @@ def list_errors(
 
 @router.post("/errors/{error_id}/retry", status_code=204)
 def retry_error(
-    error_id: int, request: Request, db: DbDep, service: ServiceDep, engine: EngineDep
+    error_id: Annotated[int, Path(ge=1)],
+    request: Request,
+    db: DbDep,
+    service: ServiceDep,
+    engine: EngineDep,
 ) -> Response:
     row = ErrorsService(db).get_row(error_id)
     ctx = row.context if isinstance(row.context, dict) else {}
@@ -123,7 +127,11 @@ def retry_error(
 
 @router.post("/errors/{error_id}/reviewed", status_code=204)
 def mark_error_reviewed(
-    error_id: int, request: Request, db: DbDep, service: ServiceDep, engine: EngineDep
+    error_id: Annotated[int, Path(ge=1)],
+    request: Request,
+    db: DbDep,
+    service: ServiceDep,
+    engine: EngineDep,
 ) -> Response:
     ErrorsService(db).get_row(error_id)
     _mark_reviewed(engine, error_id)

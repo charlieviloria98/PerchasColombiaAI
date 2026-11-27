@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.health import get_clock
@@ -45,12 +45,12 @@ def generate_report(body: GenerateReportIn, service: ServiceDep) -> ReportItem:
 
 
 @router.get("/{report_id}", response_model=ReportDetail)
-def read_report(report_id: int, service: ServiceDep) -> ReportDetail:
+def read_report(report_id: Annotated[int, Path(ge=1)], service: ServiceDep) -> ReportDetail:
     return service.get(report_id)
 
 
 @router.get("/{report_id}/export.csv")
-def export_report(report_id: int, service: ServiceDep) -> Response:
+def export_report(report_id: Annotated[int, Path(ge=1)], service: ServiceDep) -> Response:
     filename, content = service.export_csv(report_id)
     return Response(
         content=content.encode("utf-8"),
