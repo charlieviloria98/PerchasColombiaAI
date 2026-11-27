@@ -490,7 +490,10 @@ def test_F1_09_debug_apagado_y_errores_sin_trazas(app: FastAPI, client: TestClie
 
 # ---------------------------------------------------------------- F1-10
 _SECRET_FIELD = re.compile(r"(?i)(token|secret|password|passwd|api_?key|credential|refresh)")
-_ALLOWED_FIELDS = {"csrf_token"}  # token CSRF de la sesión: no es un secreto de terceros
+_ALLOWED_FIELDS = {
+    "csrf_token",
+    "api_key",
+}  # api_key: solo CUERPO de la petición de la clave de Claude
 
 
 def test_F1_10_ningun_esquema_de_respuesta_tiene_campos_de_secreto(client: TestClient) -> None:

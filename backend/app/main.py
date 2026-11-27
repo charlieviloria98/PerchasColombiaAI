@@ -18,6 +18,7 @@ from app.ai.factory import (
     load_ia_config,
 )
 from app.ai.models import AuthorizedFacts
+from app.api import ai_credentials as ai_credentials_api
 from app.api import ai_settings as ai_settings_api
 from app.api import automation as automation_api
 from app.api import bootstrap, csrf, health, root
@@ -152,6 +153,7 @@ def create_app(
     app.state.bootstrap = bootstrap_store
     app.state.audit_key = None
     app.state.audit_chain_ok = True
+    app.state.secret_store = secret_store
     app.state.automation_paused = False
     app.state.job_events_chain_ok = True
     wiring: Wiring | None = None
@@ -214,6 +216,7 @@ def create_app(
     app.include_router(ai_settings_api.router)  # ANTES del generico /api/settings/{clave}
     app.include_router(settings_api.router)
     app.include_router(automation_api.router)
+    app.include_router(ai_credentials_api.router)
     if wiring is not None:
         wiring.install_late()  # ANTES de bootstrap y root (la ruta comodín del panel va al final)
     app.include_router(bootstrap.router)
