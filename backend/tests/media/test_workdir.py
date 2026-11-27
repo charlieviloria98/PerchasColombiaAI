@@ -223,7 +223,7 @@ def test_P02_locate_no_ejecuta_ffmpeg_plantado_en_el_directorio_actual(
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "sin_winget"))
     monkeypatch.setenv("PATH", f"{cwd}{os.pathsep}.{os.pathsep}relativo")
     with pytest.raises(MediaToolError):
-        MediaTools.locate()
+        MediaTools.find()  # la búsqueda (la usa el registro de huellas) ignora el cwd
 
 
 def test_P02_locate_usa_perchas_ffmpeg_dir_con_ruta_absoluta(
@@ -242,6 +242,6 @@ def test_P02_locate_usa_perchas_ffmpeg_dir_con_ruta_absoluta(
     monkeypatch.chdir(cwd)
     monkeypatch.setenv("PERCHAS_FFMPEG_DIR", str(herramientas))
     monkeypatch.setenv("PATH", "")
-    tools = MediaTools.locate()
+    tools = MediaTools.find()
     assert tools.ffmpeg.parent == herramientas.resolve()
     assert tools.ffmpeg.is_absolute()

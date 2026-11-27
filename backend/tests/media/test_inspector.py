@@ -17,7 +17,8 @@ from app.media import MediaInspector, MediaKind, MediaLimits, MediaRejectedError
 from app.media.process import ProcessResult
 from tests.media.helpers import make_marked_image, save_image
 
-FAKE_TOOLS = MediaTools(ffmpeg=Path("ffmpeg"), ffprobe=Path("ffprobe"))
+#: Ejecutables simulados (los runners de prueba no ejecutan nada): sin verificación de huella.
+FAKE_TOOLS = MediaTools(ffmpeg=Path("ffmpeg"), ffprobe=Path("ffprobe"), verify_integrity=False)
 FAKE_MP4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" + b"\x00" * 64
 
 

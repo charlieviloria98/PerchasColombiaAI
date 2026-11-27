@@ -14,6 +14,7 @@ from app.media.limits import MediaLimits
 from app.media.process import MediaTools
 from app.media.profiles import PROFILES, MediaKind, PlatformProfile, get_profile
 from app.media.results import AdaptationResult, AdaptStatus, PadStyle
+from app.media.toolpin import MediaIntegrityError, add_integrity_listener
 from app.media.workdir import WorkDir, sanitize_display_name, sweep_orphans
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
     "MediaError",
     "MediaInfo",
     "MediaInspector",
+    "MediaIntegrityError",
     "MediaKind",
     "MediaLimits",
     "MediaRejectedError",
@@ -35,6 +37,7 @@ __all__ = [
     "PathConfinementError",
     "PlatformProfile",
     "WorkDir",
+    "add_integrity_listener",
     "get_profile",
     "sanitize_display_name",
     "sweep_orphans",

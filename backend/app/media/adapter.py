@@ -3,14 +3,9 @@
 from __future__ import annotations
 
 import contextlib
-import io
-import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
-
-from PIL import Image, ImageCms, ImageFilter, ImageOps
 
 from app.media.errors import (
     MediaError,
@@ -19,9 +14,9 @@ from app.media.errors import (
     MediaToolError,
     NotAdaptableError,
 )
-from app.media.inspector import MediaInfo, MediaInspector, configure_pillow
+from app.media.inspector import MediaInfo, MediaInspector, configure_pillow, file_url
 from app.media.layout import Layout, plan_layout
-from app.media.limits import CODEC_WHITELIST, FORMAT_WHITELIST, PILLOW_FORMATS, MediaLimits
+from app.media.limits import CODEC_WHITELIST, FORMAT_WHITELIST, MediaLimits
 from app.media.process import MediaTools, ProcessRunner, run_process, sha256_file
 from app.media.profiles import MediaKind, PlatformProfile, get_profile
 from app.media.results import AdaptationResult, AdaptStatus, PadStyle
@@ -41,11 +36,6 @@ class _Produced:
     path: Path
     layout: Layout
     ops: list[str]
-
-
-@cache
-def _srgb_icc_bytes() -> bytes:
-    return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 
 
 class MediaAdapter:
@@ -77,7 +67,11 @@ class MediaAdapter:
         self.background = background
         self.min_quality = min_quality
         self.inspector = MediaInspector(
-            tools, limits=self.limits, runner=runner, allowed_roots=allowed_input_roots
+            tools,
+            limits=self.limits,
+            runner=runner,
+            allowed_roots=allowed_input_roots,
+            workdir_root=workdir.root,  # las carpetas de llamada del trabajador viven aquí
         )
         configure_pillow(self.limits)
 
@@ -174,101 +168,61 @@ class MediaAdapter:
         )
 
     # ---------------------------------------------------------------- imagen
-    @staticmethod
-    def _to_srgb(im: Image.Image, ops: list[str]) -> Image.Image:
-        """Convierte a RGB sRGB (perfil ICC convertido) y aplana la transparencia en blanco."""
-        icc = im.info.get("icc_profile")
-        has_alpha = "A" in im.getbands() or "transparency" in im.info
-        if im.mode == "P":
-            im = im.convert("RGBA" if has_alpha else "RGB")
-        elif im.mode in ("LA", "La", "PA"):
-            im = im.convert("RGBA")
-        alpha = im.getchannel("A") if im.mode == "RGBA" else None
-        base = im
-        if im.mode not in ("RGB", "CMYK"):
-            base = im.convert("RGB")
-        converted = False
-        if icc and base.mode in ("RGB", "CMYK"):
-            try:
-                src = ImageCms.ImageCmsProfile(io.BytesIO(icc))
-                transformed = ImageCms.profileToProfile(
-                    base,
-                    src,
-                    ImageCms.createProfile("sRGB"),
-                    renderingIntent=ImageCms.Intent.PERCEPTUAL,
-                    outputMode="RGB",
-                )
-                if transformed is None:
-                    raise ValueError("conversión ICC sin resultado")
-                base = transformed
-                converted = True
-                ops.append("icc_a_srgb")
-            except (ImageCms.PyCMSError, OSError, ValueError):
-                ops.append("icc_invalido_ignorado")
-        if not converted and base.mode != "RGB":
-            base = base.convert("RGB")
-            ops.append("cmyk_a_rgb")
-        if alpha is not None:
-            white = Image.new("RGB", base.size, (255, 255, 255))
-            base = Image.composite(base, white, alpha)
-            ops.append("transparencia_sobre_blanco")
-        return base
-
-    def _compose(self, rgb: Image.Image, layout: Layout) -> Image.Image:
-        """Pinta el contenido COMPLETO en el lienzo; el resto es relleno."""
-        content = rgb
-        if rgb.size != (layout.content_w, layout.content_h):
-            content = rgb.resize((layout.content_w, layout.content_h), Image.Resampling.LANCZOS)
-        if not layout.padded:
-            return content
-        size = (layout.canvas_w, layout.canvas_h)
-        if self.pad_style is PadStyle.BLUR:
-            small = (max(8, size[0] // _BLUR_DOWNSCALE), max(8, size[1] // _BLUR_DOWNSCALE))
-            # El fondo SI puede recortarse: es solo relleno desenfocado, no contenido.
-            bg = ImageOps.fit(rgb, small, Image.Resampling.BOX)
-            bg = bg.filter(ImageFilter.GaussianBlur(3)).resize(size, Image.Resampling.BICUBIC)
-        else:
-            bg = Image.new("RGB", size, self.background)
-        bg.paste(content, (layout.x, layout.y))
-        return bg
-
     def _adapt_image(self, info: MediaInfo, prof: PlatformProfile, out_path: Path) -> _Produced:
-        ops: list[str] = []
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(info.path, formats=list(PILLOW_FORMATS)) as im:
-                im.load()
-                oriented: Image.Image = ImageOps.exif_transpose(im) or im
-                if oriented is not im:
-                    ops.append("orientacion_exif_aplicada")
-                rgb = self._to_srgb(oriented, ops)
-        ops += ["jpeg_srgb", "sin_metadatos"]
-        qualities = sorted({q for q in (90, 85, 80, 75, self.min_quality) if q >= self.min_quality})
+        """Calcula los lienzos (sin recorte) y delega TODO el trabajo con Pillow en el
+        trabajador aislado (P-01): orientación EXIF, sRGB, relleno y JPEG sin metadatos."""
+        src_w, src_h = (
+            (info.height, info.width)
+            if info.orientation in (5, 6, 7, 8)
+            else (info.width, info.height)
+        )
+        layouts: list[tuple[float, Layout]] = []
         for shrink in _IMAGE_SHRINKS:
             try:
-                layout = plan_layout(rgb.width, rgb.height, prof, shrink=shrink)
+                layouts.append((shrink, plan_layout(src_w, src_h, prof, shrink=shrink)))
             except NotAdaptableError:
                 if shrink == 1.0:
                     raise
                 break
-            canvas = self._compose(rgb, layout)
-            for quality in reversed(qualities):
-                canvas.save(
-                    out_path, "JPEG", quality=quality, optimize=True, icc_profile=_srgb_icc_bytes()
-                )
-                if out_path.stat().st_size <= prof.max_bytes:
-                    if layout.padded:
-                        ops.append("relleno_" + self.pad_style.value)
-                    if shrink < 1.0:
-                        ops.append("reducida_para_cumplir_tamano")
-                    if quality < qualities[-1]:
-                        ops.append(f"calidad_{quality}")
-                    return _Produced(out_path, layout, ops)
-        raise NotAdaptableError(
-            f"No se pudo dejar la imagen en {prof.max_bytes / 2**20:.0f} MB sin bajar de la "
-            "calidad mínima aceptable.",
-            code="no_comprimible",
-        )
+        qualities = sorted({q for q in (90, 85, 80, 75, self.min_quality) if q >= self.min_quality})
+        try:
+            outcome = self.inspector.images.adapt(
+                info.path,
+                out_path,
+                src_size=(src_w, src_h),
+                attempts=[
+                    {
+                        "canvas_w": lay.canvas_w,
+                        "canvas_h": lay.canvas_h,
+                        "content_w": lay.content_w,
+                        "content_h": lay.content_h,
+                        "x": lay.x,
+                        "y": lay.y,
+                    }
+                    for _, lay in layouts
+                ],
+                qualities=qualities,
+                max_bytes=prof.max_bytes,
+                pad=self.pad_style.value,
+                background=self.background,
+            )
+        except NotAdaptableError as exc:
+            if exc.code != "no_comprimible":
+                raise
+            raise NotAdaptableError(
+                f"No se pudo dejar la imagen en {prof.max_bytes / 2**20:.0f} MB sin bajar de la "
+                "calidad mínima aceptable.",
+                code="no_comprimible",
+            ) from exc
+        shrink, layout = layouts[outcome.attempt]
+        ops = [*outcome.ops, "jpeg_srgb", "sin_metadatos"]
+        if layout.padded:
+            ops.append("relleno_" + self.pad_style.value)
+        if shrink < 1.0:
+            ops.append("reducida_para_cumplir_tamano")
+        if outcome.quality < qualities[-1]:
+            ops.append(f"calidad_{outcome.quality}")
+        return _Produced(out_path, layout, ops)
 
     # ----------------------------------------------------------------- video
     @staticmethod
@@ -324,7 +278,7 @@ class MediaAdapter:
 
     def _ffmpeg(self, src: Path, out: Path, middle: list[str], duration: float) -> None:
         args = [
-            str(self.tools.ffmpeg),
+            str(self.tools.executable("ffmpeg")),  # SHA-256 verificado antes de ejecutar (P-02)
             "-nostdin",
             "-hide_banner",
             "-loglevel",
@@ -338,7 +292,7 @@ class MediaAdapter:
             "-f",
             "mov",
             "-i",
-            str(src),
+            file_url(src),
             *middle,
             "-map_metadata",
             "-1",
@@ -359,7 +313,7 @@ class MediaAdapter:
             "-f",
             "mp4",
             "-y",
-            str(out),
+            file_url(out),
         ]
         result = self._runner(args, timeout=self.limits.ffmpeg_timeout(duration))
         if result.returncode != 0 or not out.is_file():

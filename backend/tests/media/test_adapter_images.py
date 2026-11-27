@@ -334,7 +334,9 @@ def test_F4_06_error_inesperado_no_tumba_el_backend(
     def boom(*_a: object, **_k: object) -> None:
         raise RuntimeError("falla interna con datos privados C:\\secreto")
 
-    monkeypatch.setattr(MediaAdapter, "_to_srgb", staticmethod(boom))
+    from app.media.imaging import ImageSandbox
+
+    monkeypatch.setattr(ImageSandbox, "adapt", boom)
     result = adapter.adapt(source, "instagram_feed_image")
     assert not result.ok and result.reason_code == "error_inesperado"
     assert "secreto" not in (result.reason or "")

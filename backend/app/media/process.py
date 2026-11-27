@@ -1,36 +1,31 @@
 """Ejecución segura de subprocesos (FFmpeg/FFprobe).
 
-Sin shell, argumentos en lista, ``stdin`` cerrado, prioridad baja, timeout y matado
-del árbol de procesos (F4-04, F4-06).
+Sin shell, argumentos en lista, ``stdin`` cerrado, prioridad baja, ``CREATE_NO_WINDOW``,
+entorno mínimo, Job Object de 2 GB con un solo proceso y matado al cerrar, y timeout que
+termina el Job entero (F4-04, F4-06, P-02). Los ejecutables se verifican con su SHA-256
+registrado antes de cada uso (``MediaTools.executable``, P-02).
 """
 
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import os
 import subprocess
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Literal, Protocol
 
-from app.media.errors import MediaTimeoutError, MediaToolError
+from app.media.errors import MediaToolError
+from app.media.limits import FFMPEG_MEMORY_LIMIT
+from app.media.sandbox import ProcessResult, run_in_job
+from app.media.toolpin import load_pins, sha256_file, verify_executable
 
 _WIN = sys.platform == "win32"
-_BELOW_NORMAL = 0x00004000
 _NO_WINDOW = 0x08000000
-_MAX_CAPTURE = 4 * 1024 * 1024
 
-
-@dataclass(frozen=True)
-class ProcessResult:
-    """Resultado de un subproceso."""
-
-    returncode: int
-    stdout: bytes
-    stderr: bytes
+__all__ = ["MediaTools", "ProcessResult", "ProcessRunner", "run_process", "sha256_file"]
 
 
 class ProcessRunner(Protocol):
@@ -58,41 +53,12 @@ def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
         proc.kill()
 
 
-def run_process(args: Sequence[str], *, timeout: float) -> ProcessResult:
-    """Ejecuta ``args`` (lista, ``shell=False``) con timeout; mata el árbol al vencer."""
-    kwargs: dict[str, Any] = {}
-    if _WIN:
-        kwargs["creationflags"] = _BELOW_NORMAL | _NO_WINDOW
-    try:
-        proc = subprocess.Popen(  # noqa: S603 - lista fija, sin shell, rutas absolutas
-            list(args),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            shell=False,
-            **kwargs,
-        )
-    except OSError as exc:
-        raise MediaToolError("No se pudo iniciar la herramienta de video.") from exc
-    try:
-        out, err = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired as exc:
-        _kill_tree(proc)
-        with contextlib.suppress(subprocess.SubprocessError):
-            proc.communicate(timeout=10)
-        raise MediaTimeoutError(
-            f"El procesamiento superó el tiempo máximo ({timeout:.0f} s) y fue cancelado."
-        ) from exc
-    return ProcessResult(proc.returncode, out[:_MAX_CAPTURE], err[:_MAX_CAPTURE])
-
-
-def sha256_file(path: Path, chunk: int = 1024 * 1024) -> str:
-    """SHA-256 hexadecimal de un archivo (trazabilidad, F4-04)."""
-    digest = hashlib.sha256()
-    with path.open("rb") as fh:
-        while block := fh.read(chunk):
-            digest.update(block)
-    return digest.hexdigest()
+def run_process(
+    args: Sequence[str], *, timeout: float, memory_limit_bytes: int = FFMPEG_MEMORY_LIMIT
+) -> ProcessResult:
+    """Ejecuta ``args`` (lista, ``shell=False``) dentro de un Job Object con límite de memoria
+    (2 GB por defecto) y timeout; al vencer se termina el Job entero (sin huérfanos)."""
+    return run_in_job(args, timeout=timeout, memory_limit_bytes=memory_limit_bytes)
 
 
 def _search_dirs(directory: Path | None) -> list[Path]:
@@ -130,23 +96,35 @@ def _find_executable(name: str, directory: Path | None) -> Path | None:
 
 @dataclass(frozen=True)
 class MediaTools:
-    """Rutas absolutas de FFmpeg y FFprobe."""
+    """Rutas absolutas de FFmpeg y FFprobe y su SHA-256 esperado (P-02).
+
+    ``executable(nombre)`` verifica la huella antes de CADA ejecución (caché por tamaño, fecha
+    e identificador del archivo). Sin huella no se ejecuta nada. ``verify_integrity=False`` solo
+    existe para pruebas con ejecutables simulados; el código de producción usa ``locate``.
+    """
 
     ffmpeg: Path
     ffprobe: Path
+    ffmpeg_sha256: str | None = None
+    ffprobe_sha256: str | None = None
+    verify_integrity: bool = True
+
+    def executable(self, name: Literal["ffmpeg", "ffprobe"]) -> Path:
+        """Ruta real verificada de ``name``; lanza ``MediaIntegrityError`` si no coincide."""
+        path, expected = (
+            (self.ffmpeg, self.ffmpeg_sha256)
+            if name == "ffmpeg"
+            else (self.ffprobe, self.ffprobe_sha256)
+        )
+        if not self.verify_integrity:
+            return path
+        return verify_executable(name, path, expected)
 
     @classmethod
-    def locate(
-        cls,
-        *,
-        extra_dir: Path | None = None,
-        expected_sha256: dict[str, str] | None = None,
-    ) -> MediaTools:
-        """Localiza los ejecutables por ruta absoluta (``extra_dir``, ``PERCHAS_FFMPEG_DIR``,
-        el PATH absoluto o la carpeta de enlaces de WinGet), NUNCA el directorio actual.
-
-        Si ``expected_sha256`` trae ``{"ffmpeg": ..., "ffprobe": ...}`` se verifica el hash.
-        """
+    def find(cls, *, extra_dir: Path | None = None) -> MediaTools:
+        """Busca los ejecutables (``extra_dir``, ``PERCHAS_FFMPEG_DIR``, el PATH absoluto o la
+        carpeta de enlaces de WinGet), NUNCA en el directorio actual. Sin huella: sirve para
+        registrarla (``app.media.toolpin``), no para ejecutar."""
         env_dir = os.environ.get("PERCHAS_FFMPEG_DIR")
         directory = extra_dir or (Path(env_dir) if env_dir else None)
         found: dict[str, Path] = {}
@@ -156,8 +134,40 @@ class MediaTools:
                 raise MediaToolError(
                     f"No se encontró {name}. Instala FFmpeg (WinGet) o define PERCHAS_FFMPEG_DIR."
                 )
-            found[name] = exe
-        for name, expected in (expected_sha256 or {}).items():
-            if name in found and sha256_file(found[name]) != expected.lower():
-                raise MediaToolError(f"El ejecutable {name} no coincide con el hash esperado.")
+            found[name] = exe.resolve()
         return cls(ffmpeg=found["ffmpeg"], ffprobe=found["ffprobe"])
+
+    @classmethod
+    def locate(
+        cls,
+        *,
+        extra_dir: Path | None = None,
+        expected_sha256: dict[str, str] | None = None,
+        pin_file: Path | None = None,
+    ) -> MediaTools:
+        """Herramientas verificadas.
+
+        Sin ``expected_sha256`` usa las rutas y huellas del archivo de huellas de la
+        instalación (``app.media.toolpin``); si no existe, lanza ``MediaIntegrityError``.
+        Con ``expected_sha256`` (``{"ffmpeg": ..., "ffprobe": ...}``) busca con ``find`` y
+        exige esas huellas. En los dos casos verifica ambos binarios antes de devolverlos.
+        """
+        if expected_sha256 is None:
+            pins = load_pins(pin_file)
+            tools = cls(
+                ffmpeg=pins["ffmpeg"].path,
+                ffprobe=pins["ffprobe"].path,
+                ffmpeg_sha256=pins["ffmpeg"].sha256,
+                ffprobe_sha256=pins["ffprobe"].sha256,
+            )
+        else:
+            found = cls.find(extra_dir=extra_dir)
+            tools = cls(
+                ffmpeg=found.ffmpeg,
+                ffprobe=found.ffprobe,
+                ffmpeg_sha256=expected_sha256.get("ffmpeg"),
+                ffprobe_sha256=expected_sha256.get("ffprobe"),
+            )
+        tools.executable("ffmpeg")
+        tools.executable("ffprobe")
+        return tools

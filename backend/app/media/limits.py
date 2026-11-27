@@ -23,6 +23,10 @@ CODEC_WHITELIST: Final[str] = ",".join(sorted(ALLOWED_VIDEO_CODECS | ALLOWED_AUD
 #: Acota el sondeo de FFprobe (bytes y microsegundos).
 PROBE_SIZE: Final[str] = str(10 * MB)
 PROBE_ANALYZE_US: Final[str] = "10000000"
+#: Memoria máxima por proceso de FFmpeg/FFprobe en su Job Object (P-02, F4-04).
+FFMPEG_MEMORY_LIMIT: Final[int] = 2 * GB
+#: Memoria máxima del trabajador de imágenes (Pillow) en su Job Object (P-01, F4-03).
+IMAGE_MEMORY_LIMIT: Final[int] = 1 * GB
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,9 @@ class MediaLimits:
     #: Cuota del directorio de trabajo y espacio libre mínimo (F4-02).
     workdir_quota_bytes: int = 5 * GB
     min_free_bytes: int = 2 * GB
+    #: Trabajador aislado de imágenes (P-01): tiempo máximo y memoria del Job Object.
+    image_timeout_s: float = 30.0
+    image_memory_bytes: int = IMAGE_MEMORY_LIMIT
 
     def ffmpeg_timeout(self, duration_s: float) -> float:
         """``min(3 x duración + 60 s, tope)`` (F4-04)."""

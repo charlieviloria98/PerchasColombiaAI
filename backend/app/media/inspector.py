@@ -8,23 +8,22 @@ from __future__ import annotations
 
 import json
 import math
-import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageFile, UnidentifiedImageError
+from PIL import Image, ImageFile
 
 from app.media.errors import MediaRejectedError, MediaToolError
+from app.media.imaging import ImageSandbox
 from app.media.limits import (
     ALLOWED_AUDIO_CODECS,
     ALLOWED_VIDEO_CODECS,
     CODEC_WHITELIST,
     FORMAT_WHITELIST,
     MAX_STREAMS,
-    PILLOW_FORMATS,
     PROBE_ANALYZE_US,
     PROBE_SIZE,
     MediaLimits,
@@ -82,6 +81,8 @@ class MediaInfo:
     has_icc: bool = False
     has_exif: bool = False
     rotation: int = 0
+    #: Orientación EXIF (1 a 8) de las imágenes; 5 a 8 intercambian ancho y alto al aplicarla.
+    orientation: int = 1
 
     @property
     def aspect(self) -> float:
@@ -97,7 +98,11 @@ class MediaInfo:
 
 
 def configure_pillow(limits: MediaLimits | None = None) -> None:
-    """Endurece Pillow (F4-03): tope de píxeles y sin imágenes truncadas."""
+    """Endurece Pillow (F4-03): tope de píxeles y sin imágenes truncadas.
+
+    El backend ya no decodifica imágenes no confiables (lo hace el trabajador aislado, P-01,
+    que aplica estos mismos límites); se mantiene como defensa adicional.
+    """
     Image.MAX_IMAGE_PIXELS = (limits or MediaLimits()).max_pixels
     ImageFile.LOAD_TRUNCATED_IMAGES = False
 
@@ -130,6 +135,11 @@ def _parse_rate(value: object) -> float | None:
     return float(frac) if frac > 0 else None
 
 
+def file_url(path: Path) -> str:
+    """``file:<ruta absoluta>``: FFmpeg solo puede interpretarla con el protocolo ``file``."""
+    return "file:" + str(path)
+
+
 class MediaInspector:
     """Valida archivos por contenido."""
 
@@ -140,11 +150,14 @@ class MediaInspector:
         limits: MediaLimits | None = None,
         runner: ProcessRunner = run_process,
         allowed_roots: Sequence[Path] = (),
+        workdir_root: Path | None = None,
     ) -> None:
         self._tools = tools
         self.limits = limits or MediaLimits()
         self._runner = runner
         self._roots = tuple(r.resolve() for r in allowed_roots)
+        #: Las imágenes se decodifican en un subproceso aislado (P-01).
+        self.images = ImageSandbox(self.limits, workdir_root=workdir_root)
         configure_pillow(self.limits)
 
     @property
@@ -199,56 +212,30 @@ class MediaInspector:
                 f"{lim.max_image_bytes // 2**20} MB.",
                 code="demasiado_grande",
             )
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("error", Image.DecompressionBombWarning)
-                with Image.open(path, formats=list(PILLOW_FORMATS)) as im:
-                    width, height = im.size
-                    if width * height > lim.max_pixels:
-                        raise MediaRejectedError(
-                            f"La imagen tiene {width * height / 1e6:.0f} megapíxeles; "
-                            f"el máximo es {lim.max_pixels / 1e6:.0f}.",
-                            code="demasiados_pixeles",
-                        )
-                    if min(width, height) < lim.min_side_px:
-                        raise MediaRejectedError("La imagen es demasiado pequeña.")
-                    if getattr(im, "n_frames", 1) > 1 or getattr(im, "is_animated", False):
-                        raise MediaRejectedError("No se aceptan imágenes animadas.", code="animada")
-                    mode = im.mode
-                    has_icc = bool(im.info.get("icc_profile"))
-                    has_alpha = "A" in im.getbands() or "transparency" in im.info
-                    has_exif = bool(im.getexif())
-                    im.load()  # decodifica todo: detecta archivos truncados/corruptos
-        except MediaRejectedError:
-            raise
-        except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-            raise MediaRejectedError(
-                "La imagen declara un tamaño desproporcionado (posible bomba de "
-                "descompresión) y se rechazó.",
-                code="bomba_descompresion",
-            ) from exc
-        except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError) as exc:
+        facts = self.images.inspect(path)  # Pillow solo dentro del Job Object (P-01)
+        if facts.format != fmt:
             raise MediaRejectedError(
                 "La imagen está dañada, incompleta o no es un formato permitido.",
                 code="imagen_danada",
-            ) from exc
+            )
         return MediaInfo(
             path=path,
             kind=MediaKind.IMAGE,
             format=fmt,
             size_bytes=size,
-            width=width,
-            height=height,
+            width=facts.width,
+            height=facts.height,
             extension_matches=matches,
-            color_mode=mode,
-            has_alpha=has_alpha,
-            has_icc=has_icc,
-            has_exif=has_exif,
+            color_mode=facts.mode,
+            has_alpha=facts.has_alpha,
+            has_icc=facts.has_icc,
+            has_exif=facts.has_exif,
+            orientation=facts.orientation,
         )
 
     def _probe(self, path: Path) -> dict[str, Any]:
         args = [
-            str(self.tools.ffprobe),
+            str(self.tools.executable("ffprobe")),  # SHA-256 verificado antes de ejecutar (P-02)
             "-v",
             "error",
             "-protocol_whitelist",
@@ -268,7 +255,7 @@ class MediaInspector:
             "-of",
             "json",
             "-i",
-            str(path),
+            file_url(path),
         ]
         result = self._runner(args, timeout=self.limits.probe_timeout_s)
         if result.returncode != 0:

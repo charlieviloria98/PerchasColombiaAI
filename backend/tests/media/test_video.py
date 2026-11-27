@@ -24,6 +24,7 @@ from app.media import (
     WorkDir,
     get_profile,
 )
+from app.media.imaging import base_python
 from app.media.process import ProcessResult, _kill_tree, run_process
 from tests.media.helpers import (
     assert_content_intact,
@@ -265,9 +266,12 @@ def test_F4_04_ffmpeg_se_invoca_con_lista_blanca_timeout_y_sin_shell(
         assert fragment in joined, fragment
     assert args.index("-f") < args.index("-i")
     assert timeout == pytest.approx(min(3 * 4 + 60, 1200), abs=2)
-    # La entrada es una ruta absoluta y la salida va dentro del directorio de trabajo.
-    assert Path(args[args.index("-i") + 1]).is_absolute()
-    assert Path(args[-1]).resolve().is_relative_to(workdir.root)
+    # Entrada y salida con el protocolo file: explícito y rutas absolutas; la salida va dentro
+    # del directorio de trabajo.
+    src_arg, out_arg = args[args.index("-i") + 1], args[-1]
+    assert src_arg.startswith("file:") and out_arg.startswith("file:")
+    assert Path(src_arg.removeprefix("file:")).is_absolute()
+    assert Path(out_arg.removeprefix("file:")).resolve().is_relative_to(workdir.root)
 
 
 def test_F4_04_el_codigo_no_usa_shell() -> None:
@@ -307,7 +311,7 @@ def test_F4_06_ffmpeg_que_falla_omite_la_red(
 
 
 def test_F4_04_video_de_2_horas_no_llega_a_ffmpeg(workdir: WorkDir, tmp_path: Path) -> None:
-    fake = MediaTools(Path("ffmpeg"), Path("ffprobe"))
+    fake = MediaTools(Path("ffmpeg"), Path("ffprobe"), verify_integrity=False)
     src = tmp_path / "largo.mp4"
     src.write_bytes(b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" + b"\x00" * 64)
     seen: list[str] = []
@@ -328,7 +332,8 @@ def test_F4_04_video_de_2_horas_no_llega_a_ffmpeg(workdir: WorkDir, tmp_path: Pa
 def test_F4_04_timeout_real_lanza_error_y_no_espera_al_proceso() -> None:
     start = time.monotonic()
     with pytest.raises(MediaTimeoutError):
-        run_process([sys.executable, "-c", "import time; time.sleep(120)"], timeout=1)
+        # Intérprete base: el lanzador del venv crea un 2.º proceso y el Job solo admite 1.
+        run_process([str(base_python()), "-I", "-c", "import time; time.sleep(120)"], timeout=1)
     assert time.monotonic() - start < 30
 
 

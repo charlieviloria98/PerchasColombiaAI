@@ -6,15 +6,23 @@ from pathlib import Path
 import pytest
 
 from app.media import MediaAdapter, MediaToolError, MediaTools, WorkDir
+from app.media.process import sha256_file
 from tests.media.helpers import make_video
 
 
 @pytest.fixture(scope="session")
 def tools() -> MediaTools:
+    """FFmpeg real con su huella fijada en la propia sesión (P-02)."""
     try:
-        return MediaTools.locate()
+        found = MediaTools.find()
     except MediaToolError:
         pytest.skip("FFmpeg/FFprobe no están en el PATH")
+    return MediaTools.locate(
+        expected_sha256={
+            "ffmpeg": sha256_file(found.ffmpeg),
+            "ffprobe": sha256_file(found.ffprobe),
+        }
+    )
 
 
 @pytest.fixture
