@@ -203,6 +203,7 @@ def create_app(
     # Sin CORSMiddleware a propósito: el panel se sirve desde el mismo origen.
     app.add_middleware(
         SecurityMiddleware,
+    root.install_panel_fallback(app)  # 404 de GET fuera de /api => ruta del panel
         allowed_hosts=settings.allowed_hosts,
         allowed_origins=settings.allowed_origins,
         csrf_token=csrf_key,

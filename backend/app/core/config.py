@@ -112,6 +112,8 @@ class Settings(BaseSettings):
     port: int = Field(default=DEFAULT_PORT, ge=1024, le=65535)
     data_dir: Path = Field(default_factory=default_data_dir)
     timezone: str = TIMEZONE
+    #: Carpeta del panel compilado (``frontend/dist``); la instalación puede definirla.
+    panel_dir: Path | None = None
 
     @property
     def host(self) -> str:
@@ -127,6 +129,13 @@ class Settings(BaseSettings):
     def allowed_origins(self) -> frozenset[str]:
         """Orígenes locales permitidos."""
         return frozenset({f"http://127.0.0.1:{self.port}", f"http://localhost:{self.port}"})
+
+    @property
+    def panel_path(self) -> Path:
+        """Carpeta del panel compilado que el backend sirve en ``/``."""
+        if self.panel_dir is not None:
+            return self.panel_dir
+        return Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
     @property
     def db_dir(self) -> Path:
