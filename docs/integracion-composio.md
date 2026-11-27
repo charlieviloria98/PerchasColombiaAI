@@ -158,7 +158,7 @@ con una notificación y marca el trabajo como **listo para publicar a mano**.
 | Runtime y `install_composio` | `backend/app/integrations/composio/runtime.py` |
 | Endpoints | `backend/app/api/composio.py`, `backend/app/schemas/composio.py` |
 | Paquetes asistidos | `backend/app/services/assisted_package_service.py`, `assisted_ports.py`, `assisted_approvals_adapter.py` |
-| Lista blanca por sufijo | `backend/app/core/http.py` (`allowed_host_suffixes`) |
+| Lista blanca por sufijo y forma exacta del host (F-09) | `backend/app/core/http.py` (`allowed_host_suffixes`), `integrations/composio/constants.py` (`STORAGE_HOST_PATTERNS`, `is_allowed_storage_host`) |
 | Pruebas | `backend/tests/composio/` |
 
 No hay migración nueva: el estado vive en la tabla `settings` (claves `composio.*` y
@@ -261,7 +261,7 @@ install_approvals(app, ApprovalRuntime(packages=ApprovalsAssistedAdapter(service
 | Herramientas que cambian (`latest`) | Versión fijada con fecha, configurable | `test_execute_envia_clave_version_...`, `test_version_del_toolkit_configurable` |
 | Herramientas obsoletas | Lista negra y lista blanca de argumentos | `test_contrato_herramientas.py` |
 | Fuga de clave o de datos de clientes (logs de 1 año) | Clave solo en SecretStore y en la cabecera a su host; argumentos en lista blanca; textos de error fijos; auditoría solo con IDs | `test_la_clave_nunca_aparece_en_errores_ni_logs`, `test_la_clave_y_los_argumentos_no_se_filtran`, `test_guardar_clave_...` |
-| SSRF o clave enviada a otro host | Lista blanca exacta; subida prefirmada por sufijo, sin clave y sin redirecciones | `test_red_segura.py` |
+| SSRF o clave enviada a otro host | Lista blanca exacta; subida prefirmada solo a hosts con la forma exacta de S3 (`bucket.s3.region.amazonaws.com`), R2 (`<32 hex>.r2.cloudflarestorage.com`) o Azure (`cuenta.blob.core.windows.net`), sin clave y sin redirecciones; el bucket concreto se fijará en el piloto P-23 | `test_red_segura.py` |
 | Modo real encendido por error | El simulador es el predeterminado; el publicador real se niega sin `modo_real` | `test_simulador_y_registro.py` |
 | Publicar sin aprobación (ADR-021) | El motor solo invoca al publicador con trabajos aprobados; los paquetes asistidos exigen aprobación | `test_sin_aprobacion_no_se_prepara_nada` |
 | Servidor LAN / automatizar WhatsApp (T-09, T-65) | Paquete por Drive (`drive.file`); sin servidores | `test_asistidos.py` |

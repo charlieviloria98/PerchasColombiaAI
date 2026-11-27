@@ -406,6 +406,12 @@ class ComposioClient:
         url = payload.get("new_presigned_url") or payload.get("newPresignedUrl")
         if not isinstance(key, str) or not key or not isinstance(url, str) or not url:
             raise ComposioUnavailableError("Composio no entregó un destino de subida válido.")
+        try:
+            upload_host = httpx.URL(url).host
+        except httpx.InvalidURL:
+            upload_host = ""
+        if not c.is_allowed_storage_host(upload_host):  # F-09: forma exacta del host
+            raise ComposioUnavailableError("Composio entregó un destino de subida no permitido.")
         metadata = payload.get("metadata")
         backend = metadata.get("storage_backend") if isinstance(metadata, dict) else None
         put_headers = {"Content-Type": mimetype}

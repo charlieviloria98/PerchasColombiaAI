@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from typing import Final
 
@@ -18,6 +19,29 @@ STORAGE_HOST_SUFFIXES: Final[tuple[str, ...]] = (
     ".r2.cloudflarestorage.com",
     ".blob.core.windows.net",
 )
+
+#: F-09: además del sufijo, el host de la URL prefirmada debe tener la FORMA EXACTA de un host de
+#: almacenamiento de cada proveedor (no vale cualquier ``algo.amazonaws.com``):
+#: S3 (``bucket.s3.region.amazonaws.com`` o ``s3.region.amazonaws.com``), R2
+#: (``[bucket.]<cuenta de 32 hex>.r2.cloudflarestorage.com``) y Azure
+#: (``cuenta.blob.core.windows.net``). Fijar el bucket concreto queda para el piloto P-23.
+STORAGE_HOST_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
+    re.compile(
+        r"^(?:[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]\.)?s3[.\-](?:dualstack\.)?"
+        r"(?:[a-z]{2}(?:-[a-z]+)+-\d\.)?amazonaws\.com$"
+    ),
+    re.compile(
+        r"^(?:[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]\.)?[0-9a-f]{32}\.r2\.cloudflarestorage\.com$"
+    ),
+    re.compile(r"^[a-z0-9]{3,24}\.blob\.core\.windows\.net$"),
+)
+
+
+def is_allowed_storage_host(host: str) -> bool:
+    """``True`` solo si ``host`` tiene la forma exacta de un host de almacenamiento conocido."""
+    clean = host.strip().lower().rstrip(".")
+    return any(p.fullmatch(clean) for p in STORAGE_HOST_PATTERNS)
+
 
 # --- Versión de las herramientas (fijada con fecha; configurable en ``settings``) ---------------
 #: Ejemplo del informe (docs de Composio). NO CONFIRMADO que sea la versión vigente de los

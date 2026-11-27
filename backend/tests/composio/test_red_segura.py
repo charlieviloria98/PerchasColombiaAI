@@ -152,3 +152,45 @@ def test_los_sufijos_no_cambian_el_comportamiento_de_hosts_exactos() -> None:
     with pytest.raises(BlockedRequestError):
         client.validate_url("https://sub.api.example.com/x")
     _go(client.aclose())
+
+
+@pytest.mark.parametrize(
+    ("host", "ok"),
+    [
+        ("perchas-bucket.s3.amazonaws.com", True),
+        ("perchas-bucket.s3.us-east-1.amazonaws.com", True),
+        ("s3.us-east-1.amazonaws.com", True),
+        ("0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com", True),
+        ("cuenta1.blob.core.windows.net", True),
+        ("evil.amazonaws.com", False),  # cualquier subdominio ya no vale (F-09)
+        ("ec2-1-2-3-4.compute.amazonaws.com", False),
+        ("x.execute-api.us-east-1.amazonaws.com", False),
+        ("amazonaws.com.evil.net", False),
+        ("otro.r2.cloudflarestorage.com", False),
+        ("a.b.blob.core.windows.net", False),
+    ],
+)
+def test_F09_solo_hosts_de_almacenamiento_con_la_forma_exacta(host: str, ok: bool) -> None:
+    from app.integrations.composio.constants import is_allowed_storage_host
+
+    assert is_allowed_storage_host(host) is ok
+
+
+def test_F09_bucket_con_sufijo_conocido_pero_forma_ajena_no_recibe_nada(
+    rt: ComposioRuntime, fake: FakeComposio
+) -> None:
+    fake.presigned_host = "evil.execute-api.amazonaws.com"  # sufijo válido, host que no es de S3
+
+    async def go() -> None:
+        async with rt.open_client() as client:
+            await client.upload_file(
+                toolkit_slug="instagram",
+                tool_slug="INSTAGRAM_POST_IG_USER_MEDIA",
+                filename="perchas-x.jpg",
+                mimetype="image/jpeg",
+                content=b"\xff\xd8\xff\xe0imagen",
+            )
+
+    with pytest.raises(ComposioUnavailableError):
+        _go(go())
+    assert fake.uploads == []
