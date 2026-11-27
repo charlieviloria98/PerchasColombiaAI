@@ -7,7 +7,9 @@ redes y marcaría el trabajo como fallido aunque el paquete ya esté listo.
 
 ``AssistedPublisher`` NO publica nada fuera de Drive: al llegar la franja solo comprueba que el
 paquete de ESE trabajo se dejó (estado guardado por ``AssistedPackageService``) y entonces cierra
-el trabajo con la etiqueta ``ASISTIDO`` (entregado para publicar a mano). Si el paquete no se dejó,
+el trabajo con la marca «Listo para publicar a mano» (F-12): ``external_id`` con prefijo
+``asistido-`` y etiqueta ``LISTO_PARA_PUBLICAR_A_MANO``. NO es una publicación real y la analítica
+la excluye (``is_assisted_external_id``). Si el paquete no se dejó,
 el trabajo falla con un mensaje claro: nunca se declara entregado algo que no lo está.
 """
 
@@ -29,8 +31,9 @@ from app.integrations.base import (
 from app.integrations.composio.state import fingerprint
 from app.models.publishing import Job
 from app.services.assisted_package_service import AssistedPackageService
+from app.services.assisted_ports import ASSISTED_EXTERNAL_PREFIX, MANUAL_READY_LABEL
 
-LABEL: Final[str] = "ASISTIDO"
+LABEL: Final[str] = MANUAL_READY_LABEL
 
 
 class AssistedPublisher:
@@ -41,11 +44,15 @@ class AssistedPublisher:
         self._factory = factory
 
     def _delivered(self, idempotency_key: str) -> bool:
+        """F-01: solo vale el paquete de la HUELLA aprobada vigente del trabajo."""
         with self._factory() as session:
-            job_id = session.scalars(
-                select(Job.id).where(Job.idempotency_key == idempotency_key)
-            ).first()
-        return job_id is not None and self._service.status(job_id) is not None
+            job = session.scalars(select(Job).where(Job.idempotency_key == idempotency_key)).first()
+            if job is None:
+                return False
+            approval = (job.payload or {}).get("aprobacion")
+            huella = approval.get("huella") if isinstance(approval, dict) else None
+            job_id = job.id
+        return isinstance(huella, str) and self._service.delivered_for(job_id, huella)
 
     def create_container(self, request: PublishRequest) -> ContainerResult:
         return ContainerResult(container_id=f"ASIST-{fingerprint(request.idempotency_key)[:16]}")
@@ -56,16 +63,17 @@ class AssistedPublisher:
                 "El paquete para publicar a mano no se dejó en Drive; revise la carpeta "
                 "«Para WhatsApp» / «Para TikTok» o vuelva a aprobar."
             )
+        # F-12: NO es una publicación real; el prefijo ``asistido-`` y la etiqueta lo marcan.
         return PublishResult(
-            external_id=f"asistido-{fingerprint(request.idempotency_key)[:16]}",
+            external_id=f"{ASSISTED_EXTERNAL_PREFIX}{fingerprint(request.idempotency_key)[:16]}",
             simulated=False,
-            label=LABEL,
+            label=MANUAL_READY_LABEL,
         )
 
     def get_status(self, idempotency_key: str, external_id: str | None = None) -> RemoteStatus:
         if self._delivered(idempotency_key):
             return RemoteStatus(
                 RemoteState.PUBLICADO,
-                external_id=f"asistido-{fingerprint(idempotency_key)[:16]}",
+                external_id=f"{ASSISTED_EXTERNAL_PREFIX}{fingerprint(idempotency_key)[:16]}",
             )
         return RemoteStatus(RemoteState.NO_PUBLICADO)

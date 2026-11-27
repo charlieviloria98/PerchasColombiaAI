@@ -26,6 +26,17 @@ class FakeDrive(FakeGoogle):
         if host == "www.googleapis.com" and path == "/upload/drive/v3/files":
             self.requests.append(request)
             return self._upload(request)
+        if (
+            host == "www.googleapis.com"
+            and path.startswith("/drive/v3/files/")
+            and request.method == "PATCH"
+        ):
+            self.requests.append(request)
+            fid = path.rsplit("/", 1)[-1]
+            if fid not in self.files:
+                return httpx.Response(404, json={"error": {"code": 404}})
+            self.files[fid].update(json.loads(request.content))
+            return httpx.Response(200, json={"id": fid})
         response = super().handle(request)
         if (
             host == "www.googleapis.com"

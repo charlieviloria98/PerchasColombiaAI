@@ -52,11 +52,12 @@ class ApprovalConfig(BaseModel):
 
 
 class ApproveBody(BaseModel):
-    """``huella``: la que vio el dueño en pantalla. Si ya no coincide, no se aprueba."""
+    """``huella``: la que vio el dueño en pantalla. Si ya no coincide, no se aprueba (F-06:
+    obligatoria, como en el lote)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    huella: Huella | None = None
+    huella: Huella
 
 
 class PackageResult(BaseModel):

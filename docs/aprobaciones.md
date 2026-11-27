@@ -66,11 +66,43 @@ el paquete (archivo y texto) en la carpeta de Drive **«Para WhatsApp»** o **«
 después de aprobar. Si la carpeta de Drive todavía no está conectada, el programa se lo dice y usted
 puede copiar el texto desde la pantalla.
 
+**El paquete es el de lo que usted aprobó (F-01).** Se identifica por la «huella» aprobada: si usted
+edita el texto y vuelve a aprobar, el archivo y el `.txt` anteriores se mandan a la **papelera de
+Drive** y se deja el paquete nuevo. Si rechaza la publicación, la edita o su aprobación deja de
+valer, el paquete se retira de la carpeta (el mantenimiento también lo revisa cada rato). Un trabajo
+ya entregado se conserva.
+
+**No cuenta como publicación real (F-12).** Cuando llega la franja, el programa solo comprueba que el
+paquete vigente esté en Drive y marca el trabajo como **«Listo para publicar a mano»**. Técnicamente
+queda en el estado `PUBLICADO` con `external_id` que empieza por `asistido-` y etiqueta
+`LISTO_PARA_PUBLICAR_A_MANO`; no se publicó nada en la red. El panel debe mostrar ese texto, no
+«Publicado».
+
 ## ¿Se puede apagar la aprobación?
 
 Está **activa por defecto y sin fecha de fin**. Solo usted puede desactivarla, y únicamente con el
-**código de confirmación** de 4 dígitos. Cada intento queda registrado (también los que fallan).
+**código de confirmación** de 6 dígitos. Cada intento queda registrado (también los que fallan).
 Mientras ese código no esté disponible en esta versión, la aprobación **no se puede desactivar**.
+
+## Código de confirmación: límites y probabilidad de acierto (F-03, F-08)
+
+- 6 dígitos (10^6 combinaciones), un solo uso, vigencia de 120 s, ligado a la sesión que lo pidió
+  (otra sesión no lo puede usar) y a una sola acción.
+- 3 intentos por código; 5 fallos en 10 min bloquean 15 min; **10 fallos en 24 h bloquean los
+  códigos hasta que usted cierre y vuelva a abrir la app desde el lanzador**. Desde el 3.er fallo la
+  consola del lanzador muestra una alerta y el panel recibe un aviso CRITICO (sin el código).
+- Probabilidad de que un atacante con una sesión del panel acierte: cada bloqueo le da como mucho
+  10 intentos (10 / 10^6 = 0,001 %). Peor caso, usted reinicia a diario: 30 x 10 = 300 intentos al
+  mes = **0,03 % al mes** (objetivo < 0,1 %). Si no reinicia, el total acumulado no pasa de 10
+  intentos. Sus propios errores también cuentan.
+- También exigen código (F-10): guardar o cambiar la clave de Composio y las credenciales de Google
+  (`guardar_credenciales`) y cambiar las cuentas o páginas de destino de Composio
+  (`cambiar_cuenta_publicacion`), además de desconectar. No se exige en los ajustes de IA,
+  presupuesto ni reglas de prioridad: no sacan nada del equipo ni cambian a dónde se publica, y el
+  modelo de amenazas los cubre con la aprobación por publicación (decisión del corrector; la clave
+  de IA la gestiona `/api/ai/credentials`). La carpeta raíz y el documento maestro de Drive tampoco
+  (la auditoría no lo pide; solo leen y un cambio no publica por sí mismo).
+- `POST /api/approvals/{id}/approve` exige la `huella` (F-06).
 
 ## Todo queda registrado
 

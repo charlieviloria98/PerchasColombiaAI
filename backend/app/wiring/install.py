@@ -258,6 +258,7 @@ class Wiring:
             ("reglas de prioridad", self._ensure_rules),
             ("campañas vencidas", self._finalize_campaigns),
             ("copias adaptadas caducadas", self.media_store.sweep),
+            ("paquetes asistidos obsoletos", self.package_service.retire_all_stale),
             ("temporales", self._sweep_temp),
         )
         for name, step in steps:

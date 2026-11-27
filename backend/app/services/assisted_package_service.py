@@ -15,6 +15,7 @@ busca por esa huella, así que repetir la llamada no duplica nada (aunque el est
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -31,7 +32,7 @@ from app.core.errors import ForbiddenError, ValidationAppError
 from app.core.http import SafeHttpClient
 from app.integrations.composio.runtime import run_sync
 from app.integrations.composio.state import fingerprint
-from app.integrations.google.api import GoogleApi, parse_item
+from app.integrations.google.api import GoogleApi, check_id, parse_item
 from app.integrations.google.constants import (
     DRIVE_BASE,
     FILE_FIELDS,
@@ -40,7 +41,8 @@ from app.integrations.google.constants import (
 )
 from app.integrations.google.errors import DriveNotFoundError, GoogleApiError
 from app.integrations.google.runtime import GoogleRuntime
-from app.models.enums import NotificationLevel, Platform
+from app.models.enums import NotificationLevel, Platform, PublishStatus
+from app.models.publishing import Job
 from app.repositories.google_state_repository import GoogleStateRepository
 from app.repositories.settings_repository import SettingsRepository
 from app.services.assisted_ports import (
@@ -66,6 +68,16 @@ UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
 _FORBIDDEN_NAME_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 _MAX_PART = 80
 _PROCESS_LOCK = threading.Lock()
+
+_KEEP_STATES = frozenset(
+    {
+        PublishStatus.PROGRAMADO,
+        PublishStatus.REPROGRAMADO,
+        PublishStatus.PROCESANDO,
+        PublishStatus.PUBLICADO,
+        PublishStatus.FALLIDO,
+    }
+)
 
 ApprovalGate = Callable[[str], bool]
 ReadyHook = Callable[[AssistedPackageRequest, AssistedPackageResult], None]
@@ -114,11 +126,106 @@ class AssistedPackageService:
             row = SettingsRepository(session).get(f"{KEY_PKG_PREFIX}{fingerprint(idempotency_key)}")
             return dict(row.value) if row is not None and isinstance(row.value, dict) else None
 
+    def retire_if_stale(self, job_id: str) -> bool:
+        """Retira el paquete de ``job_id`` si ya no corresponde a su aprobación vigente (F-01)."""
+        with _PROCESS_LOCK:
+            return run_sync(self._retire_stale_async([job_id])) > 0
+
+    def retire_all_stale(self) -> int:
+        """Revisa todos los paquetes listos y retira los obsoletos. Devuelve cuántos retiró."""
+        with self._rt.session_factory() as session:
+            rows = SettingsRepository(session).all()
+        jobs = [
+            str(v["job_id"])
+            for k, v in rows.items()
+            if k.startswith(KEY_PKG_PREFIX) and isinstance(v, dict) and v.get("job_id")
+        ]
+        if not jobs:
+            return 0
+        with _PROCESS_LOCK:
+            return run_sync(self._retire_stale_async(jobs))
+
+    def delivered_for(self, job_id: str, huella: str) -> bool:
+        """``True`` si el paquete listo en Drive es el de ESA huella aprobada (F-01 / F-12)."""
+        record = self.status(job_id)
+        return (
+            record is not None
+            and record.get("status") == AssistedStatus.LISTO_PARA_PUBLICAR_A_MANO.value
+            and record.get("huella") == huella
+        )
+
+    async def _retire_stale_async(self, job_ids: list[str]) -> int:
+        self._rt.auth.require_scope(SCOPE_DRIVE_FILE)
+        retired = 0
+        async with self._rt.open_http() as http:
+            api = GoogleApi(http, self._rt.auth, self._rt.sleep)
+            for job_id in job_ids:
+                record = self.status(job_id)
+                if record is None or record.get("status") != "LISTO_PARA_PUBLICAR_A_MANO":
+                    continue
+                if not self._is_stale(job_id, str(record.get("huella", ""))):
+                    continue
+                await self._retire_record(api, job_id, record)
+                retired += 1
+        return retired
+
+    def _is_stale(self, job_id: str, record_huella: str) -> bool:
+        with self._rt.session_factory() as session:
+            job = session.get(Job, job_id)
+            if job is None or job.status not in _KEEP_STATES:
+                return True
+            if job.status is PublishStatus.PUBLICADO:
+                return False  # ya se entregó/publicó: el paquete se conserva
+            approval = (job.payload or {}).get("aprobacion")
+            current = approval.get("huella") if isinstance(approval, dict) else None
+            return bool(record_huella) and current != record_huella
+
+    async def _trash(self, api: GoogleApi, file_id: str) -> None:
+        with contextlib.suppress(DriveNotFoundError):  # si ya no estaba, no hay nada que hacer
+            await api.request(
+                "PATCH",
+                f"{DRIVE_BASE}/files/{check_id(file_id)}",
+                params={"fields": "id"},
+                json_body={"trashed": True},
+            )
+
+    async def _retire_record(self, api: GoogleApi, job_id: str, record: dict[str, Any]) -> None:
+        """Manda a la papelera de Drive el .txt y el archivo del paquete y lo marca RETIRADO."""
+        for key in ("media_file_id", "text_file_id"):
+            file_id = record.get(key)
+            if isinstance(file_id, str) and file_id:
+                await self._trash(api, file_id)
+        fp = fingerprint(job_id)
+        with self._rt.session_factory() as session:
+            repo = GoogleStateRepository(session)
+            repo.put(
+                f"{KEY_PKG_PREFIX}{fp}",
+                {
+                    **record,
+                    "status": AssistedStatus.RETIRADO.value,
+                    "retired_at": self._rt.clock.now().isoformat(),
+                },
+                "Paquete asistido retirado de Drive (ya no está aprobado)",
+            )
+            self._rt.audit(
+                session,
+                actor="sistema",
+                action="assisted.package_retired",
+                entity_type="drive",
+                entity_id=str(record.get("media_file_id", "")),
+                payload={"plataforma": record.get("platform"), "huella": fp[:12]},
+            )
+            session.commit()
+
     async def prepare_async(self, request: AssistedPackageRequest) -> AssistedPackageResult:
         self._validate(request)
         self._rt.auth.require_scope(SCOPE_DRIVE_FILE)
         self._rt.auth.require_scope(SCOPE_DRIVE_READONLY)
-        fp = fingerprint(request.idempotency_key)
+        job_fp = fingerprint(request.idempotency_key)
+        # F-01: el paquete se identifica por la HUELLA aprobada, no solo por el trabajo.
+        fp = (
+            fingerprint(f"{request.idempotency_key}:{request.huella}") if request.huella else job_fp
+        )
         folder_name = FOLDER_NAMES[request.platform]
         assert request.media.output_path is not None  # noqa: S101 - validado en _validate
         media_path: Path = request.media.output_path
@@ -128,6 +235,13 @@ class AssistedPackageService:
         async with self._rt.open_http() as http:
             api = GoogleApi(http, self._rt.auth, self._rt.sleep)
             folder_id = await self._ensure_folder(api, request.platform)
+            previous = self.status(request.idempotency_key)
+            if (
+                previous is not None
+                and previous.get("status") == AssistedStatus.LISTO_PARA_PUBLICAR_A_MANO.value
+                and previous.get("huella", "") != request.huella
+            ):
+                await self._retire_record(api, request.idempotency_key, previous)
             name = await self._free_base_name(api, folder_id, base_name(request), media_path, fp)
             media = await self._ensure_file(
                 http,
@@ -153,7 +267,7 @@ class AssistedPackageService:
             text_file_id=text.file_id,
             created=created,
         )
-        self._persist(request, result, fp)
+        self._persist(request, result, job_fp)
         if self._on_ready is not None:
             self._on_ready(request, result)
         return result
@@ -184,7 +298,7 @@ class AssistedPackageService:
                 item = await api.get_file(cached)
                 if not item.trashed and root_id in item.parents:
                     return cached
-            except DriveNotFoundError:
+            except DriveNotFoundError:  # ya no estaba
                 pass
         found = await api.find_child_folder(root_id, name)
         created = found is None
@@ -329,6 +443,8 @@ class AssistedPackageService:
                 f"{KEY_PKG_PREFIX}{fp}",
                 {
                     "status": result.status.value,
+                    "job_id": request.idempotency_key,
+                    "huella": request.huella,
                     "platform": request.platform.value,
                     "folder_id": result.folder_id,
                     "base_name": result.base_name,

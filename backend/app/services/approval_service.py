@@ -9,6 +9,7 @@ desactivar la aprobación (que exige el código de F7-04).
 from __future__ import annotations
 
 import hashlib
+import logging
 import mimetypes
 import re
 from collections.abc import Callable
@@ -43,8 +44,8 @@ from app.core.errors import (
     NotFoundError,
     ValidationAppError,
 )
-from app.models.campaigns import Campaign, Promotion
 from app.core.real_mode import RealModeFn
+from app.models.campaigns import Campaign, Promotion
 from app.models.content import MediaFile
 from app.models.enums import JobType, MediaType
 from app.models.enums import PublishStatus as S
@@ -96,6 +97,9 @@ class _Row:
 
 
 _RULE_PREFIX = re.compile(r"^[A-Z_]{3,}:\s*")  # "AFIRMACION: ..." -> "..."
+
+
+logger = logging.getLogger(__name__)
 
 
 def _capital(text: str) -> str:
@@ -316,6 +320,7 @@ class ApprovalService:
     # ================================================================== rechazar y editar
     def reject(self, job_id: str, motivo: str | None) -> RejectResponse:
         snap = self._manager.reject(job_id, motivo=motivo, session_ref=self._session_ref)
+        self._retire_package(job_id)  # F-01: lo rechazado no queda «Listo para publicar»
         return RejectResponse(id=job_id, estado=snap.status.value.lower())
 
     def edit_text(self, job_id: str, text: str) -> TextResponse:
@@ -352,12 +357,19 @@ class ApprovalService:
         was_approved = row.job.status is not S.PENDIENTE_APROBACION
         self._manager.set_text(job_id, clean, session_ref=self._session_ref)
         self._session.expire_all()
+        self._retire_package(job_id)  # F-01: el paquete del texto anterior se retira de Drive
         message = (
             "Guardamos el texto. Como la publicación ya estaba aprobada, debe aprobarla de nuevo."
             if was_approved
             else "Guardamos el texto. Recuerde aprobar la publicación para que salga."
         )
         return TextResponse(item=self.get(job_id), mensaje=message)
+
+    def _retire_package(self, job_id: str) -> None:
+        try:
+            self._runtime.packages.retire(job_id)
+        except Exception:
+            logger.warning("No se pudo retirar el paquete asistido de Drive")
 
     def _base_facts(self) -> AuthorizedFacts | Callable[[], AuthorizedFacts]:
         if self._runtime.facts_provider is not None:
@@ -406,7 +418,9 @@ class ApprovalService:
         if verifier is None:
             self._audit_refused_disable("sin_verificador")
             raise ConflictError(DISABLE_UNAVAILABLE_MESSAGE, code="requiere_codigo_confirmacion")
-        if not code or not verifier.verify(code, "desactivar_aprobacion"):
+        if not code or not verifier.verify(
+            code, "desactivar_aprobacion", session_ref=self._session_ref
+        ):
             self._audit_refused_disable("codigo_incorrecto")
             raise ConfirmationRequiredError(
                 "El código de confirmación falta o no es correcto. La aprobación sigue activa."

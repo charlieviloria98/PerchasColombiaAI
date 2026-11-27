@@ -44,6 +44,10 @@ class FakePackages:
     def __init__(self) -> None:
         self.delivered: list[AssistedPackage] = []
         self.fail = False
+        self.retired: list[str] = []
+
+    def retire(self, job_id: str) -> None:
+        self.retired.append(job_id)
 
     def deliver(self, package: AssistedPackage) -> str | None:
         if self.fail:
@@ -58,7 +62,7 @@ class FakeVerifier:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
 
-    def verify(self, code: str, action: str) -> bool:
+    def verify(self, code: str, action: str, *, session_ref: str | None = None) -> bool:
         self.calls.append((code, action))
         return code == "1234"
 

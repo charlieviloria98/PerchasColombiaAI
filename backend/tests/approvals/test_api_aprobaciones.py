@@ -96,7 +96,10 @@ def test_una_mutacion_rechazada_por_csrf_no_cambia_nada(
     job_id, _, _ = seed_publication(factory, engine)
     foreign = {**csrf_headers, "Origin": "http://evil.example"}
     assert (
-        client.post(f"/api/approvals/{job_id}/approve", json={}, headers=foreign).status_code == 403
+        client.post(
+            f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=foreign
+        ).status_code
+        == 403
     )
     assert job_status(factory, job_id) is S.PENDIENTE_APROBACION
 
@@ -140,7 +143,9 @@ def test_la_lista_solo_trae_pendientes(
     csrf_headers: dict[str, str],
 ) -> None:
     job_id, _, _ = seed_publication(factory, engine)
-    client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers)
+    client.post(
+        f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+    )
     assert client.get("/api/approvals").json()["total"] == 0
     assert client.get("/api/approvals/count").json() == {"pendientes": 0}
     detail = client.get(f"/api/approvals/{job_id}").json()
@@ -185,6 +190,12 @@ def test_la_vista_previa_rechaza_tipos_desconocidos(
     script.write_text("<script>alert(1)</script>")
     media.paths[(post_id, Platform.FACEBOOK)] = script
     assert client.get(f"/api/approvals/{job_id}/archivo").status_code == 404
+
+
+def _huella(client: TestClient, job_id: str) -> dict[str, str]:
+    """F-06: aprobar exige la huella que vio el dueño (la de la vista previa)."""
+    shown = client.get(f"/api/approvals/{job_id}")
+    return {"huella": shown.json()["huella"] if shown.status_code == 200 else "a" * 64}
 
 
 # ================================================================== aprobar y rechazar
@@ -236,12 +247,18 @@ def test_aprobar_dos_veces_o_algo_inexistente(
 ) -> None:
     job_id, _, _ = seed_publication(factory, engine)
     assert (
-        client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers).status_code
+        client.post(
+            f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+        ).status_code
         == 200
     )
-    again = client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers)
+    again = client.post(
+        f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+    )
     assert again.status_code == 409 and again.json()["error"]["code"] == "estado_invalido"
-    missing = client.post(f"/api/approvals/{JOB}/approve", json={}, headers=csrf_headers)
+    missing = client.post(
+        f"/api/approvals/{JOB}/approve", json={"huella": "a" * 64}, headers=csrf_headers
+    )
     assert missing.status_code == 404
 
 
@@ -363,7 +380,9 @@ def test_editar_el_texto_de_algo_aprobado_lo_devuelve_a_pendiente(
     csrf_headers: dict[str, str],
 ) -> None:
     job_id, _, _ = seed_publication(factory, engine)
-    client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers)
+    client.post(
+        f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+    )
     response = client.put(
         f"/api/approvals/{job_id}/text",
         json={"texto": OTHER_TEXT},
@@ -420,7 +439,9 @@ def test_el_paquete_asistido_se_deja_listo_solo_tras_aprobar(
     client.post(f"/api/approvals/{job_id}/reject", json={}, headers=csrf_headers)
     assert packages.delivered == []  # ni al rechazar
     other, _, _ = seed_publication(factory, engine, platform=platform)
-    response = client.post(f"/api/approvals/{other}/approve", json={}, headers=csrf_headers)
+    response = client.post(
+        f"/api/approvals/{other}/approve", json=_huella(client, other), headers=csrf_headers
+    )
     assert response.status_code == 200
     assert response.json()["paquete"] == {
         "carpeta": folder,
@@ -445,7 +466,9 @@ def test_sin_adaptador_de_carpetas_el_paquete_no_se_entrega_y_se_explica(
 
     runtime.packages = NullAssistedPackagePort()
     job_id, _, _ = seed_publication(factory, engine, platform=Platform.WHATSAPP)
-    body = client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers).json()
+    body = client.post(
+        f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+    ).json()
     assert (
         body["paquete"]["entregado"] is False
         and "aún no está conectada" in body["paquete"]["detalle"]
@@ -462,7 +485,9 @@ def test_si_falla_la_entrega_la_aprobacion_se_mantiene_y_se_avisa(
 ) -> None:
     packages.fail = True
     job_id, _, _ = seed_publication(factory, engine, platform=Platform.TIKTOK)
-    body = client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers).json()
+    body = client.post(
+        f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+    ).json()
     assert (
         body["paquete"]["entregado"] is False
         and "No se pudo dejar el paquete" in body["paquete"]["detalle"]
@@ -526,7 +551,7 @@ def test_con_el_codigo_correcto_se_desactiva_y_queda_auditado(
     assert client.get("/api/approvals/config").json()["activa"] is True
     ok = client.post("/api/approvals/desactivar", json={"codigo": "1234"}, headers=csrf_headers)
     assert ok.status_code == 200 and ok.json()["activa"] is False
-    assert verifier.calls[-1] == ("1234", "desactivar_aprobacion")
+    assert verifier.calls[-1] == ("1234", "desactivar_aprobacion")  # sesion ligada (F-08)
     (event,) = [e for e in audit_actions(factory) if e.action == "approval.setting.disabled"]
     assert (event.payload or {})["antes"] is True and (event.payload or {})["despues"] is False
     assert (event.payload or {})["sesion"]
@@ -556,8 +581,22 @@ def test_aprobado_por_la_api_se_publica_en_el_simulador(
 ) -> None:
     job_id, _, _ = seed_publication(factory, engine)
     assert engine.worker.run_pending() == []
-    client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers)
+    client.post(
+        f"/api/approvals/{job_id}/approve", json=_huella(client, job_id), headers=csrf_headers
+    )
     clock.set(START + timedelta(hours=3))
     (result,) = engine.worker.run_pending()
     assert result.outcome == "PUBLICADO"
     assert client.get("/api/posts").json()["items"][0]["estado"] == "publicado"
+
+
+def test_F06_aprobar_sin_huella_422(
+    client: TestClient,
+    factory: sessionmaker[Session],
+    engine: AutomationEngine,
+    csrf_headers: dict[str, str],
+) -> None:
+    job_id, _, _ = seed_publication(factory, engine)
+    response = client.post(f"/api/approvals/{job_id}/approve", json={}, headers=csrf_headers)
+    assert response.status_code == 422
+    assert job_status(factory, job_id) is S.PENDIENTE_APROBACION

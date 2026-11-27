@@ -64,6 +64,13 @@ class ApprovalsAssistedAdapter:
             return None
         return f"{result.folder_name}/{result.base_name}"
 
+    def retire(self, job_id: str) -> None:
+        """F-01: retira el paquete si el trabajo se rechazó, se editó o dejó de estar aprobado."""
+        try:
+            self._service.retire_if_stale(job_id)
+        except Exception:
+            logger.warning("Paquete asistido: no se pudo retirar el paquete de Drive")
+
     def _build(self, package: AssistedPackage) -> AssistedPackageRequest | None:
         if package.media_path is None or not package.media_path.is_file():
             return None  # no hay archivo adaptado: no se inventa nada
@@ -87,6 +94,7 @@ class ApprovalsAssistedAdapter:
         mime = mimetypes.guess_type(package.media_path.name)[0] or "application/octet-stream"
         return AssistedPackageRequest(
             idempotency_key=package.job_id,
+            huella=package.huella,
             platform=package.platform,
             scheduled_for=scheduled,
             slot_label=slot_label,

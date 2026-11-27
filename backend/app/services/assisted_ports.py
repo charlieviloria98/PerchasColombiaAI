@@ -21,6 +21,19 @@ from app.models.enums import Platform
 
 class AssistedStatus(enum.StrEnum):
     LISTO_PARA_PUBLICAR_A_MANO = "LISTO_PARA_PUBLICAR_A_MANO"
+    #: F-01: el paquete se retiró de Drive (se editó, rechazó o dejó de estar aprobado).
+    RETIRADO = "RETIRADO"
+
+
+#: F-12: ``external_id`` de los trabajos asistidos. El paquete se ENTREGÓ en Drive pero la app
+#: no publicó nada: ese destino queda ``PUBLICADO`` con este prefijo y la etiqueta
+#: ``MANUAL_READY_LABEL`` («Listo para publicar a mano»); no cuenta como publicación real.
+ASSISTED_EXTERNAL_PREFIX = "asistido-"
+MANUAL_READY_LABEL = "LISTO_PARA_PUBLICAR_A_MANO"
+
+
+def is_assisted_external_id(external_id: str | None) -> bool:
+    return bool(external_id) and str(external_id).startswith(ASSISTED_EXTERNAL_PREFIX)
 
 
 @dataclass(frozen=True)
@@ -36,6 +49,8 @@ class AssistedPackageRequest:
     #: Texto FINAL aprobado (leyenda + etiquetas), el que el dueño pegará al publicar.
     caption: str
     media: AdaptationResult
+    #: Huella APROBADA (F-01): el paquete de Drive es el de esta huella; al cambiar se reemplaza.
+    huella: str = ""
 
 
 @dataclass(frozen=True)
