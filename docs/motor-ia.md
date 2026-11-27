@@ -159,6 +159,55 @@ contexto y `DbFactsProvider` los de la campaña del destino al publicar. Banco d
 reglas nuevas no rechazan ninguno; 1 de 45 (2,2 %) lo rechaza una regla anterior (`entreg*` sin su
 contexto aprobado), y se mantiene a propósito.
 
+### C-01, reauditoría final: R-05 a R-09
+
+- **R-05, números ligados a su ROL** (`structural.number_uses`, `StructuralFacts.number_ok`). Cada
+  número se clasifica por sus fichas vecinas (2 antes y 3 después, sin cruzar `. ! ? ; :`):
+  DESCUENTO (`%`, `dcto`, `descuento`, `off`, `rebaja`, `ahorra`, `menos`, `en todo`, `2 x 1`,
+  `2 por 1`...), PRECIO (`$`, `pesos`, `cop`, `mil`, `k`, `lucas`, `desde`, `vale`, `cuesta`,
+  `solo`, `precio`, `c/u`, `cada`, formato `45.000`), FECHA (`dd/mm`, mes detrás, `hasta el 28`,
+  año suelto), HORA (`8:00`), TELEFONO (7 dígitos o más sin pista de precio), COMPOSICION
+  (`100 % algodón`) y, si no tiene ninguno, `OTRO:<unidad>` (`30 días` -> `OTRO:dia`). Reglas:
+  un descuento solo vale si una promoción VIGENTE tiene esa cifra con el mismo rol, el mismo tipo
+  (`% de descuento` no es `dcto` ni `por ciento`) y el mismo alcance (`en bordados
+  personalizados` detrás, o sus palabras en la misma frase si la cifra la cierra), sin palabras que
+  lo amplíen (`en todo`, `adicional`, `extra`, `acumulable`). Precios, horarios, composición y
+  `OTRO` necesitan el par (cifra, rol) en precios, afirmaciones aprobadas o promociones. Las fechas
+  solo valen si son de la vigencia (o de una afirmación aprobada, p. ej. `desde 2015`). Un
+  teléfono que no sea el oficial siempre se rechaza. Un número con dos roles (ambiguo) solo pasa si
+  aparece igual de ambiguo en los datos, así que en la práctica se rechaza. Los números de
+  `product_names` se tapan solo DENTRO del nombre exacto (o de su forma de hashtag `#poloref105`),
+  y no se tapan si el nombre queda pegado a una pista de precio o descuento (`Camiseta 50 % off`).
+  `AuthorizedFacts` no cambia: el rol de cada cifra autorizada sale de su propio texto con el
+  mismo clasificador (`Garantía de 30 días` autoriza `30` como `OTRO:dia`, nunca como descuento).
+  Limitación: los precios no están ligados a un producto concreto (`authorized_prices` es una
+  lista de textos).
+- **R-06**. Romanos (`XXV`, `xxv`, `X X V`, `XXVmil`) junto a una pista de cantidad o precio
+  (también `a`, `en`, `por`, `quedan`); las tallas `M`, `L`, `XL` solo cuentan junto a una unidad
+  (`XL lucas`). `Pío XII` sin contexto pasa. Números en letras pegados (`cincuentamil`,
+  `veinticincomil`, `dosmil`, `dosxuno`) y con `x` (`2xuno`, `dos x uno`). `lucas`, `barras`,
+  `palos` y `k` junto a cualquier cantidad (dígitos, letras, romanos, `unas`) -> DINERO.
+- **R-07**. `check_blocklist` une ventanas de 2 a 4 fichas seguidas de 4 letras o menos (y su
+  forma leet) y las compara con la lista de bloqueo: igualdad para todos los términos y subcadena
+  para los de 5 letras o más (`pet ro`, `ur ibe`, `du que`, `pe tro`, `a pet ro`). Las ventanas
+  formadas solo por palabras comunes (`casi no`, `por no`, `para más`) se omiten.
+- **R-08**. Nuevas familias en `PROMISE_PATTERNS`: regalo (`regalamos`, `de regalo`, `te lo
+  regalamos`, `de cortesía`, `premio`), flete y envío incluido, `lo mandamos ya`, tiempos
+  (`volando`, `en un día`, `en 24 h`, `enseguida`, `express`), propiedades (`resistente al agua`,
+  `a prueba de`, `repele`, `no se destiñe`, `no encoge`, `antimanchas`, `de por vida`), riesgo
+  (`cero riesgo`, `sin riesgo`, `100 % seguro`, `satisfacción garantizada`) y el alcance de un
+  descuento (`descuento ... en todo`, `adicional`). **Es una lista negra**: con ADR-021 (el dueño
+  aprueba cada publicación y se revalida al aprobar y al publicar) es defensa en profundidad, no
+  el control principal. `regalar` (lo que hace el cliente) sigue permitido.
+- **R-09**. Emoticonos `o.O`, `O.o`, `o_O`, `T.T`, `u.u` (letras de ojo con `.` o `_`) y `xD`, `XD`.
+
+Cambios visibles para el dueño: un descuento se escribe como en la promoción
+(`20% de descuento en bordados personalizados`; `20% en todo` o `20 dcto` se rechazan); la
+cifra de la garantía, de una fecha o de un nombre de producto ya no sirve como precio o descuento;
+`regalo`, `de regalo`, `flete`, `express`, `de por vida` solo pasan si están en las condiciones
+autorizadas. Banco legítimo: 67 textos, 1 rechazado (1,5 %, el mismo falso positivo anterior).
+Todo es lineal: 50 000 caracteres por debajo de 0,2 s (pruebas en `tests/ai`).
+
 R-02: ante un timeout de lectura, una conexión cortada después de enviar, un 5xx o una cancelación,
 la reserva NO se liquida en 0: se liquida con el costo MÁXIMO reservado y ese costo entra en
 `ai_usage_daily` (en `commercial_data["trazabilidad"]["costo_no_confirmado_micro_usd"]` queda cuánto

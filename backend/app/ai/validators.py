@@ -87,6 +87,28 @@ DEFAULT_BLOCKLIST: Final[tuple[str, ...]] = (
     "casino", "apuestas", "porno", "sexo", "droga", "drogas", "religion",
 )  # fmt: skip
 
+#: R-07: fichas cortas que se unen para buscar términos partidos ("pet ro" -> "petro").
+SHORT_TOKEN_MAX_LEN: Final[int] = 4
+SHORT_JOIN_MAX_TOKENS: Final[int] = 4
+SHORT_SUBSTRING_MIN_TERM: Final[int] = 5
+#: Palabras cortas frecuentes del español: una ventana formada SOLO por ellas no se une
+#: ("casi no" no es "casino"; "por no" no es "porno"; "el n.º" no es "eln").
+COMMON_SHORT_WORDS: Final[frozenset[str]] = frozenset(
+    {"a", "al", "ante", "con", "de", "del", "el", "en", "es", "la", "las", "le", "les", "lo",
+     "los", "mas", "me", "mi", "mis", "muy", "ni", "no", "nos", "o", "os", "para", "pero", "por",
+     "que", "se", "si", "sin", "su", "sus", "te", "tu", "tus", "un", "una", "uno", "unos", "y",
+     "ya", "e", "u", "n", "ha", "han", "hay", "he", "hoy", "va", "van", "voy", "ver", "vez",
+     "ves", "eso", "esa", "ese", "esta", "este", "esto", "era", "fue", "ser", "son", "sea",
+     "soy", "asi", "aqui", "alli", "alla", "aca", "cada", "casi", "como", "cual", "dar", "da",
+     "dan", "das", "doy", "dos", "tres", "mes", "dia", "ano", "bien", "mal", "solo", "sola",
+     "tan", "todo", "toda", "otro", "otra", "hace", "haz", "pide", "mira", "usa", "pon", "ten",
+     "ven", "tal", "tela", "hilo", "logo", "gran", "kit", "polo", "s", "m", "l", "xl", "xs",
+     "xxl", "hora", "ojo", "fin", "vas", "ve", "ah", "eh", "oh", "uy", "sal", "mar",
+     "san", "sur", "nada", "algo", "ropa", "seda", "lana", "lino", "jean", "azul", "rojo",
+     "rosa", "gris", "oro", "ella", "ello", "ellos", "elle", "nuevo", "vida", "cosa", "tipo",
+     "tono", "modo", "uso", "usos", "pie", "mano", "cara", "taza", "gorra", "bata", "saco"}
+)  # fmt: skip
+
 DEFAULT_EMOTICONS: Final[tuple[str, ...]] = (
     ":)", ":-)", ":(", ":-(", ":D", ":-D", ";)", ";-)", ":P", ":-P", ":p", "<3", ":'(", ":O",
     ":o", "^^", "^_^", "xD", "XD", "(:", ":3", "T_T", "-_-", ":*", "o_o", "O_O", ">:(", "=)",
@@ -158,6 +180,8 @@ _MONEY_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
         # C-01: cifras sin símbolo ("25 lucas", "25K", "50 off", "25 000").
         r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:k|lucas?|barras?|palos?|off|mil)\b",
         r"(?<!\d)\d{1,3}(?:\s\d{3})+(?!\d)",
+        # R-05: cifra con abreviatura de descuento ("70 dcto", "20dto", "30 pct").
+        r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:dcto|dto|dscto|descto|pct)",
         r"\b(?:a|desde|por|solo|valen|vale|cuestan?)\s+(?P<n>\d{2,}(?:[.,]\d+)?)",
         rf"\b{_NUM_WORDS}(?:\s+(?:y\s+)?{_NUM_WORDS})*\s+{_UNIT_WORDS}\b",
         r"\bmitad\s+de\b",
@@ -627,9 +651,42 @@ class CopyValidator:
                     r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", variant
                 ):
                     hits.append(term)
+        hits += [t for t in self._short_token_hits(fold(norm)) if t not in hits]
         if hits:
             return [Violation("BLOQUEO", "contiene términos no permitidos: " + ", ".join(hits[:5]))]
         return []
+
+    def _short_token_hits(self, folded: str) -> list[str]:
+        """R-07: términos partidos en trozos cortos ("pet ro", "ur ibe", "du que", "pe tro").
+
+        Une cada ventana de 2 a ``SHORT_JOIN_MAX_TOKENS`` fichas seguidas de
+        ``SHORT_TOKEN_MAX_LEN`` letras o menos, y compara el resultado (y su forma leet) con la
+        lista de bloqueo: igualdad para todos los términos y subcadena para los de 5 letras o
+        más (``a pet ro`` -> ``apetro``). Las ventanas formadas SOLO por palabras comunes del
+        español ("casi no", "por no") se omiten para no fabricar falsos positivos.
+        """
+        tokens = _TOKEN.findall(folded)
+        windows: list[str] = []
+        for start in range(len(tokens)):
+            if len(tokens[start]) > SHORT_TOKEN_MAX_LEN:
+                continue
+            for size in range(2, SHORT_JOIN_MAX_TOKENS + 1):
+                chunk = tokens[start : start + size]
+                if len(chunk) < size or len(chunk[-1]) > SHORT_TOKEN_MAX_LEN:
+                    break
+                if all(t in COMMON_SHORT_WORDS for t in chunk):
+                    continue
+                joined = "".join(chunk)
+                windows += [joined, joined.translate(_LEET)]
+        if not windows:
+            return []
+        exact = set(windows)
+        blob = "\n".join(windows)
+        return [
+            term
+            for term in self._blocklist
+            if term in exact or (len(term) >= SHORT_SUBSTRING_MIN_TERM and term in blob)
+        ]
 
     def _check_contact(self, norm: str, auth: _Authorized) -> list[Violation]:
         out: list[Violation] = []

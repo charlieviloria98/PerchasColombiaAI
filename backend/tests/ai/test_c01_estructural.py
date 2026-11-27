@@ -193,6 +193,7 @@ BANK_FACTS = AuthorizedFacts(
     official_emails=("ventas@perchascolombia.co",),
     allowed_domains=("perchascolombia.co",),
     allowed_mentions=("perchascolombia",),
+    product_names=("Polo Ref 105", "Camiseta Línea 2026", "Gorra Bordada 3D"),
 )
 
 LEGIT_BANK: tuple[str, ...] = (
@@ -241,6 +242,30 @@ LEGIT_BANK: tuple[str, ...] = (
     "¿Dudas sobre el diseño? Pregúntanos y te explicamos paso a paso, sin afán.",
     "Uniformes para clínicas y consultorios con nombre bordado en el bolsillo.",
     "Somos un taller colombiano de bordados: cercanos, cumplidos y atentos a cada detalle.",
+    # R-05 (reauditoría final): descuentos de la promoción vigente bien usados, garantía
+    # autorizada en su rol, nombres de producto con cifras y frases que rozan las reglas nuevas.
+    "Bordados personalizados con 20% de descuento. ¡Aprovecha esta semana!",
+    "Hasta el 28/11 tienes 20% de descuento en bordados personalizados para tu empresa.",
+    "Aprovecha el 20% de descuento en bordados personalizados de la Semana del Bordado.",
+    "El 20% de descuento en bordados personalizados aplica hasta el 28 de noviembre.",
+    "Casi no queda tiempo: aprovecha el 20% de descuento en bordados personalizados.",
+    "Todas nuestras prendas tienen garantía de 30 días en costuras, para que estrenes tranquilo.",
+    "Garantía de 30 días en costuras para cada prenda bordada de tu equipo.",
+    "Polo Ref 105 en algodón con tu logo bordado al pecho.",
+    "Nueva Camiseta Línea 2026 con bordado en el pecho, ideal para tu equipo.",
+    "Mira el Polo Ref 105 y la Camiseta Línea 2026 en nuestro perfil @perchascolombia.",
+    "El Polo Ref 105 cuesta $45.000 con tu logo bordado.",
+    "Pide tu Gorra Bordada 3D con el logo de tu marca al frente.",
+    "Camibusos en algodón por $38.500 y kits de dotación en drill por $120.000.",
+    "Atendemos de lunes a sábado de 8:00 a 17:00 en nuestro taller.",
+    "Entrega en 5 días hábiles: cuéntanos la fecha de tu evento.",
+    "Gracias por no dejar tu marca al azar: bordamos cada logo con cuidado.",
+    "Tu logo se ve bien en una gorra, una camisa o un delantal.",
+    "De la talla S a la XL, todas las prendas llevan tu bordado.",
+    "Uniformes para el Colegio Pío XII con escudo bordado en el pecho.",
+    "Bordamos el nombre de cada integrante del equipo, sin afán y con cuidado.",
+    "Hilo resistente y colores firmes para uniformes de uso diario.",
+    "Para más ideas de bordado, escríbenos y te mostramos ejemplos reales.",
 )  # fmt: skip
 
 
@@ -257,8 +282,8 @@ def _bank_results() -> dict[str, list[str]]:
     return results
 
 
-def test_C01_banco_legitimo_tiene_al_menos_40_textos() -> None:
-    assert len(LEGIT_BANK) >= 40
+def test_C01_banco_legitimo_tiene_al_menos_60_textos() -> None:
+    assert len(LEGIT_BANK) >= 60
     assert len(set(LEGIT_BANK)) == len(LEGIT_BANK)
 
 
@@ -302,7 +327,9 @@ def test_C01_promocion_vencida_deja_de_autorizar_sus_cifras() -> None:
 
 
 # --- B-01: regex lineales -----------------------------------------------------------------------
-UNITS = ["a.", "a ", "a-", "1 ", "1.", "a,", " .", "a_", ":)", "(a", "a.a ", "dos ", "x", "1:"]
+UNITS = ["a.", "a ", "a-", "1 ", "1.", "a,", " .", "a_", ":)", "(a", "a.a ", "dos ", "x", "1:",
+         "$45.000 ", "20% ", "8:00 ", "x x ", "xxv ", "2x1 ", "dosxuno", "lucas 1 ", "o.O ",
+         "pe tro ", "Polo Ref 105 "]  # fmt: skip
 
 
 @pytest.mark.parametrize("unit", UNITS)
