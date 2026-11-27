@@ -218,6 +218,9 @@ class Wiring:
                     SimulatedMetricsSource(),
                 ),
                 confirmation_verifier=self.confirmation.verifier_for("restaurar_respaldo"),
+                confirmation_session_verifier=lambda code, ref: self.confirmation.verify(
+                    code, "restaurar_respaldo", session_ref=ref
+                ),
             ),
         )
 

@@ -124,6 +124,9 @@ class BackupContext:
     session_ref: str | None = None
     #: F7-04: si existe, valida el código de 4 dígitos; ``None`` = aún no hay código en la app.
     confirmation_verifier: Callable[[str | None], bool] | None = None
+    #: F-08: como el anterior pero recibe la sesión (``code, session_ref``): un código pedido en
+    #: otra sesión no vale. Si existe, tiene prioridad.
+    confirmation_session_verifier: Callable[[str | None, str | None], bool] | None = None
     #: Cierra las conexiones del pool tras reemplazar la base (``engine.dispose``).
     dispose_pool: Callable[[], None] = lambda: None
     #: Pausa de emergencia si no se pudo persistir la pausa tras restaurar.
@@ -636,8 +639,13 @@ class BackupService:
             raise ConfirmationRequiredError(
                 f"Para restaurar escriba exactamente {RESTORE_WORD}. La base actual se reemplaza."
             )
+        session_verifier = self._ctx.confirmation_session_verifier
         verifier = self._ctx.confirmation_verifier
-        if verifier is not None and not verifier(code):
+        if session_verifier is not None:
+            valid = session_verifier(code, self._ctx.session_ref)
+        else:
+            valid = verifier is None or verifier(code)
+        if not valid:
             raise ConfirmationRequiredError("Falta el código de confirmación o no es correcto.")
         with self._ctx.factory() as session:
             row = self._row(session, backup_id)

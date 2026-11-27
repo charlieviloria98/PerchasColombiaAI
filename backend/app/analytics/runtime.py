@@ -28,6 +28,7 @@ class AnalyticsRuntime:
 
     metrics_source: MetricsSource = field(default_factory=SimulatedMetricsSource)
     confirmation_verifier: Callable[[str | None], bool] | None = None
+    confirmation_session_verifier: Callable[[str | None, str | None], bool] | None = None
     scheduler: Any = None
 
     def start_jobs(self, app: Any) -> None:
@@ -81,6 +82,7 @@ def build_backup_service(request: Request, session_ref: str | None) -> BackupSer
         audit_key=getattr(app.state, "audit_key", None),
         session_ref=session_ref,
         confirmation_verifier=runtime.confirmation_verifier,
+        confirmation_session_verifier=runtime.confirmation_session_verifier,
         dispose_pool=app.state.engine.dispose,
         emergency_pause=emergency,
     )

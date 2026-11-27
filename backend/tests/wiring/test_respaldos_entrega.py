@@ -225,3 +225,27 @@ def test_restaurar_fuerza_los_ajustes_seguros(
         approval = s.get(Setting, "aprobacion_por_publicacion")
         assert approval is not None and approval.value is True
         assert "backup.restore.safe_settings" in list(s.scalars(select(AuditEvent.action)))
+
+
+# ------------------------------------------------------------------ F-08
+def test_restaurar_rechaza_un_codigo_pedido_en_otra_sesion(
+    app: FastAPI,
+    client: TestClient,
+    csrf_headers: dict[str, str],
+    codes: Sink,
+    clock: FixedClock,
+) -> None:
+    from app.core.session import SESSION_COOKIE_NAME
+
+    assert _create(client, csrf_headers).status_code == 201
+    code = _code(client, csrf_headers, codes, clock, "restaurar_respaldo")  # sesión A
+    other = TestClient(app, base_url="http://127.0.0.1:8765")
+    other.cookies.set(SESSION_COOKIE_NAME, app.state.sessions.create())
+    token = other.get("/api/csrf").json()["csrf_token"]
+    headers_b = {
+        "Origin": "http://127.0.0.1:8765",
+        "X-CSRF-Token": token,
+        "Content-Type": "application/json",
+    }
+    body = {"frase_de_paso": PASS, "confirmacion": "RESTAURAR", "codigo": code}
+    assert other.post("/api/backups/1/restore", json=body, headers=headers_b).status_code == 428
