@@ -73,6 +73,12 @@ class StatusOut(BaseModel):
     redes: list[NetworkStatusOut]
 
 
+class DisconnectIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    codigo: str | None = Field(default=None, max_length=16)
+
+
 class DisconnectOut(BaseModel):
     desconectada: bool
     nota: str

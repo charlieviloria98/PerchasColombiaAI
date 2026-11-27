@@ -129,7 +129,11 @@ def test_cambiar_un_valor_deja_evento_de_auditoria_con_diff(session: Session) ->
 def test_get_settings_devuelve_los_defaults_sin_secretos(client: TestClient) -> None:
     response = client.get("/api/settings")
     assert response.status_code == 200
-    assert response.json() == {"settings": DEFAULTS}
+    body = response.json()
+    assert body["settings"] == DEFAULTS
+    # Formas planas del Contrato API (P-26): ultimo_respaldo es null sin respaldos.
+    assert body["modo_real"] is False and body["ultimo_respaldo"] is None
+    assert set(body) == {"settings", "modo_real", "zona_horaria", "version", "ultimo_respaldo"}
     lowered = response.text.lower()
     for forbidden in ("secret", "password", "api_key", "refresh"):
         assert forbidden not in lowered

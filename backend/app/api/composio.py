@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 
+from app.confirmation.guard import require_code
 from app.core.errors import AppError, ConflictError, ExternalServiceError, ValidationAppError
 from app.core.session import SessionStore
 from app.integrations.composio import constants as c
@@ -34,6 +35,7 @@ from app.schemas.composio import (
     ConnectedAccountOut,
     CredentialsIn,
     CredentialsOut,
+    DisconnectIn,
     DisconnectOut,
     NetworkStatusOut,
     Red,
@@ -129,8 +131,11 @@ def save_credentials(body: CredentialsIn, request: Request, runtime: RuntimeDep)
 
 
 @router.post("/disconnect", response_model=DisconnectOut)
-def disconnect(request: Request, runtime: RuntimeDep) -> DisconnectOut:
+def disconnect(
+    request: Request, runtime: RuntimeDep, body: DisconnectIn | None = None
+) -> DisconnectOut:
     """Borra la clave y la elección de cuentas locales. La revocación real es en Composio."""
+    require_code(request, "desconectar_cuenta", body.codigo if body else None)  # F7-04
     runtime.secrets.delete(c.SECRET_API_KEY)
     runtime.settings.clear_accounts()
     with runtime.session_factory() as session:

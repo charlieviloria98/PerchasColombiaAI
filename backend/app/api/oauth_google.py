@@ -15,6 +15,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 
+from app.confirmation.guard import require_code
 from app.core.errors import AppError
 from app.core.session import SessionStore
 from app.integrations.google.oauth_service import GoogleOAuthService
@@ -160,6 +161,7 @@ async def disconnect(
     request: Request, runtime: RuntimeDep, body: GoogleDisconnectIn | None = None
 ) -> GoogleDisconnectOut:
     """Revoca el token en Google y borra el keyring aunque la revocación remota falle (F3-04)."""
+    require_code(request, "desconectar_cuenta", body.codigo if body else None)  # F7-04
     result = await GoogleOAuthService(runtime).disconnect(
         actor="panel",
         session_ref=_session_ref(request),

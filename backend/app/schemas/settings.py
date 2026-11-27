@@ -126,13 +126,21 @@ CRITICAL_KEYS: Final[frozenset[str]] = frozenset(
 
 
 class SettingsResponse(BaseModel):
+    """``settings`` (interno) más las formas planas del Contrato API (``GET /api/settings``)."""
+
     settings: dict[str, Any]
+    modo_real: bool | None = None
+    zona_horaria: str | None = None
+    version: str | None = None
+    ultimo_respaldo: str | None = None
 
 
 class SettingUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     valor: Any
+    #: Código de F7-04 (límites y horarios, cuando el servicio de códigos está instalado).
+    codigo: str | None = Field(default=None, max_length=16)
 
 
 class SettingResponse(BaseModel):

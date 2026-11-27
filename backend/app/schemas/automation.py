@@ -25,6 +25,8 @@ class PauseRequest(BaseModel):
 
     confirmacion: StrictBool
     plataforma: Literal["facebook", "instagram", "tiktok", "whatsapp"] | None = None
+    #: Código de F7-04 (obligatorio al reanudar cuando el servicio de códigos está instalado).
+    codigo: Annotated[str, StringConstraints(max_length=16)] | None = None
 
 
 # ------------------------------------------------------------------ /api/system/status
@@ -74,6 +76,7 @@ class ScheduleUpdate(BaseModel):
 
     manana: HHMM
     tarde: HHMM
+    codigo: Annotated[str, StringConstraints(max_length=16)] | None = None
 
 
 # ------------------------------------------------------------------ /api/posts

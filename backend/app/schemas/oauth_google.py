@@ -46,6 +46,7 @@ class GoogleDisconnectIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     borrar_credenciales: bool = False
+    codigo: str | None = Field(default=None, max_length=16)
 
 
 class GoogleDisconnectOut(BaseModel):

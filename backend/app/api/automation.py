@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.automation.db import write_session
 from app.automation.engine import AutomationEngine
+from app.confirmation.guard import require_code
 from app.core.errors import ValidationAppError
 from app.core.session import SessionStore
 from app.models.audit import ErrorLog
@@ -80,6 +81,7 @@ def automation_pause(body: PauseRequest, request: Request, service: ServiceDep) 
 def automation_resume(
     body: PauseRequest, request: Request, service: ServiceDep
 ) -> AutomationStatus:
+    require_code(request, "reanudar_automatizacion", body.codigo)  # F7-04 / P-05
     service.resume(
         confirmed=body.confirmacion, platform=body.plataforma, session_ref=_session_ref(request)
     )
@@ -161,6 +163,7 @@ def update_schedule(body: ScheduleUpdate, request: Request, engine: EngineDep) -
         raise ValidationAppError("La hora de la mañana debe ser anterior a la de la tarde.")
     if _minutes(body.tarde) - _minutes(body.manana) < MIN_SEPARATION_MINUTES:
         raise ValidationAppError("Entre la mañana y la tarde debe haber al menos 60 minutos.")
+    require_code(request, "cambiar_horarios", body.codigo)  # F7-04
     zone = engine.config.schedule().zona_horaria
     with write_session(engine.factory) as session:
         SettingsService(session, engine.clock, engine._audit_key()).set(
