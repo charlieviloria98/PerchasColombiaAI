@@ -104,6 +104,11 @@ def test_P24_de_la_planificacion_a_PUBLICADO_con_aprobacion_y_composio_simulado(
 
     # 1) El planificador elige y deja todo PENDIENTE_APROBACION (franja siguiente).
     engine.plan_ahead()  # el planificador encola por sí mismo (por eso devuelve 0)
+    # Modo real forzado SOLO en la prueba (la API lo impide), ANTES de aprobar (N-01: lo
+    # aprobado en otro modo no vale).
+    with started.state.session_factory() as s:
+        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
+        s.commit()
     found = approvals(client)
     assert {"facebook", "instagram", "whatsapp"} <= set(found)  # una imagen: sin TikTok
     assert all(item["estado"] == "pendiente_aprobacion" for item in found.values())
@@ -133,11 +138,7 @@ def test_P24_de_la_planificacion_a_PUBLICADO_con_aprobacion_y_composio_simulado(
     # El paquete de WhatsApp quedó en la carpeta de Drive (P-32), no antes de aprobar.
     assert drive.uploads_done, "el paquete asistido no se subió a Drive"
 
-    # 4) Modo real forzado SOLO en la prueba (la API lo impide): la BD, como lo haría un técnico.
-    with started.state.session_factory() as s:
-        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
-        s.commit()
-    assert engine.config.real_mode(None) is True
+    assert engine.config.real_mode(None) is True  # (modo real activado antes de aprobar, N-01)
 
     # 5) Llega la franja: el worker publica por Composio y verifica el ID en la red.
     with started.state.session_factory() as s:
@@ -199,6 +200,11 @@ def test_P24_la_copia_adaptada_alterada_se_rechaza_al_publicar(
     """P-21: el hash de la copia debe coincidir con la huella aprobada, o no se publica."""
     engine: AutomationEngine = started.state.automation
     engine.plan_ahead()
+    # Modo real forzado SOLO en la prueba (la API lo impide), ANTES de aprobar (N-01: lo
+    # aprobado en otro modo no vale).
+    with started.state.session_factory() as s:
+        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
+        s.commit()
     found = approvals(client)
     fb = found["facebook"]
     ok = client.post(
@@ -210,8 +216,6 @@ def test_P24_la_copia_adaptada_alterada_se_rechaza_al_publicar(
     assert path is not None
     path.write_bytes(path.read_bytes() + b"\x00")  # alguien altera la copia aprobada
     with started.state.session_factory() as s:
-        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
-        s.commit()
         run_at = s.scalars(select(Job.run_at).limit(1)).one()
     clock.set(run_at + timedelta(minutes=1))
     engine.tick()

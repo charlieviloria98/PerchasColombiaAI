@@ -1,7 +1,7 @@
 """Al pasar una red a modo real, las aprobaciones dadas en simulador dejan de valer (F-02).
 
 Lo aprobado cuando la red era un simulador no estaba pensado para publicarse de verdad: cada
-trabajo de esa red que esperaba (``PENDIENTE_APROBACION``, ``PROGRAMADO``, ``REPROGRAMADO``)
+trabajo no final de esa red (pendiente, programado, reprogramado, fallido o procesando)
 vuelve a ``PENDIENTE_APROBACION`` con el motivo :data:`REASON` y su aprobación borrada.
 """
 
@@ -27,6 +27,18 @@ logger = logging.getLogger(__name__)
 
 REASON: Final[str] = "cambio a modo real: vuelva a aprobar"
 
+#: Estados no finales (N-01): también ``FALLIDO`` (reintento manual) y ``PROCESANDO``.
+_NON_FINAL: Final[tuple[S, ...]] = (
+    S.PENDIENTE_APROBACION,
+    S.PROGRAMADO,
+    S.REPROGRAMADO,
+    S.FALLIDO,
+    S.PROCESANDO,
+)
+# Su aprobación se borra sin mover el estado: el worker (PROCESANDO) la vuelve a comprobar antes
+# de publicar y el reintento manual (FALLIDO) la exige.
+_CLEAR_IN_PLACE: Final[frozenset[S]] = frozenset({S.PENDIENTE_APROBACION, S.FALLIDO, S.PROCESANDO})
+
 
 def invalidate_approvals(
     factory: sessionmaker[Session], clock: Clock, audit_key: bytes | None, platform: Platform
@@ -49,16 +61,16 @@ def invalidate_approvals(
                 .where(
                     Job.job_type == JobType.PUBLICAR,
                     PostTarget.platform == platform,
-                    Job.status.in_([S.PENDIENTE_APROBACION, S.PROGRAMADO, S.REPROGRAMADO]),
+                    Job.status.in_(_NON_FINAL),
                 )
             )
         )
     moved = 0
     for job_id, status in rows:
-        if status is S.PENDIENTE_APROBACION:
+        if status in _CLEAR_IN_PLACE:
             with write_session(factory) as session:
                 job = session.get(Job, job_id, populate_existing=True)
-                if job is None or job.status is not S.PENDIENTE_APROBACION:
+                if job is None or job.status not in _CLEAR_IN_PLACE:
                     continue
                 job.payload = {
                     **(job.payload or {}),

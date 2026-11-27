@@ -200,7 +200,7 @@ def test_aprobado_se_publica_una_sola_vez_y_la_auditoria_lleva_la_huella(
         assert approved[0].actor == "panel" and approved[0].entity_id == job.id
         assert payload["huella"] == result.huella and payload["sesion"] == "ses-123"
         assert set(payload["componentes"]) == {
-            "archivo", "texto", "red", "hora", "promocion", "campana",
+            "archivo", "texto", "red", "modo", "hora", "promocion", "campana",
         }  # fmt: skip
         assert approved[0].created_at == START  # cuándo
         assert verify_chain(s, AUDIT_KEY).ok  # la cadena HMAC sigue válida

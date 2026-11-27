@@ -337,6 +337,21 @@ def test_F1_04_la_sesion_caduca_por_inactividad(settings: Settings) -> None:
         assert c.get("/api/settings").status_code == 401
 
 
+@pytest.fixture
+def panel_minimo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Panel de prueba mínimo vía ``PERCHAS_PANEL_DIR``: no depende del build real (N-02)."""
+    panel = tmp_path / "panel"
+    panel.mkdir()
+    (panel / "index.html").write_text(
+        "<!doctype html><html><head><title>Perchas</title></head>"
+        '<body><div id="root"></div></body></html>',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PERCHAS_PANEL_DIR", str(panel))
+    return panel
+
+
+@pytest.mark.usefixtures("panel_minimo")
 def test_F1_04_la_raiz_exige_sesion_y_con_sesion_responde(
     anon_client: TestClient, client: TestClient
 ) -> None:

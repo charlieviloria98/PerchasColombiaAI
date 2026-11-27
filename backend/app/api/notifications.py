@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
 from app.api.health import get_clock
@@ -62,7 +62,9 @@ def read_all(db: DbDep, clock: ClockDep) -> MarkedRead:
 @router.post(
     "/{notification_id}/read", response_model=NotificationItem, response_model_exclude_none=True
 )
-def read_one(notification_id: int, db: DbDep, clock: ClockDep) -> NotificationItem:
+def read_one(
+    notification_id: Annotated[int, Path(ge=1)], db: DbDep, clock: ClockDep
+) -> NotificationItem:
     return mark_read(db, clock, notification_id)
 
 

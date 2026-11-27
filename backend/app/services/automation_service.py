@@ -146,6 +146,12 @@ class AutomationService:
             target_fields={"error_code": None, "error_message": "Reintento manual solicitado."},
             actor="panel",
         )
+        # N-01: el reintento conserva la aprobación solo si sigue vigente (huella y modo de red).
+        verdict = self._engine.approvals.verdict_for(job_id)
+        if not verdict.ok:
+            self._engine.approvals.require_reapproval(
+                job_id, verdict.reason, changed=verdict.changed, missing=verdict.missing
+            )
 
     def audit(self, *, action: str, entity_id: str, session_ref: str | None) -> None:
         with write_session(self._engine.factory) as session:

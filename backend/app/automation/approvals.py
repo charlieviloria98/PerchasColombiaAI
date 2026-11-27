@@ -39,7 +39,9 @@ from app.automation.state_machine import OWNER_EDITABLE
 from app.core.audit import AuditService, canonical_json
 from app.core.clock import Clock, to_local
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
+from app.core.real_mode import REAL_MODE_KEY, network_name, parse_state
 from app.models.campaigns import Campaign, Promotion
+from app.models.config_models import Setting
 from app.models.content import MediaFile
 from app.models.enums import JobType, NotificationLevel, Platform
 from app.models.enums import PublishStatus as S
@@ -55,6 +57,7 @@ COMPONENT_LABELS: Final[dict[str, str]] = {
     "archivo": "el archivo",
     "texto": "el texto",
     "red": "la red",
+    "modo": "el modo de la red (simulador o real)",
     "hora": "la hora programada",
     "promocion": "la promoción",
     "campana": "la campaña",
@@ -121,6 +124,13 @@ def effective_hashtags(post: Post, platform: Platform | None = None) -> tuple[st
     return tuple(post.hashtags or ())
 
 
+def _network_mode(session: Session, platform: Platform) -> dict[str, object]:
+    """Modo de ESA red (simulador/real y desde cuándo): lo aprobado en otro modo no vale (N-01)."""
+    row = session.get(Setting, REAL_MODE_KEY)
+    entry = parse_state(row.value if row is not None else None)[network_name(platform)]
+    return {"real": entry["activo"], "desde": entry["activado_en"]}
+
+
 def compute_fingerprint(
     session: Session, payload: Mapping[str, Any] | None, run_at: datetime, target_id: int
 ) -> Fingerprint:
@@ -148,6 +158,7 @@ def compute_fingerprint(
             "hashtags": list(effective_hashtags(post, target.platform)),
         },
         "red": {"red": target.platform.value},
+        "modo": _network_mode(session, target.platform),
         "hora": {"franja": (payload or {}).get("franja_programada") or _iso(run_at)},
         "promocion": (
             None
