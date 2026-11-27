@@ -25,7 +25,9 @@ class AIError(AppError):
 class AIKeyMissingError(AIError):
     status_code = 409
     code = "ia_clave_ausente"
-    message = "Falta la clave de Claude. Configúrala en el panel (Configuración > IA)."
+    message = (
+        "Falta la clave de Claude. Configúrala en el panel (Conexiones > Inteligencia artificial)."
+    )
 
 
 class AIAuthError(AIError):
