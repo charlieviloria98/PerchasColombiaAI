@@ -6,6 +6,26 @@ Sistema local de automatización de contenido para redes sociales. Corre solo en
 Estado: **Fase 1 - Cimientos seguros** (backend con sesión por token de arranque, configuración
 por capas y controles F1-xx; sin integraciones externas).
 
+## Inicio rápido
+Documentación de entrega para el dueño (lenguaje sencillo, en `docs/entrega/`):
+
+1. `docs/entrega/Manual de usuario.md`: qué hace la app, instalación desde cero, cómo abrirla y cerrarla,
+   recorrido por las pantallas y el día a día (aprobar publicaciones, pausar en una emergencia).
+2. `docs/entrega/Puesta en marcha.md`: lista ordenada de lo que hay que hacer antes de usarla de verdad
+   (clave y tope de Claude, Google, documento maestro, Composio, BitLocker, política de privacidad,
+   piloto en Facebook).
+3. `docs/entrega/Guia de mantenimiento.md`: dónde están los datos y los registros, actualizar, verificar
+   (`scripts\verificar.ps1`), respaldos y qué hacer ante cada falla.
+4. `docs/entrega/Limitaciones y pendientes.md`: lo que la app no hace y lo que queda abierto.
+
+Resumen de tres comandos (PowerShell, dentro de la carpeta del proyecto):
+```powershell
+.\scripts\install.ps1          # una sola vez: instala y comprueba el equipo
+.\scripts\Iniciar-Perchas.ps1  # abrir la app (no cierre esa ventana: ahí aparece el código de confirmación)
+.\scripts\Pausar-Perchas.ps1   # pausa de emergencia (con -Reanudar se levanta)
+```
+La app se entrega en modo SIMULADOR (no publica nada real hasta que el dueño autorice el modo real).
+
 ## Requisitos
 - Windows 10, Python 3.12 en `C:\Users\ADMIN\AppData\Local\Programs\Python\Python312\python.exe`
 - PowerShell 5.1
