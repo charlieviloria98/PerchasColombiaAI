@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useResource } from '../api/hooks';
 import type { CalendarResponse, Post } from '../api/types';
+import { ProposalsSection } from '../components/calendario/ProposalsSection';
 import { PostCard } from '../components/PostParts';
 import { Button } from '../components/ui/Button';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
@@ -237,6 +238,7 @@ export default function Calendario() {
           );
         }}
       </ResourceView>
+      <ProposalsSection />
     </>
   );
 }

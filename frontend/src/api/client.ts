@@ -139,8 +139,13 @@ async function send<T>(method: string, path: string, body: unknown, withCsrf: bo
   const headers: Record<string, string> = { Accept: 'application/json' };
   const init: RequestInit = { method, credentials: 'same-origin', headers };
   if (MUTATING.has(method)) {
-    headers['Content-Type'] = 'application/json';
-    init.body = JSON.stringify(body ?? {});
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      // Multipart: el navegador pone el Content-Type con su separador.
+      init.body = body;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body ?? {});
+    }
     if (withCsrf && csrfToken) headers[csrfHeader] = csrfToken;
   }
 
@@ -202,6 +207,8 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
 export const api = {
   get: <T>(path: string, query?: Record<string, QueryValue>) => request<T>('GET', path, { query }),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, { body }),
+  /** POST multipart (archivos). Se pasa un FormData. */
+  upload: <T>(path: string, form: FormData) => request<T>('POST', path, { body: form }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),

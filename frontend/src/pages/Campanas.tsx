@@ -9,18 +9,15 @@ import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
 import type { Column } from '../components/ui/DataTable';
 import { FormField, TextInput } from '../components/ui/FormField';
+import { PromotionsPanel } from '../components/campanas/PromotionsPanel';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { CAMPAIGN_TRANSITIONS, campaignsApi } from '../api/campaignsApi';
+import type { CampaignState } from '../api/campaignsApi';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
 import { useToast } from '../components/ui/Toast';
 
 const ENDPOINT = '/api/campaigns';
 const STATE_LABEL: Record<Campaign['estado'], string> = { borrador: 'Borrador', activa: 'Activa', finalizada: 'Finalizada' };
-
-const COLUMNS: Column<Campaign>[] = [
-  { key: 'nombre', header: 'Campaña', cell: (c) => <span className="font-semibold">{c.nombre}</span> },
-  { key: 'fechas', header: 'Fechas', cell: (c) => `${c.inicia} al ${c.termina}` },
-  { key: 'redes', header: 'Redes', cell: (c) => c.redes.map((r) => NETWORK_LABELS[r]).join(', ') },
-  { key: 'estado', header: 'Estado', cell: (c) => STATE_LABEL[c.estado] },
-];
 
 interface Errs {
   nombre?: string;
@@ -116,7 +113,59 @@ function NewCampaignForm({ onDone }: { onDone: () => void }) {
 
 export default function Campanas() {
   const q = useResource<Page<Campaign>>('campaigns', ENDPOINT);
+  const qc = useQueryClient();
+  const toast = useToast();
   const [creating, setCreating] = useState(false);
+  const [promos, setPromos] = useState<Campaign | null>(null);
+  const [finishing, setFinishing] = useState<Campaign | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const setState = async (c: Campaign, estado: CampaignState) => {
+    setBusy(true);
+    try {
+      await campaignsApi.setState(c.id, estado);
+      toast.push({ tone: 'exito', title: 'Listo', message: `La campaña «${c.nombre}» quedó ${STATE_LABEL[estado].toLowerCase()}.` });
+      void qc.invalidateQueries({ queryKey: ['campaigns'] });
+      setFinishing(null);
+    } catch (e) {
+      toast.push({ tone: 'error', title: 'No se pudo cambiar el estado', message: userMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const today = new Date().toISOString().slice(0, 10);
+  const actions = (c: Campaign) => (
+    <div className="flex flex-wrap gap-2">
+      {CAMPAIGN_TRANSITIONS[c.estado].map((t) => (
+        <Button
+          key={t.to}
+          variant={t.danger ? 'danger' : 'secondary'}
+          className="px-3 text-small"
+          disabled={busy}
+          onClick={() => (t.to === 'finalizada' ? setFinishing(c) : void setState(c, t.to))}
+        >
+          {t.label}
+          <span className="sr-only"> la campaña {c.nombre}</span>
+        </Button>
+      ))}
+      <Button variant="secondary" className="px-3 text-small" onClick={() => setPromos(c)}>
+        Promociones<span className="sr-only"> de {c.nombre}</span>
+      </Button>
+    </div>
+  );
+  const dateNote = (c: Campaign) =>
+    c.estado === 'activa' && c.termina < today ? (
+      <span className="block text-small font-semibold text-sem-aviso-fg">Su fecha de fin ya pasó: finalícela.</span>
+    ) : null;
+
+  const columns: Column<Campaign>[] = [
+    { key: 'nombre', header: 'Campaña', cell: (c) => <span className="font-semibold">{c.nombre}</span> },
+    { key: 'fechas', header: 'Fechas', cell: (c) => <>{c.inicia} al {c.termina}{dateNote(c)}</> },
+    { key: 'redes', header: 'Redes', cell: (c) => c.redes.map((r) => NETWORK_LABELS[r]).join(', ') },
+    { key: 'estado', header: 'Estado', cell: (c) => STATE_LABEL[c.estado] },
+    { key: 'acciones', header: 'Acciones', cell: actions },
+  ];
 
   return (
     <>
@@ -144,9 +193,9 @@ export default function Campanas() {
         {(d) => (
           <DataTable
             caption="Campañas"
-            columns={COLUMNS}
+            columns={columns}
             rows={d.items}
-            getRowKey={(c) => c.id}
+            getRowKey={(c) => String(c.id)}
             summary={`Mostrando ${d.items.length} de ${d.total} campañas`}
             renderCard={(c) => (
               <div className="space-y-1">
@@ -154,12 +203,25 @@ export default function Campanas() {
                 <p className="text-small text-ink-2">
                   {c.inicia} al {c.termina} · {STATE_LABEL[c.estado]}
                 </p>
+                {dateNote(c)}
                 <p className="text-small text-ink-2">{c.redes.map((r) => NETWORK_LABELS[r]).join(', ')}</p>
+                {actions(c)}
               </div>
             )}
           />
         )}
       </ResourceView>
+      {promos ? <PromotionsPanel key={promos.id} campaignId={promos.id} campaignName={promos.nombre} onClose={() => setPromos(null)} /> : null}
+      <ConfirmDialog
+        open={finishing !== null}
+        tone="danger"
+        title="¿Finalizar esta campaña?"
+        description="Una campaña finalizada deja de usarse en la programación. Sus publicaciones ya hechas se conservan."
+        confirmLabel="Finalizar campaña"
+        busy={busy}
+        onConfirm={() => finishing && void setState(finishing, 'finalizada')}
+        onCancel={() => setFinishing(null)}
+      />
     </>
   );
 }

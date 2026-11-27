@@ -142,11 +142,11 @@ describe('Conexiones: Composio', () => {
     expect(key).toHaveAttribute('type', 'password');
     const user = userEvent.setup();
     await user.type(key, 'clave-de-prueba');
-    await user.click(screen.getByRole('button', { name: 'Guardar clave' }));
+    await user.click(within(screen.getByRole('form', { name: 'Formulario de la clave de Composio' })).getByRole('button', { name: 'Guardar clave' }));
     expect(await screen.findByText(/Marque la casilla/)).toBeInTheDocument();
     expect(calls.some((c) => c.path === '/api/composio/credentials')).toBe(false);
     await user.click(screen.getByLabelText(/Entiendo y acepto que Composio guarda estos datos/));
-    await user.click(screen.getByRole('button', { name: 'Guardar clave' }));
+    await user.click(within(screen.getByRole('form', { name: 'Formulario de la clave de Composio' })).getByRole('button', { name: 'Guardar clave' }));
     await waitFor(() => expect(calls.find((c) => c.path === '/api/composio/credentials')?.body).toEqual({ api_key: 'clave-de-prueba' }));
     await waitFor(() => expect(screen.getByLabelText('Clave de API de Composio')).toHaveValue(''));
   });

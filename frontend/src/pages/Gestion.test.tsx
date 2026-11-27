@@ -123,7 +123,7 @@ describe('Respaldos', () => {
     expect(pass).toHaveAttribute('type', 'password');
     await user.type(pass, 'corto');
     await user.click(screen.getByRole('button', { name: 'Crear respaldo' }));
-    expect(await screen.findByText(/al menos 8 caracteres/)).toBeInTheDocument();
+    expect(await screen.findByText(/al menos 12 caracteres/)).toBeInTheDocument();
     await user.clear(pass);
     await user.type(pass, 'una frase larga y segura');
     await user.type(screen.getByLabelText('Repita la frase de paso'), 'otra distinta');

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { api } from '../api/client';
+import { api, userMessage } from '../api/client';
 import { useResource } from '../api/hooks';
 import type { Page } from '../api/types';
 import { useAction } from '../api/panel';
@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button';
 import { ConfirmationCodeDialog } from '../components/ui/ConfirmationCodeDialog';
 import { DataTable } from '../components/ui/DataTable';
 import type { Column } from '../components/ui/DataTable';
-import { FormField, TextInput } from '../components/ui/FormField';
+import { FormField, SelectInput, TextInput } from '../components/ui/FormField';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
 import { useToast } from '../components/ui/Toast';
 import { AVISO_RESPALDOS } from '../legal/avisos';
@@ -20,14 +20,27 @@ import { formatBytes, formatDateTime } from '../lib/format';
 const ENDPOINT = '/api/backups';
 const RESTORE_WORD = 'RESTAURAR';
 
+export const MIN_PASSPHRASE = 12;
+const CUSTOM = '__otra__';
+const ABSOLUTE_PATH = /^([a-zA-Z]:[\\/]|\\\\)/;
+
+interface Destinations {
+  sugeridos: { ruta: string; etiqueta: string }[];
+}
+
 function CreateBackup() {
   const [open, setOpen] = useState(false);
   const [pass, setPass] = useState('');
   const [again, setAgain] = useState('');
   const [ack, setAck] = useState(false);
   const [err, setErr] = useState<string>();
-  const create = useAction<string>({
-    run: (frase_de_paso) => api.post(ENDPOINT, { frase_de_paso }),
+  const [dest, setDest] = useState('');
+  const [custom, setCustom] = useState('');
+  const [network, setNetwork] = useState(false);
+  const [destErr, setDestErr] = useState<string>();
+  const dests = useResource<Destinations>('backup-destinations', `${ENDPOINT}/destinations`, undefined, { enabled: open });
+  const create = useAction<{ frase_de_paso: string; destino?: string; confirmar_red?: boolean }>({
+    run: (body) => api.post(ENDPOINT, body),
     invalidate: ['backups', 'settings'],
     okTitle: 'Respaldo creado',
     okMessage: 'Quedó cifrado con su frase de paso. Guárdela: sin ella no se puede recuperar.',
@@ -37,27 +50,66 @@ function CreateBackup() {
       setAgain('');
       setAck(false);
       setOpen(false);
+      setDestErr(undefined);
     },
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (pass.length < 8) return setErr('Use una frase de paso de al menos 8 caracteres.');
+    if (pass.length < MIN_PASSPHRASE) {
+      return setErr(`Use una frase de paso de al menos ${MIN_PASSPHRASE} caracteres. Una frase corta se adivina con facilidad.`);
+    }
     if (pass !== again) return setErr('Las dos frases de paso no coinciden. Escríbalas de nuevo.');
     if (!ack) return setErr('Marque la casilla para confirmar que guardó la frase de paso.');
+    const destino = dest === CUSTOM ? custom.trim() : dest;
+    if (dest === CUSTOM && !ABSOLUTE_PATH.test(destino)) {
+      return setDestErr('Escriba una ruta completa, por ejemplo D:\\Respaldos o \\\\servidor\\carpeta.');
+    }
     setErr(undefined);
-    create.mutate(pass);
+    setDestErr(undefined);
+    create.mutate(
+      { frase_de_paso: pass, ...(destino ? { destino } : {}), ...(network ? { confirmar_red: true } : {}) },
+      { onError: (error) => setDestErr(userMessage(error)) },
+    );
   };
   if (!open) return <Button onClick={() => setOpen(true)}>Crear respaldo ahora</Button>;
   return (
     <form onSubmit={submit} noValidate className="space-y-4" aria-label="Crear respaldo">
       <div className="grid gap-3 md:grid-cols-2">
-        <FormField label="Frase de paso" hint="Con ella se cifra el respaldo. El programa no la guarda.">
+        <FormField label="Frase de paso" hint={`Mínimo ${MIN_PASSPHRASE} caracteres. Con ella se cifra el respaldo. El programa no la guarda.`}>
           {(p) => <TextInput {...p} type="password" autoComplete="new-password" maxLength={300} value={pass} onChange={(e) => setPass(e.target.value)} />}
         </FormField>
         <FormField label="Repita la frase de paso">
           {(p) => <TextInput {...p} type="password" autoComplete="new-password" maxLength={300} value={again} onChange={(e) => setAgain(e.target.value)} />}
         </FormField>
       </div>
+      <FormField label="Dónde guardar el respaldo" error={dest === CUSTOM ? undefined : destErr} hint="Si no elige nada, se guarda en la carpeta de respaldos de Perchas.">
+        {(p) => (
+          <SelectInput {...p} value={dest} onChange={(e) => { setDest(e.target.value); setDestErr(undefined); }}>
+            <option value="">Carpeta de respaldos de Perchas (predeterminada)</option>
+            {(dests.data?.sugeridos ?? []).map((d) => (
+              <option key={d.ruta} value={d.ruta}>
+                {d.etiqueta} ({d.ruta})
+              </option>
+            ))}
+            <option value={CUSTOM}>Otra carpeta (escribir la ruta)</option>
+          </SelectInput>
+        )}
+      </FormField>
+      {dest === CUSTOM ? (
+        <div className="space-y-3">
+          <FormField
+            label="Ruta completa de la carpeta"
+            error={destErr}
+            hint="Ruta absoluta, por ejemplo D:\Respaldos. El programa comprueba que exista y que pueda escribir en ella."
+          >
+            {(p) => <TextInput {...p} autoComplete="off" spellCheck={false} maxLength={500} value={custom} onChange={(e) => setCustom(e.target.value)} />}
+          </FormField>
+          <label className="flex items-start gap-3 text-base text-ink">
+            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-primary)]" checked={network} onChange={(e) => setNetwork(e.target.checked)} />
+            <span>Es una carpeta de red (otro computador). Entiendo que el respaldo sale de este equipo.</span>
+          </label>
+        </div>
+      ) : null}
       <label className="flex items-start gap-3 text-base text-ink">
         <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-primary)]" checked={ack} onChange={(e) => setAck(e.target.checked)} />
         <span>Entiendo que si olvido la frase de paso no podré recuperar este respaldo.</span>
@@ -75,6 +127,57 @@ function CreateBackup() {
           Cancelar
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** Importar un respaldo hecho en otro equipo (POST multipart, un solo archivo). */
+function ImportBackup({ onImported }: { onImported: (b: Backup) => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState<string>();
+  const [imported, setImported] = useState<Backup | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const imp = useAction<File, Backup>({
+    run: (f) => {
+      const form = new FormData();
+      form.append('archivo', f);
+      return api.upload<Backup>(`${ENDPOINT}/import`, form);
+    },
+    invalidate: ['backups'],
+    errorTitle: 'No se pudo importar el respaldo',
+    onDone: (b) => {
+      setImported(b);
+      setFile(null);
+      if (input.current) input.current.value = '';
+    },
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!file) return setErr('Elija el archivo del respaldo que quiere importar.');
+    setErr(undefined);
+    setImported(null);
+    imp.mutate(file, { onError: (error) => setErr(userMessage(error)) });
+  };
+  return (
+    <form onSubmit={submit} noValidate className="space-y-3" aria-label="Importar respaldo de otro equipo">
+      <FormField label="Archivo del respaldo" error={err} hint="Un solo archivo, hecho por Perchas en otro equipo. Seguirá cifrado: para usarlo necesitará su frase de paso.">
+        {(p) => <input {...p} ref={input} type="file" className="field-control" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}
+      </FormField>
+      <Button type="submit" variant="secondary" loading={imp.isPending} loadingLabel="Importando...">
+        Importar respaldo
+      </Button>
+      {imported ? (
+        <div role="status" className="rounded-md bg-sem-exito-bg p-3 text-small font-semibold text-sem-exito-fg">
+          <p>
+            Respaldo importado{imported.creado_en ? ` (${formatDateTime(imported.creado_en)})` : ''}. Ya aparece en la lista. Compruébelo con su frase de paso antes de restaurarlo.
+          </p>
+          {typeof imported.id === 'number' ? (
+            <Button variant="secondary" className="mt-2" onClick={() => onImported(imported)}>
+              Comprobar el respaldo importado
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -149,6 +252,10 @@ export default function Respaldos() {
 
         <Card title="Crear un respaldo">
           <CreateBackup />
+        </Card>
+
+        <Card title="Importar respaldo de otro equipo">
+          <ImportBackup onImported={(b) => { setResult(null); setValidating(b); }} />
         </Card>
 
         {result ? (

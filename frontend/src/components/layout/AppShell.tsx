@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { NETWORK_LABELS } from '../../api/types';
+import { summarizeRealMode, useRealMode } from '../../api/realMode';
 import { useIsSimulator } from '../../api/hooks';
 import { cn } from '../../lib/format';
 import { useFocusTrap, useMediaQuery } from '../../lib/hooks';
@@ -44,7 +46,9 @@ function Drawer({ onClose }: { onClose: () => void }) {
 export function AppShell() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const simulator = useIsSimulator();
+  const settingsSimulator = useIsSimulator();
+  const realMode = summarizeRealMode(useRealMode().data);
+  const simulator = realMode.known ? realMode.simuladas.length > 0 || realMode.reales.length > 0 : settingsSimulator;
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -72,7 +76,10 @@ export function AppShell() {
         Saltar al contenido
       </a>
 
-      {simulator ? <SimulatorRibbon /> : null}
+      {simulator ? <SimulatorRibbon
+          simuladas={realMode.known ? realMode.simuladas.map((n) => NETWORK_LABELS[n]) : undefined}
+          reales={realMode.known ? realMode.reales.map((n) => NETWORK_LABELS[n]) : []}
+        /> : null}
 
       {isDesktop ? (
         <aside

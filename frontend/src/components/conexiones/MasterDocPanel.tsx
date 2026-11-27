@@ -7,6 +7,7 @@ import { formatDateTime } from '../../lib/format';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Card, ResourceView } from '../ui/PageParts';
+import { EditorsCard } from './EditorsCard';
 import { DriveBrowser } from './DriveBrowser';
 
 interface MasterDoc {
@@ -191,6 +192,8 @@ export function MasterDocPanel() {
           </div>
         ) : null}
       </Card>
+
+      <EditorsCard />
 
       <ConfirmDialog
         open={decision !== null && pending !== null}
