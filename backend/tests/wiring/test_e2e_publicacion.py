@@ -42,6 +42,8 @@ from tests.composio.fake_composio import (
 from tests.composio.fake_drive import FakeDrive
 from tests.google.helpers import F_BORD, ROOT, connect
 
+ALL_REAL = {n: {"activo": True} for n in ("facebook", "instagram", "whatsapp", "tiktok")}
+
 
 def make_jpeg() -> bytes:
     image = Image.new("RGB", (1200, 1000), (200, 40, 40))
@@ -133,9 +135,9 @@ def test_P24_de_la_planificacion_a_PUBLICADO_con_aprobacion_y_composio_simulado(
 
     # 4) Modo real forzado SOLO en la prueba (la API lo impide): la BD, como lo haría un técnico.
     with started.state.session_factory() as s:
-        s.add(Setting(key="modo_real", value=True, description="solo prueba"))
+        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
         s.commit()
-    assert engine.config.real_mode() is True
+    assert engine.config.real_mode(None) is True
 
     # 5) Llega la franja: el worker publica por Composio y verifica el ID en la red.
     with started.state.session_factory() as s:
@@ -176,7 +178,7 @@ def test_P24_sin_aprobar_no_se_publica_nada_ni_se_llama_a_composio(
     engine: AutomationEngine = started.state.automation
     engine.plan_ahead()
     with started.state.session_factory() as s:
-        s.add(Setting(key="modo_real", value=True, description="solo prueba"))
+        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
         s.commit()
     slot = SlotCalendar(engine.config.schedule()).next_slot_after(clock.now())
     clock.set(slot + timedelta(minutes=1))
@@ -208,7 +210,7 @@ def test_P24_la_copia_adaptada_alterada_se_rechaza_al_publicar(
     assert path is not None
     path.write_bytes(path.read_bytes() + b"\x00")  # alguien altera la copia aprobada
     with started.state.session_factory() as s:
-        s.add(Setting(key="modo_real", value=True, description="solo prueba"))
+        s.add(Setting(key="modo_real_redes", value=ALL_REAL, description="solo prueba"))
         s.commit()
         run_at = s.scalars(select(Job.run_at).limit(1)).one()
     clock.set(run_at + timedelta(minutes=1))

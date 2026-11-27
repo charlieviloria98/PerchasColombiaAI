@@ -490,6 +490,7 @@ class ApprovalManager:
         missing: bool = False,
         notify: bool = True,
         clear_verification: bool = False,
+        force: bool = False,
     ) -> JobSnapshot | None:
         """Devuelve el trabajo a ``PENDIENTE_APROBACION`` (revalidando dentro de la transacción).
 
@@ -504,8 +505,8 @@ class ApprovalManager:
             if worker_id is None:
                 if job.status not in (S.PROGRAMADO, S.REPROGRAMADO):
                     return None
-                if self.verdict_in(session, job).ok:
-                    return None
+                if not force and self.verdict_in(session, job).ok:
+                    return None  # ``force``: invalidar aunque la aprobación siga vigente
             elif job.status is not S.PROCESANDO or job.locked_by != worker_id:
                 raise LockLostError
             engine: dict[str, Any] = {"container_id": None}

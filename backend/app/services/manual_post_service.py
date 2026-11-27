@@ -34,6 +34,7 @@ from app.core.audit import AuditService
 from app.core.clock import Clock
 from app.core.config import TIMEZONE
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
+from app.core.real_mode import RealModeFn
 from app.models.enums import MediaStatus, Platform
 from app.models.publishing import Job, PostTarget
 from app.planning.adaptation import PLATFORM_LABELS, AdaptOutcome, adapt_for_platforms
@@ -105,7 +106,7 @@ class ManualPostService:
         adapter: MediaAdapterPort,
         enqueuer: JobEnqueuer,
         limits: Callable[[], EffectiveLimits],
-        real_mode: Callable[[], bool] = lambda: False,
+        real_mode: RealModeFn = lambda _platform: False,
         media_source: MediaSourcePort | None = None,
         facts_provider: FactsProvider = no_facts,
         audit_key: bytes | None = None,
@@ -160,7 +161,7 @@ class ManualPostService:
                 f"Ninguna de las redes elegidas puede recibir este archivo. {reasons}".strip()
             )
 
-        simulated = not self._real_mode()
+        simulated = not all(self._real_mode(p) for p in platforms)
         post = self._repo.add_post(
             media_id=media.id,
             campaign_id=None,
@@ -175,7 +176,7 @@ class ManualPostService:
                 post_id=post.id,
                 platform=p,
                 scheduled_for=when,
-                simulated=simulated,
+                simulated=not self._real_mode(p),
                 omitted_reason=None if outcomes[p].ok else outcomes[p].reason,
             )
             for p in platforms
@@ -210,7 +211,7 @@ class ManualPostService:
         rows = [
             PostRow(self._refresh(targets[p].id), post, None, body.drive_file_id) for p in platforms
         ]
-        viewer = _ManualPosts(self._session, real_mode=self._real_mode())
+        viewer = _ManualPosts(self._session, real_mode=self._real_mode)
         return ManualPostResponse(items=[viewer.to_item(r) for r in rows], simulado=simulated)
 
     # ------------------------------------------------------------------ validaciones

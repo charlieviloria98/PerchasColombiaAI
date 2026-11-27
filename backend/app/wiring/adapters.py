@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.ai.models import AuthorizedFacts
 from app.analytics.domain import MetricsReading, MetricsUnavailableError, PostRef
 from app.analytics.ports import MetricsSource
+from app.core.real_mode import RealModeFn
 from app.integrations.composio.metrics import ComposioMetricsSource
 from app.integrations.composio.metrics import MetricsUnavailableError as ComposioUnavailable
 from app.integrations.composio.metrics import PostRef as ComposioPostRef
@@ -27,6 +28,7 @@ from app.integrations.composio.runtime import run_sync
 from app.integrations.google.runtime import GoogleRuntime
 from app.media.results import AdaptationResult
 from app.media.workdir import WorkDir
+from app.models.enums import Platform
 from app.planning.ports import MediaAdapterPort
 from app.services.campaign_folders import CampaignFolderRef, month_path
 from app.services.drive_campaign_folders import DriveCampaignFolders
@@ -137,15 +139,15 @@ class ModeAwareMetricsSource:
     """Con ``modo_real`` apagado SIEMPRE el simulador (T-43): nunca se llama a Composio."""
 
     def __init__(
-        self, real_mode: Callable[[], bool], real: MetricsSource, simulated: MetricsSource
+        self, real_mode: RealModeFn, real: MetricsSource, simulated: MetricsSource
     ) -> None:
         self._real_mode = real_mode
         self._real = real
         self._simulated = simulated
 
-    def _current(self) -> MetricsSource:
+    def _current(self, platform: Platform | None = None) -> MetricsSource:
         try:
-            return self._real if self._real_mode() else self._simulated
+            return self._real if self._real_mode(platform) else self._simulated
         except Exception:
             return self._simulated  # fallo seguro
 
@@ -154,7 +156,7 @@ class ModeAwareMetricsSource:
         return self._current().is_simulated
 
     def fetch(self, post_ref: PostRef) -> MetricsReading:
-        return self._current().fetch(post_ref)
+        return self._current(post_ref.platform).fetch(post_ref)
 
 
 def _num(value: int | None) -> float | None:

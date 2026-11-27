@@ -14,6 +14,7 @@ from app.analytics.aggregates import group, load_facts
 from app.analytics.periods import local_today, week_period
 from app.core.clock import Clock, to_local
 from app.core.config import TIMEZONE
+from app.core.real_mode import RealModeFn
 from app.models.ai_analytics import AIUsageDaily
 from app.models.audit import ErrorLog
 from app.models.enums import PublishStatus
@@ -47,7 +48,7 @@ def _pending_statuses() -> list[PublishStatus]:
 
 
 class DashboardService:
-    def __init__(self, session: Session, clock: Clock, *, real_mode: bool) -> None:
+    def __init__(self, session: Session, clock: Clock, *, real_mode: bool | RealModeFn) -> None:
         self._session = session
         self._clock = clock
         self._real_mode = real_mode

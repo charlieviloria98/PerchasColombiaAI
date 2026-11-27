@@ -48,6 +48,7 @@ from app.automation.slots import SlotCalendar
 from app.core.audit import AuditService
 from app.core.clock import Clock
 from app.core.config import TIMEZONE
+from app.core.real_mode import RealModeFn
 from app.models.campaigns import Promotion
 from app.models.content import MediaFile
 from app.models.enums import Platform
@@ -131,7 +132,7 @@ class DeterministicContentPlanner:
         enqueuer: JobEnqueuer | None = None,
         selector: ContentSelector | None = None,
         max_per_day: Callable[[], int] = lambda: HARD_MAX_CONTENTS_PER_DAY,
-        real_mode: Callable[[], bool] = lambda: False,
+        real_mode: RealModeFn = lambda _platform: False,
         audit_key_provider: Callable[[], bytes | None] = lambda: None,
         timezone: str = TIMEZONE,
     ) -> None:
@@ -314,7 +315,7 @@ class DeterministicContentPlanner:
         results: list[NetworkResult],
         substitutions: list[dict[str, Any]],
     ) -> Sequence[PlannedItem]:
-        simulated = not self._real_mode()
+        simulated = not all(self._real_mode(r.platform) for r in results)
         ok_results = [r for r in results if r.ok]
         lead = next(r for p in _RESTRICTIVE_FIRST for r in ok_results if r.platform is p)
         assert lead.variant is not None  # noqa: S101 (ok => hay variante)
@@ -362,7 +363,7 @@ class DeterministicContentPlanner:
                     post_id=post.id,
                     platform=result.platform,
                     scheduled_for=ctx.slot,
-                    simulated=simulated,
+                    simulated=not self._real_mode(result.platform),
                     omitted_reason=None if result.ok else result.reason,
                 )
                 if result.ok:
@@ -435,7 +436,6 @@ class DeterministicContentPlanner:
         self, ctx: SlotInput, decision: Decision, results: list[NetworkResult]
     ) -> None:
         """Deja constancia del archivo descartado por no tener ninguna red viable."""
-        simulated = not self._real_mode()
         with write_session(self._factory) as session:
             repo = PlanningRepository(session)
             post = repo.add_post(
@@ -458,7 +458,7 @@ class DeterministicContentPlanner:
                     post_id=post.id,
                     platform=result.platform,
                     scheduled_for=ctx.slot,
-                    simulated=simulated,
+                    simulated=not self._real_mode(result.platform),
                     omitted_reason=result.reason or "sin motivo",
                 )
             self._touch_media(session, decision.candidate.media_id, ctx.slot, count_use=False)

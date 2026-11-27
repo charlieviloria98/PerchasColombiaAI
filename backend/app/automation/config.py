@@ -26,7 +26,9 @@ from app.automation.db import read_session, write_session
 from app.automation.slots import ScheduleConfig
 from app.core.audit import AuditService
 from app.core.clock import Clock
+from app.core.real_mode import REAL_MODE_KEY, network_name, parse_state
 from app.models.config_models import Setting
+from app.models.enums import Platform
 from app.schemas.settings import Horarios
 
 logger = logging.getLogger(__name__)
@@ -67,13 +69,20 @@ class ConfigReader:
             return row.value if row is not None else None
 
     # ------------------------------------------------------------------ modo real
-    def real_mode(self) -> bool:
-        """``modo_real``. Cualquier error, ausencia o valor que no sea ``true`` => False."""
+    def real_state(self) -> dict[str, dict[str, Any]]:
+        """Estado por red (ADR-024). Cualquier fallo => todo en simulador."""
         try:
-            return self._raw("modo_real") is True
+            return parse_state(self._raw(REAL_MODE_KEY))
         except Exception:
-            logger.error("No se pudo leer modo_real; se asume simulador")
-            return False
+            logger.error("No se pudo leer %s; se asume simulador", REAL_MODE_KEY)
+            return parse_state(None)
+
+    def real_mode(self, platform: Platform | None = None) -> bool:
+        """¿Está ``platform`` en modo real? Sin red: ¿alguna red en real? (cinta SIMULADOR)."""
+        state = self.real_state()
+        if platform is None:
+            return any(entry["activo"] for entry in state.values())
+        return bool(state[network_name(platform)]["activo"])
 
     # ------------------------------------------------------------------ aprobación (ADR-021)
     def approval_required(self) -> bool:

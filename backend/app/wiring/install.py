@@ -129,9 +129,9 @@ class Wiring:
         )
         app.state.media_store = self.media_store
 
-        def real_mode() -> bool:
+        def real_mode(platform: Platform | None) -> bool:
             engine: AutomationEngine = app.state.automation
-            return engine.config.real_mode()
+            return engine.config.real_mode(platform)
 
         def pause_platform(platform: Platform, reason: str) -> None:
             engine: AutomationEngine = app.state.automation
@@ -205,9 +205,9 @@ class Wiring:
         )
 
         # P-26: analítica con métricas de Composio (solo en modo real) y restauración con código.
-        def real_mode() -> bool:
+        def real_mode(platform: Platform | None) -> bool:
             engine: AutomationEngine = app.state.automation
-            return engine.config.real_mode()
+            return engine.config.real_mode(platform)
 
         install_analytics(
             app,

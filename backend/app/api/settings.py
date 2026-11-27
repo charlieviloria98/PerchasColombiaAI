@@ -51,7 +51,7 @@ def read_settings(request: Request, service: ServiceDep) -> SettingsResponse:
     values = service.get_all()
     return SettingsResponse(
         settings=values,
-        modo_real=bool(values.get("modo_real", False)),
+        modo_real=request.app.state.automation.config.real_mode(None),  # alguna red (ADR-024)
         zona_horaria=TIMEZONE,
         version=__version__,
         ultimo_respaldo=_last_backup(request),  # P-26

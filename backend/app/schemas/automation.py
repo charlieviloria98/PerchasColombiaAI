@@ -44,6 +44,8 @@ class ServiceStatus(BaseModel):
 
 class SystemStatus(BaseModel):
     servicios: list[ServiceStatus]
+    #: Redes en modo real (ADR-024); vacío = todo en simulador (cinta SIMULADOR).
+    redes_en_real: list[str] = []
 
 
 # ------------------------------------------------------------------ /api/errors

@@ -23,6 +23,7 @@ from app.api import automation as automation_api
 from app.api import bootstrap, csrf, health, root
 from app.api import settings as settings_api
 from app.automation.engine import AutomationEngine
+from app.api import real_mode as real_mode_api
 from app.automation.events import verify_job_events_chain
 from app.automation.revalidation import PromotionCampaignRevalidator
 from app.core.acl import acl_problem_message, check_directory_acl, warn_unknown_trustees
@@ -183,7 +184,7 @@ def create_app(
 
     # Motor de IA (Fase 5): Claude si modo_real y hay clave; si no, SIMULADO.
     app.state.text_provider = SwitchingTextProvider(
-        secret_store, ia_config, app.state.automation.config.real_mode
+        secret_store, ia_config, lambda: app.state.automation.config.real_mode(None)
     )
 
     def pause_automation_for_ia(reason: str) -> None:
@@ -219,6 +220,7 @@ def create_app(
     return app
 
 
+    app.include_router(real_mode_api.router)
 def run() -> None:
     """Levanta uvicorn en 127.0.0.1:<puerto>. El host NO es configurable."""
     settings = get_settings()  # rechaza otra interfaz y secretos en la configuración

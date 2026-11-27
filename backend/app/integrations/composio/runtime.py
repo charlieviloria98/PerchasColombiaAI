@@ -22,6 +22,7 @@ from app.core.audit import AuditService
 from app.core.clock import Clock
 from app.core.errors import AppError
 from app.core.http import SafeHttpClient
+from app.core.real_mode import RealModeFn
 from app.core.secrets import SecretStore
 from app.integrations.composio import constants as c
 from app.integrations.composio.accounts import ComposioSettingsStore
@@ -80,7 +81,7 @@ class ComposioRuntime:
     audit_key_provider: Callable[[], bytes | None] = lambda: None
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
     #: ``modo_real`` actual (el publicador real se niega a actuar si es false: T-43).
-    real_mode: Callable[[], bool] = lambda: False
+    real_mode: RealModeFn = lambda _platform: False
     #: Pausa una red (``PauseController.pause(..., platform=..., automatic=True)``).
     pause_platform: Callable[[Platform, str], None] | None = None
     media: PublishMediaPort | None = None
@@ -152,7 +153,7 @@ def install_composio(
     http_factory: HttpFactory | None = None,
     upload_http_factory: UploadHttpFactory | None = None,
     sleep: Callable[[float], Awaitable[None]] | None = None,
-    real_mode: Callable[[], bool] | None = None,
+    real_mode: RealModeFn | None = None,
     pause_platform: Callable[[Platform, str], None] | None = None,
     media: PublishMediaPort | None = None,
 ) -> ComposioRuntime:
@@ -166,7 +167,7 @@ def install_composio(
         upload_http_factory=upload_http_factory or default_upload_http_factory,
         audit_key_provider=lambda: getattr(app.state, "audit_key", None),
         sleep=sleep or asyncio.sleep,
-        real_mode=real_mode or (lambda: False),
+        real_mode=real_mode or (lambda _platform: False),
         pause_platform=pause_platform,
         media=media,
     )

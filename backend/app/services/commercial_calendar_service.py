@@ -17,6 +17,7 @@ from app.core.audit import AuditService
 from app.core.clock import Clock
 from app.core.config import TIMEZONE
 from app.core.errors import ValidationAppError
+from app.core.real_mode import RealModeFn
 from app.models.ai_analytics import CommercialCalendar
 from app.models.campaigns import Campaign
 from app.models.config_models import Setting
@@ -95,7 +96,7 @@ class CommercialCalendarService:
         return self._repo.between(start, end)
 
     def view(
-        self, start: date, end: date, *, real_mode: bool
+        self, start: date, end: date, *, real_mode: bool | RealModeFn
     ) -> tuple[list[PostItem], list[CommercialCalendar]]:
         """Publicaciones programadas y fechas comerciales del rango (días locales inclusivos)."""
         if end < start:

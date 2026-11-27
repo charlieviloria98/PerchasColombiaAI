@@ -7,8 +7,9 @@ nunca se invocan.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 
+from app.core.real_mode import RealModeFn
 from app.integrations.base import PublisherPort, PublisherUnavailableError
 from app.models.enums import Platform
 
@@ -17,7 +18,7 @@ class PublisherRegistry:
     def __init__(
         self,
         simulator: PublisherPort,
-        real_mode: Callable[[], bool],
+        real_mode: RealModeFn,
         real_publishers: Mapping[Platform, PublisherPort] | None = None,
     ) -> None:
         if not simulator.is_simulator:
@@ -29,7 +30,7 @@ class PublisherRegistry:
     def resolve(self, platform: Platform) -> PublisherPort:
         """Publicador a usar AHORA para ``platform``."""
         try:
-            real = bool(self._real_mode())
+            real = bool(self._real_mode(platform))
         except Exception:
             real = False  # fallo seguro
         if not real:

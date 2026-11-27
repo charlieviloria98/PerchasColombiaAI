@@ -17,7 +17,9 @@ from tests.composio.fake_composio import FakeComposio
 def test_con_modo_real_apagado_se_usa_el_simulador_y_composio_no_recibe_nada(
     rt: ComposioRuntime, fake: FakeComposio
 ) -> None:
-    registry = PublisherRegistry(SimulatorPublisher(), lambda: False, build_composio_publishers(rt))
+    registry = PublisherRegistry(
+        SimulatorPublisher(), lambda _p: False, build_composio_publishers(rt)
+    )
     for platform in (Platform.FACEBOOK, Platform.INSTAGRAM):
         publisher = registry.resolve(platform)
         assert publisher.is_simulator
@@ -29,7 +31,9 @@ def test_con_modo_real_apagado_se_usa_el_simulador_y_composio_no_recibe_nada(
 
 
 def test_con_modo_real_se_resuelve_composio_solo_para_fb_e_ig(rt: ComposioRuntime) -> None:
-    registry = PublisherRegistry(SimulatorPublisher(), lambda: True, build_composio_publishers(rt))
+    registry = PublisherRegistry(
+        SimulatorPublisher(), lambda _p: True, build_composio_publishers(rt)
+    )
     assert isinstance(registry.resolve(Platform.FACEBOOK), ComposioPublisher)
     assert isinstance(registry.resolve(Platform.INSTAGRAM), ComposioPublisher)
     for platform in (Platform.TIKTOK, Platform.WHATSAPP):  # asistidos: nunca publican por API

@@ -136,7 +136,7 @@ def make_runtime(
         http_factory=api,
         upload_http_factory=upload,
         sleep=fake_sleep,
-        real_mode=lambda: real_mode,
+        real_mode=lambda _p: real_mode,
         pause_platform=lambda platform, reason: paused.append((platform, reason)),
         media=media,
     )

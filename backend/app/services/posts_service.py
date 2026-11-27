@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import to_local
 from app.core.errors import ValidationAppError
+from app.core.real_mode import RealModeFn, is_real
 from app.models.enums import Platform
 from app.models.enums import PublishStatus as S
 from app.repositories.posts_repository import ORDER_COLUMNS, PostRow, PostsRepository
@@ -32,7 +33,7 @@ def _title(row: PostRow) -> str | None:
 
 
 class PostsService:
-    def __init__(self, session: Session, *, real_mode: bool) -> None:
+    def __init__(self, session: Session, *, real_mode: bool | RealModeFn) -> None:
         self._repo = PostsRepository(session)
         self._real_mode = real_mode
 
@@ -90,7 +91,9 @@ class PostsService:
             estado=target.status.value.lower(),  # type: ignore[arg-type]
             programada_para=_iso(target.scheduled_for),
             publicada_en=_iso(target.published_at),
-            simulado=target.is_simulated if published else not self._real_mode,
+            simulado=target.is_simulated
+            if published
+            else not is_real(self._real_mode, target.platform),
             miniatura_url=(
                 f"/api/drive/files/{quote(row.media_drive_id, safe='')}/thumbnail"
                 if row.media_drive_id

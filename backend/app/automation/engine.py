@@ -67,7 +67,8 @@ class EngineStatus:
     last_tick_at: datetime | None
     last_error: str | None
     stats: QueueStats | None
-    real_mode: bool
+    real_mode: bool  # ALGUNA red en real (cinta SIMULADOR)
+    real_networks: tuple[str, ...] = ()
 
 
 class AutomationEngine:
@@ -408,11 +409,14 @@ class AutomationEngine:
             stats: QueueStats | None = self.queue.stats(OVERDUE_GRACE)
         except Exception:
             stats = None
+        state = self.config.real_state()
+        real_nets = tuple(n for n, entry in state.items() if entry["activo"])
         return EngineStatus(
             scheduler_running=self.scheduler_running,
             pause=self.pause.check(None),
             last_tick_at=self.last_tick_at,
             last_error=self.last_error if stats is not None else "BaseDeDatosNoDisponible",
             stats=stats,
-            real_mode=self.config.real_mode(),
+            real_mode=bool(real_nets),
+            real_networks=real_nets,
         )

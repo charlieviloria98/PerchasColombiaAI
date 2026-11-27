@@ -51,7 +51,7 @@ def read_calendar(
     start = desde or _today(clock).replace(day=1)
     end = hasta or (start + timedelta(days=41))
     engine: AutomationEngine = request.app.state.automation
-    items, dates = service.view(start, end, real_mode=engine.config.real_mode())
+    items, dates = service.view(start, end, real_mode=engine.config.real_mode)
     return CalendarResponse(
         items=items,
         fechas_comerciales=[

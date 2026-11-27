@@ -188,6 +188,6 @@ def list_posts(
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PostPage:
-    return PostsService(db, real_mode=engine.config.real_mode()).list(
+    return PostsService(db, real_mode=engine.config.real_mode).list(
         q=q, red=red, estado=estado, orden=orden, page=page, page_size=page_size
     )

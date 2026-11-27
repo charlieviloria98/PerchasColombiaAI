@@ -25,6 +25,7 @@ from app.analytics.runtime import IaConfigDep, ProviderDep, RuntimeDep
 from app.api.health import get_clock
 from app.core.clock import Clock
 from app.core.errors import ValidationAppError
+from app.core.real_mode import RealModeFn
 from app.planning.runtime import AuditKeyDep, SessionRefDep
 from app.schemas.analytics import (
     DashboardSummary,
@@ -53,8 +54,9 @@ _MANUAL_FIELDS = {
 }
 
 
-def _real_mode(request: Request) -> bool:
-    return bool(request.app.state.automation.config.real_mode())
+def _real_mode(request: Request) -> RealModeFn:
+    real_mode: RealModeFn = request.app.state.automation.config.real_mode
+    return real_mode
 
 
 @router.get("/dashboard/summary", response_model=DashboardSummary)

@@ -409,6 +409,9 @@ def _engine_with_real(
     )
 
 
+ALL_REAL = {n: {"activo": True} for n in ("facebook", "instagram", "whatsapp", "tiktok")}
+
+
 def test_F2_05_con_modo_real_apagado_solo_se_usa_el_simulador(
     session_factory: sessionmaker[Session], clock: FixedClock, sim: SimulatorPublisher
 ) -> None:
@@ -431,7 +434,7 @@ def test_F2_05_valores_dudosos_de_modo_real_cuentan_como_apagado(
 ) -> None:
     real = FakeReal()
     eng = _engine_with_real(session_factory, clock, sim, real)
-    set_setting(session_factory, "modo_real", valor)
+    set_setting(session_factory, "modo_real_redes", {"facebook": {"activo": valor}})
     enqueue(eng, session_factory, FB)
     eng.worker.run_pending()
     assert real.calls == 0
@@ -442,7 +445,7 @@ def test_F2_05_con_modo_real_encendido_se_usa_el_adaptador_real(
 ) -> None:
     real = FakeReal()
     eng = _engine_with_real(session_factory, clock, sim, real)
-    set_setting(session_factory, "modo_real", True)
+    set_setting(session_factory, "modo_real_redes", ALL_REAL)
     _, target_id = enqueue(eng, session_factory, FB)
     eng.worker.run_pending()
     assert real.calls == 2 and sim.publish_calls == 0
@@ -453,7 +456,7 @@ def test_F2_05_modo_real_sin_adaptador_falla_sin_caer_al_simulador(
     session_factory: sessionmaker[Session], clock: FixedClock, sim: SimulatorPublisher
 ) -> None:
     eng = _engine_with_real(session_factory, clock, sim, FakeReal())
-    set_setting(session_factory, "modo_real", True)
+    set_setting(session_factory, "modo_real_redes", ALL_REAL)
     job, _ = enqueue(eng, session_factory, IG)
     eng.worker.run_pending()
     assert eng.queue.get(job.id).status is S.FALLIDO
@@ -462,7 +465,7 @@ def test_F2_05_modo_real_sin_adaptador_falla_sin_caer_al_simulador(
 
 def test_F2_05_el_registro_rechaza_un_simulador_que_no_lo_es() -> None:
     with pytest.raises(ValueError, match="simulador"):
-        PublisherRegistry(FakeReal(), lambda: False)
+        PublisherRegistry(FakeReal(), lambda _p: False)
 
 
 def test_F2_05_el_simulador_no_importa_modulos_de_red() -> None:

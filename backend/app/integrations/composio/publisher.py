@@ -590,7 +590,7 @@ class ComposioPublisher:
             raise PermanentPublishError("No hay un archivo adaptado listo para esta red.") from exc
 
     def _guard(self, request: PublishRequest) -> SelectedAccount:
-        if not self._rt.real_mode():
+        if not self._rt.real_mode(request.platform):
             raise RealPublishingDisabled(
                 "El modo real está apagado: Composio no se invoca (modo simulador)."
             )

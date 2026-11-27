@@ -19,6 +19,9 @@ from app.schemas.automation import AutomationStatus, ServiceStatus, SystemStatus
 PLATFORM_BY_API_NAME: dict[str, Platform] = {p.value.lower(): p for p in Platform}
 
 
+NETWORK_IDS = frozenset({"facebook", "instagram", "tiktok", "whatsapp"})
+
+
 def _iso_local(moment: datetime | None) -> str | None:
     return to_local(moment).isoformat() if moment is not None else None
 
@@ -64,7 +67,12 @@ class AutomationService:
         else:
             motor_state, detail = "funcionando", None
         services: list[ServiceStatus] = [
-            ServiceStatus(id=name, estado="sin_configurar", simulado=simulated)
+            ServiceStatus(
+                id=name,
+                estado="sin_configurar",
+                simulado=(name in NETWORK_IDS and name not in snap.real_networks)
+                or (name not in NETWORK_IDS and simulated),
+            )
             for name in ("drive", "claude", "facebook", "instagram", "tiktok", "whatsapp")
         ]
         services.append(
@@ -76,7 +84,7 @@ class AutomationService:
                 ultima_sincronizacion=_iso_local(snap.last_tick_at),
             )
         )
-        return SystemStatus(servicios=services)
+        return SystemStatus(servicios=services, redes_en_real=list(snap.real_networks))
 
     # ------------------------------------------------------------------ pausa
     def pause(self, *, confirmed: bool, platform: str | None, session_ref: str | None) -> None:

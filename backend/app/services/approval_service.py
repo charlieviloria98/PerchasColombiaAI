@@ -44,6 +44,7 @@ from app.core.errors import (
     ValidationAppError,
 )
 from app.models.campaigns import Campaign, Promotion
+from app.core.real_mode import RealModeFn
 from app.models.content import MediaFile
 from app.models.enums import JobType, MediaType
 from app.models.enums import PublishStatus as S
@@ -131,7 +132,7 @@ class ApprovalService:
         clock: Clock,
         runtime: ApprovalRuntime,
         planning_facts: Callable[[], AuthorizedFacts] | None = None,
-        real_mode: Callable[[], bool] = lambda: False,
+        real_mode: RealModeFn = lambda _platform: False,
         audit_key: bytes | None = None,
         session_ref: str | None = None,
     ) -> None:
@@ -210,7 +211,7 @@ class ApprovalService:
             texto=effective_caption(payload, post, target.platform),
             hashtags=list(effective_hashtags(post, target.platform)),
             programada_para=to_local(job.run_at).isoformat(),
-            simulado=not self._real_mode(),
+            simulado=not self._real_mode(target.platform),
             campana=row.campaign,
             promocion=row.promotion,
             motivo_eleccion=_choice_reason(extra),
