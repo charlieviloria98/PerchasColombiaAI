@@ -23,9 +23,9 @@ from app.api import ai_settings as ai_settings_api
 from app.api import automation as automation_api
 from app.api import backups as backups_api
 from app.api import bootstrap, csrf, health, root
+from app.api import real_mode as real_mode_api
 from app.api import settings as settings_api
 from app.automation.engine import AutomationEngine
-from app.api import real_mode as real_mode_api
 from app.automation.events import verify_job_events_chain
 from app.automation.revalidation import PromotionCampaignRevalidator
 from app.core.acl import acl_problem_message, check_directory_acl, warn_unknown_trustees
@@ -153,8 +153,8 @@ def create_app(
     app.state.sessions = sessions
     app.state.bootstrap = bootstrap_store
     app.state.audit_key = None
-    app.state.audit_chain_ok = True
     app.state.secret_store = secret_store
+    app.state.audit_chain_ok = True
     app.state.automation_paused = False
     app.state.job_events_chain_ok = True
     wiring: Wiring | None = None
@@ -203,10 +203,10 @@ def create_app(
     )
 
     register_error_handlers(app)
+    root.install_panel_fallback(app)  # 404 de GET fuera de /api => ruta del panel
     # Sin CORSMiddleware a propósito: el panel se sirve desde el mismo origen.
     app.add_middleware(
         SecurityMiddleware,
-    root.install_panel_fallback(app)  # 404 de GET fuera de /api => ruta del panel
         allowed_hosts=settings.allowed_hosts,
         allowed_origins=settings.allowed_origins,
         csrf_token=csrf_key,
@@ -216,10 +216,11 @@ def create_app(
     )
     app.include_router(health.router)
     app.include_router(csrf.router)
+    app.include_router(ai_credentials_api.router)
     app.include_router(ai_settings_api.router)  # ANTES del generico /api/settings/{clave}
     app.include_router(settings_api.router)
     app.include_router(automation_api.router)
-    app.include_router(ai_credentials_api.router)
+    app.include_router(real_mode_api.router)
     if wiring is not None:
         wiring.install_late()  # ANTES de bootstrap y root (la ruta comodín del panel va al final)
     app.include_router(bootstrap.router)
@@ -227,7 +228,6 @@ def create_app(
     return app
 
 
-    app.include_router(real_mode_api.router)
 def run() -> None:
     """Levanta uvicorn en 127.0.0.1:<puerto>. El host NO es configurable."""
     settings = get_settings()  # rechaza otra interfaz y secretos en la configuración
