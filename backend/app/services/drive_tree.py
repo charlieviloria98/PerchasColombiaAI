@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.approvals.ports import ASSISTED_FOLDERS
 from app.integrations.google.constants import (
     KEY_DRIVE_FILE_INDEX,
     KEY_DRIVE_FOLDERS,
@@ -18,6 +19,14 @@ from app.integrations.google.constants import (
 )
 from app.integrations.google.errors import OutsideRootError, RootNotConfiguredError
 from app.repositories.google_state_repository import GoogleStateRepository
+
+#: P-22: carpetas donde la app deja los paquetes de WhatsApp y TikTok; NO son contenido.
+ASSISTED_FOLDER_NAMES: frozenset[str] = frozenset(n.casefold() for n in ASSISTED_FOLDERS.values())
+
+
+def is_assisted_folder(name: str, directly_under_root: bool) -> bool:
+    """¿Es la carpeta «Para WhatsApp»/«Para TikTok» de primer nivel? (se excluye del inventario)."""
+    return directly_under_root and name.strip().casefold() in ASSISTED_FOLDER_NAMES
 
 
 @dataclass

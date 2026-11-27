@@ -533,3 +533,25 @@ def test_F3_03_hilos_no_comparten_el_candado_del_inventario(ready: GoogleRuntime
     t.join()
     ready.sync_lock.release()
     assert results == [False]
+
+
+def test_P22_las_carpetas_asistidas_no_entran_al_inventario(
+    ready: GoogleRuntime, fake: FakeGoogle
+) -> None:
+    """«Para WhatsApp» y «Para TikTok» (primer nivel) se excluyen del barrido y del sondeo."""
+    fake.add_folder("FWA000001", "Para WhatsApp", ROOT)
+    fake.add_folder("FTT000001", "Para TikTok", ROOT)
+    fake.add_file("IMGWA0001", "paquete.jpg", "FWA000001", JPEG + b"wa")
+    fake.add_file("IMGTT0001", "paquete2.jpg", "FTT000001", JPEG + b"tt")
+    run_sync(ready, full=True)
+    found = rows(ready)
+    assert "IMGWA0001" not in found and "IMGTT0001" not in found
+    assert "IMG000001" in found  # el contenido normal sigue entrando
+    with ready.session_factory() as s:
+        folders = GoogleStateRepository(s).get("google.drive.folders").get("items", {})
+    assert "FWA000001" not in folders and "FTT000001" not in folders
+    # Una subcarpeta con ese nombre NO en el primer nivel sigue siendo contenido normal.
+    fake.add_folder("FSUBWA001", "Para WhatsApp", F_BORD)
+    fake.add_file("IMGSUB001", "x.jpg", "FSUBWA001", JPEG + b"sub")
+    run_sync(ready, full=True)
+    assert "IMGSUB001" in rows(ready)

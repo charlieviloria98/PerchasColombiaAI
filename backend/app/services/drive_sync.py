@@ -43,7 +43,7 @@ from app.models.content import ContentCategory, MediaFile
 from app.models.enums import MediaStatus, MediaType
 from app.repositories.drive_inventory_repository import DriveInventoryRepository
 from app.repositories.google_state_repository import GoogleStateRepository
-from app.services.drive_tree import DriveTree, FolderNode
+from app.services.drive_tree import DriveTree, FolderNode, is_assisted_folder
 
 logger = logging.getLogger(__name__)
 
@@ -271,6 +271,8 @@ class DriveSyncService:
                     if item.is_folder:
                         if item.id in folders:
                             continue  # ciclo o carpeta repetida
+                        if is_assisted_folder(item.name, parent_id == root_id):
+                            continue  # P-22: "Para WhatsApp"/"Para TikTok" no son contenido
                         parent = folders[parent_id]
                         name = _safe_name(item.name) or "(sin nombre)"
                         path = f"{parent.path}/{name}" if parent.path else name
@@ -407,6 +409,12 @@ class DriveSyncService:
             return False
         parent = next((p for p in item.parents if p in tree.folders), None)
         if item.is_folder:
+            if (
+                item.id not in tree.folders
+                and parent is not None
+                and is_assisted_folder(item.name, parent == tree.root_id)
+            ):
+                return False  # P-22: carpeta de paquetes asistidos, fuera del inventario
             return parent is not None or item.id in tree.folders
         if parent is None:
             if item.id in tree.files:
