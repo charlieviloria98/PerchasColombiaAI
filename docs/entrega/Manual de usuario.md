@@ -42,7 +42,7 @@ Palabras que verá:
 | Documento maestro | Un documento de Google que usted escribe con sus datos comerciales. |
 | Franja | Una de las dos horas del día en que se publica (por defecto 8:30 a. m. y 5:30 p. m.). |
 | Red asistida | Red donde la app no publica sola (TikTok y WhatsApp). Usted publica desde el celular. |
-| Modo real | Cuando está encendido, la app publica de verdad. Está **apagado** de fábrica. |
+| Modo real | Cuando una red está en modo real, la app publica de verdad en ella. Se activa **red por red** y está **apagado** de fábrica. |
 
 ---
 
@@ -387,7 +387,7 @@ Vaya a **Configuración > Presupuesto de publicidad**.
 **Aclaración importante:** Perchas **no compra anuncios**. Solo lleva el registro y le avisa. El
 dinero lo mueve usted en la red social.
 
-El consumo de la IA tiene su propio tope, en **Configuración > IA** (sección 17).
+El consumo de la IA tiene su propio tope, en **Configuración > IA** (sección 19).
 
 ---
 
@@ -515,14 +515,17 @@ Pantalla **Respaldos**. Un respaldo es una copia cifrada de sus datos y ajustes.
 **Crear un respaldo**
 
 1. Pulse **Crear respaldo ahora**.
-2. Escriba una **frase de paso** de **al menos 12 caracteres** y repítala. (Aunque la pantalla diga 8,
-   la app exige 12.)
+2. Escriba una **frase de paso** de **al menos 12 caracteres** y repítala (el programa la exige y, si es
+   más corta, el aviso lo dice).
 3. Marque la casilla que confirma que entiende que, si la olvida, **no se puede recuperar el
    respaldo**. Pulse **Crear respaldo**.
 4. La app **no guarda** la frase. Anótela en un gestor de contraseñas o en papel, en un lugar seguro.
 
-El respaldo se guarda en `C:\Users\ADMIN\AppData\Local\PerchasColombiaAI\backups\`. Para tener una
-copia fuera del computador, copie ese archivo a un USB o a otra unidad. Haga un respaldo antes de
+Sin elegir destino, el respaldo se guarda en `C:\Users\ADMIN\AppData\Local\PerchasColombiaAI\backups\`.
+También puede elegir **otra carpeta** (el panel sugiere **Documentos\Respaldos Perchas** y las unidades
+USB conectadas); guardar fuera de la carpeta de la app pide el **código de confirmación**. Las carpetas
+de red (`\\servidor\...`) no se admiten: copie el archivo a la red a mano si lo necesita. Para tener una
+copia fuera del computador, copie el archivo a un USB o a otra unidad. Haga un respaldo antes de
 cualquier cambio importante y de vez en cuando.
 
 **Qué contiene:** su información y ajustes. **No contiene las claves** (Claude, Composio, Google): tras
@@ -530,6 +533,11 @@ restaurar hay que volver a conectarlas.
 
 **Comprobar un respaldo.** En la fila del respaldo, pulse **Comprobar**. Sin frase de paso es una
 revisión rápida; con la frase se abre y se revisa por completo. Hágalo de vez en cuando.
+
+**Importar un respaldo** (por ejemplo, de otro computador o de un USB): use **Importar respaldo** y elija
+el archivo `.pcbk`. El programa lo copia a su carpeta de respaldos con un nombre propio, comprueba que
+sea un respaldo de Perchas (tamaño máximo 256 MB) y lo deja en la lista, listo para **Comprobar** y
+**Restaurar** con su frase de paso y el código.
 
 **Restaurar** (solo si perdió datos o algo se dañó; solo funciona con respaldos que aparecen en la
 lista de esta pantalla, ver `Guia de mantenimiento.md`, sección 5)
@@ -540,7 +548,9 @@ lista de esta pantalla, ver `Guia de mantenimiento.md`, sección 5)
 4. Confirme con **Restaurar respaldo**.
 
 Qué hace la app: pausa las publicaciones, guarda antes una copia de lo que tenía, revisa que el
-archivo no esté alterado, reemplaza los datos y **deja todo en pausa**. Lo vencido se marca como
+archivo no esté alterado, reemplaza los datos y **deja todo en pausa**. Por seguridad, tras restaurar el
+**modo real queda apagado en todas las redes** y la **aprobación por publicación queda activa**,
+vengan como vengan en el respaldo. Lo vencido se marca como
 omitido para que no salga de golpe. Después:
 
 1. Vuelva a conectar Google y Composio y vuelva a guardar la clave de Claude (las claves no viajan).
@@ -571,7 +581,11 @@ solo usted (o personas de total confianza): lo que dice allí es lo que la app p
 
 ## 19. Configuración de la IA
 
-**Configuración > IA**
+**Conexiones > Inteligencia artificial** (la clave) y **Configuración > IA** (modelo y tope)
+
+- **Clave de Claude:** péguela en **Conexiones > Inteligencia artificial** y pulse **Guardar clave**; el
+  programa pide el código de confirmación. Se guarda solo en el Administrador de credenciales de
+  Windows, no se vuelve a mostrar y se usa de inmediato. **Quitar clave** también pide código.
 
 - **Modelo:** Claude Opus 5.5 (el predeterminado), Sonnet 5.5 o Haiku 5.5.
 - **Tope de consumo mensual:** el máximo que la app puede gastar en la IA. Al llegar al **80 %** le
@@ -580,8 +594,8 @@ solo usted (o personas de total confianza): lo que dice allí es lo que la app p
 
 Recuerde que la IA puede equivocarse: **usted es responsable de lo que se publica.**
 
-Mientras el modo real esté apagado, los textos los produce un **simulador** (textos de prueba), no
-Claude. Claude solo se usa con el modo real encendido y con la clave guardada (ver
+Mientras ninguna red esté en modo real, los textos los produce un **simulador** (textos de prueba),
+no Claude. Claude solo se usa cuando alguna red está en modo real y la clave está guardada (ver
 `Puesta en marcha.md`).
 
 ---
@@ -594,7 +608,7 @@ Claude. Claude solo se usa con el modo real encendido y con la clave guardada (v
 | "Vuelva a conectar Google Drive" | **Conexiones > Volver a conectar con Google**. |
 | "Vuelva a conectar Facebook (o Instagram) en Composio" | Reconecte la cuenta en Composio y vuelva a elegirla en **Conexiones**. La red estaba pausada. |
 | "No se pudo confirmar una publicación" | La app no sabe si salió y **no la reenvía sola**. Revise en la red y use el **Registro de errores**. Ver `Guia de mantenimiento.md`. |
-| Cinta amarilla SIMULADOR | Es normal: aún no está en modo real. |
+| Cinta amarilla SIMULADOR | Es normal: ninguna red está en modo real todavía. |
 | La app quedó en pausa sola | Mire la campana y el **Registro de errores**, corrija la causa y pulse **Reanudar**. |
 | El panel no abre o abre una página en blanco | Ver `Puesta en marcha.md`, paso 0, y `Guia de mantenimiento.md`. |
 

@@ -6,7 +6,9 @@ Está basado en el código, en los documentos del proyecto y en la lista de pend
 (`Pendientes tecnicos.md`, en la bóveda de Obsidian) a la fecha 2026-11-27.
 
 Estado general: la app se entrega en **modo SIMULADOR**. Nada se publica de verdad hasta que el modo
-real se active (ver `Puesta en marcha.md`, paso 10).
+real se active red por red con `.\scripts\Activar-ModoReal.ps1 -Red facebook` (ver `Puesta en marcha.md`,
+paso 9). La cinta amarilla **SIMULADOR** desaparece solo cuando alguna red está en real, y
+**Conexiones > Publicación real** muestra qué redes lo están.
 
 ---
 
@@ -14,9 +16,7 @@ real se active (ver `Puesta en marcha.md`, paso 10).
 
 | # | Qué pasa | Qué significa para usted | Quién lo resuelve |
 |---|---|---|---|
-| 1 | **El panel no se sirve desde el programa.** La dirección principal del programa (`/`) muestra todavía una página provisional ("El panel estará disponible en la Fase 7"). El panel visual existe y está compilado, pero el servidor no lo entrega y el instalador no lo compila. | Al abrir la app con el lanzador, puede ver una página casi vacía en lugar del panel. | Equipo técnico (antes de la entrega). |
-| 2 | **No hay pantalla para guardar la clave de Claude.** El programa la lee del Administrador de credenciales de Windows (servicio `PerchasColombiaAI`, nombre `anthropic_api_key`), pero ni el panel ni la API tienen dónde pegarla. El aviso del programa dice "Configúrala en el panel (Configuración > IA)", y ese campo no existe. | La persona técnica debe guardar la clave, con usted presente. Sin ella, la IA real no funciona. | Equipo técnico. |
-| 3 | **El modo real no se puede encender desde la app.** El programa rechaza siempre ese cambio (aunque el código de confirmación sea correcto). Los documentos dicen que se activaría con el código y su autorización, pero ese camino no está construido. | Para la primera publicación real hace falta una intervención técnica fuera de la app, con su autorización por escrito. | Equipo técnico, a pedido suyo. |
+| — | Resueltos en las correcciones de entrega: el programa **sirve el panel** en `/` (el instalador lo compila), la **clave de Claude** se guarda desde **Conexiones > Inteligencia artificial** y el **modo real se activa por red** con `scripts\Activar-ModoReal.ps1` (ADR-024). | Nada que hacer; ver `Puesta en marcha.md`. | — |
 
 ---
 

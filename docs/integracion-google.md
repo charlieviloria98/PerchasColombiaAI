@@ -61,9 +61,9 @@ Por defecto Google deja la aplicación en modo **Pruebas** (*Testing*). **En ese
 
 ## A.3 Conectar desde el panel
 
-1. Abra Perchas → **Configuración → Google**.
-2. Pegue el **ID de cliente** y el **Secreto del cliente** y pulse **Guardar**. Perchas los guarda cifrados en el Administrador de credenciales de Windows y nunca los vuelve a mostrar.
-3. Decida si quiere conectar también **Google Calendar** (casilla opcional) y pulse **Conectar Google**.
+1. Abra Perchas → **Conexiones** → tarjeta **Google**.
+2. Pegue el **ID de cliente** y el **Secreto del cliente** y pulse **Guardar credenciales** (el panel puede pedirle el código de confirmación que aparece en la ventana del lanzador). Perchas los guarda cifrados en el Administrador de credenciales de Windows y nunca los vuelve a mostrar.
+3. Decida si quiere conectar también **Google Calendar** (casilla opcional) y pulse **Conectar con Google**.
 4. Se abre una pestaña de Google. Elija la cuenta. Verá el aviso **«Google no ha verificado esta aplicación»**:
    - Pulse **Configuración avanzada** (*Advanced*).
    - Pulse **Ir a Perchas Colombia AI (no seguro)**. Es su propia aplicación; el aviso aparece porque no pasó por el proceso público de verificación.
@@ -72,7 +72,7 @@ Por defecto Google deja la aplicación en modo **Pruebas** (*Testing*). **En ese
 
 **Si algún día aparece «Vuelva a conectar Google Drive»:** Google revocó o venció el permiso (por ejemplo, cambió la contraseña de la cuenta). Repita solo el paso 3.
 
-**Para desconectar:** Configuración → Google → **Desconectar**. Perchas revoca el permiso en Google y borra la llave de este equipo. También puede revocar desde <https://myaccount.google.com/permissions>.
+**Para desconectar:** Conexiones → Google → **Desconectar Google**. Perchas revoca el permiso en Google y borra la llave de este equipo. También puede revocar desde <https://myaccount.google.com/permissions>.
 
 ## A.4 Elegir la carpeta de contenido
 
@@ -99,7 +99,7 @@ Perchas Contenido/
 
 ## A.5 Documento maestro (plantilla)
 
-Cree un **Google Doc** (por ejemplo «Documento maestro Perchas») y cópiele la plantilla de abajo. Luego, en el panel: **Documento maestro → Elegir documento** y seleccione ese Doc en el explorador.
+Cree un **Google Doc** (por ejemplo «Documento maestro Perchas») y cópiele la plantilla de abajo. Luego, en el panel: **Configuración → Documento maestro → Elegir documento maestro** y seleccione ese Doc en el explorador (botón **Elegir este documento**); después pulse **Leer el documento ahora**.
 
 ### Reglas de formato (para que Perchas lo entienda)
 - Cada sección empieza con su **título en una línea sola**, exactamente como aparece en la plantilla (puede ir numerado, con `#` o terminar en `:`).

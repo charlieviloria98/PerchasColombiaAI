@@ -94,9 +94,15 @@ maestro, respaldos) siempre llegan.
 | GET / POST `/api/competitors` · PUT / DELETE `/api/competitors/{id}` · POST `/api/competitors/suggestions` | Competencia. |
 | GET `/api/notifications/unread` · GET `/api/notifications` · POST `/api/notifications/{id}/read` · POST `/api/notifications/read-all` | Notificaciones. |
 | GET / PUT `/api/settings/notifications` | `{errores, presupuesto, resumen_semanal}` (booleanos estrictos). |
-| GET / POST `/api/backups` · POST `/api/backups/{id}/validate` · POST `/api/backups/{id}/restore` | Respaldos. |
+| GET / POST `/api/backups` · GET `/api/backups/destinations` · POST `/api/backups/import` · POST `/api/backups/{id}/validate` · POST `/api/backups/{id}/restore` | Respaldos. |
 
-Cuerpos de respaldos: crear `{frase_de_paso, destino?, confirmar_red?}`; validar `{frase_de_paso?}`
+Cuerpos de respaldos: crear `{frase_de_paso (mínimo 12 caracteres), destino?, codigo?}`: `destino` es una
+ruta absoluta local; **las rutas de red (UNC o unidades de red) se rechazan** y cualquier destino distinto de
+la carpeta de respaldos de la app exige el código F7-04 (428 sin código); `GET /api/backups/destinations`
+→ `{sugeridos:[{ruta, etiqueta}]}` (Documentos\Respaldos Perchas y unidades extraíbles);
+`POST /api/backups/import` (multipart, campo `archivo`, `.pcbk`, máximo 256 MB) → `{id, creado_en,
+tamano_bytes, valido}`; tras restaurar se fuerzan el modo real apagado en todas las redes y la aprobación
+por publicación activa; validar `{frase_de_paso?}`
 (sin frase solo se comprueba la huella del archivo); restaurar `{confirmacion:"RESTAURAR",
 frase_de_paso, codigo?}`.
 

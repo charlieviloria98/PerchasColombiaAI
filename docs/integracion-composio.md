@@ -4,8 +4,10 @@ Decisiones: ADR-009 (WhatsApp asistido), ADR-021 (aprobación por publicación),
 ADR-023 (TikTok asistido, fotos de Instagram con `image_file`, proyecto y clave exclusivos).
 Informe de origen: `02_Investigacion_APIs\Composio.md` (bóveda).
 
-Estado: **el modo real sigue apagado por defecto**. Mientras esté apagado, la app usa el simulador y
-no llama nunca a Composio.
+Estado: **el modo real sigue apagado por defecto y es POR RED** (ADR-024). Mientras una red esté en
+simulador, la app usa el simulador para ella y no llama nunca a Composio. Solo el dueño lo activa, con
+`scripts\Activar-ModoReal.ps1 -Red facebook` (frase escrita a mano, app cerrada); el panel solo puede
+volver a simulador (**Conexiones > Publicación real > Volver a simulador**).
 
 ---
 
@@ -63,14 +65,14 @@ mayo de 2026. Por eso se usa un proyecto **solo para Perchas**, una clave **nuev
 
 ## Paso 4. Pegar la clave en el panel
 
-1. En el panel de Perchas, vaya a **Configuración → Composio**.
-2. Pegue la clave y pulse **Guardar**.
+1. En el panel de Perchas, vaya a **Conexiones** → tarjeta **Composio**.
+2. Pegue la clave y pulse **Guardar clave** (el panel puede pedirle el código de confirmación de la ventana del lanzador).
 3. La clave se guarda en el **Administrador de credenciales de Windows**. Nunca se vuelve a
    mostrar, ni en pantalla ni en los registros.
 
 ## Paso 5. Elegir qué cuenta usar en cada red
 
-1. En la misma pantalla pulse **Ver cuentas**. Verá las cuentas conectadas en Composio, con su
+1. En la misma tarjeta pulse **Actualizar estado** para ver las cuentas. Verá las cuentas conectadas en Composio, con su
    estado y las páginas disponibles.
 2. Para **Facebook** elija la cuenta y su **página**. Para **Instagram** elija la cuenta.
 3. Pulse **Guardar elección**. Solo se puede elegir una cuenta que esté `ACTIVE`.
@@ -80,7 +82,8 @@ mayo de 2026. Por eso se usa un proyecto **solo para Perchas**, una clave **nuev
 ## Paso 6. Probar sin riesgo (piloto en Facebook)
 
 1. Con el **modo real apagado**, todo sigue en simulador: no se publica nada de verdad.
-2. Cuando usted decida activar el modo real, empiece **solo con Facebook**.
+2. Cuando usted decida activar el modo real, empiece **solo con Facebook**
+   (`.\scripts\Activar-ModoReal.ps1 -Red facebook`). Instagram sigue en simulador.
 3. Cada publicación le pedirá su **aprobación** (vista previa, texto y red). Si no la aprueba antes
    de la franja, esa publicación se omite; nunca sale sola.
 4. Después de publicar, la app comprueba en la red que la publicación existe y guarda su enlace. Solo
@@ -117,7 +120,7 @@ Otros avisos posibles:
 
 ## Cómo revocar el acceso
 
-1. En el panel pulse **Desconectar Composio**: borra la clave y la elección de cuentas **de este
+1. En **Conexiones** → Composio pulse **Desconectar Composio**: borra la clave y la elección de cuentas **de este
    equipo**.
 2. **La revocación real se hace en Composio**: entre al proyecto **Perchas**, **elimine la clave de
    API** y, si quiere cortar el acceso a las redes, **desconecte allí** Instagram y Facebook.
@@ -291,5 +294,5 @@ Todo está centralizado para ajustarlo fácil: argumentos en `tools.py`, respues
 
 1. Con el modo real apagado, guarde la clave y elija cuentas (endpoints de arriba).
 2. Pruebe una lectura: `GET /api/composio/accounts` confirma la forma de `connected_accounts`.
-3. Con el modo real encendido solo para Facebook y una publicación aprobada, revise en el registro de
+3. Con el modo real encendido solo para Facebook (`GET /api/real-mode` lo muestra por red) y una publicación aprobada, revise en el registro de
    Composio los argumentos y la respuesta reales y corrija `tools.py` y el falso de pruebas si difieren.

@@ -3,8 +3,11 @@
 Sistema local de automatización de contenido para redes sociales. Corre solo en tu PC
 (`127.0.0.1`), sin exponer puertos a Internet.
 
-Estado: **Fase 1 - Cimientos seguros** (backend con sesión por token de arranque, configuración
-por capas y controles F1-xx; sin integraciones externas).
+Estado: **listo para la entrega y el piloto en Facebook**. Backend FastAPI con sesión por token de
+arranque, motor de automatización con aprobación del dueño por publicación, IA (Claude), integración
+con Google (Drive, Calendar) y Composio (Facebook, Instagram), WhatsApp y TikTok asistidos, analítica,
+respaldos cifrados y panel React que el propio backend sirve en `http://127.0.0.1:8765/`. Todo se
+entrega en **modo simulador**; el modo real se activa **por red** con `scripts\Activar-ModoReal.ps1`.
 
 ## Inicio rápido
 Documentación de entrega para el dueño (lenguaje sencillo, en `docs/entrega/`):
@@ -20,15 +23,20 @@ Documentación de entrega para el dueño (lenguaje sencillo, en `docs/entrega/`)
 
 Resumen de tres comandos (PowerShell, dentro de la carpeta del proyecto):
 ```powershell
-.\scripts\install.ps1          # una sola vez: instala y comprueba el equipo
+.\scripts\install.ps1          # una sola vez: instala, compila el panel, comprueba FFmpeg y crea los accesos del Escritorio
 .\scripts\Iniciar-Perchas.ps1  # abrir la app (no cierre esa ventana: ahí aparece el código de confirmación)
 .\scripts\Pausar-Perchas.ps1   # pausa de emergencia (con -Reanudar se levanta)
 ```
+`install.ps1 -Comprobar` revisa Node, FFmpeg, el panel y los accesos directos sin cambiar nada.
+Modo real por red (solo el dueño, con la app cerrada): `.\scripts\Activar-ModoReal.ps1 -Red facebook`
+y `.\scripts\Desactivar-ModoReal.ps1 -Red facebook`.
 La app se entrega en modo SIMULADOR (no publica nada real hasta que el dueño autorice el modo real).
 
 ## Requisitos
 - Windows 10, Python 3.12 en `C:\Users\ADMIN\AppData\Local\Programs\Python\Python312\python.exe`
 - PowerShell 5.1
+- Node 20.19+ o 22.12+ (compila el panel) y FFmpeg/FFprobe (`winget install Gyan.FFmpeg`, o
+  `PERCHAS_FFMPEG_DIR`)
 - Recomendado (el instalador lo comprueba y avisa): cuenta de Windows con contraseña o PIN,
   BitLocker activo y Microsoft Edge.
 
@@ -46,7 +54,7 @@ No hay usuario ni contraseña, pero tampoco se puede usar la API sin autenticars
 2. El lanzador verifica que el puerto es de su proceso, lee y borra el archivo y abre
    `http://127.0.0.1:8765/bootstrap?t=<token>`.
 3. El backend lo canjea una sola vez por una cookie de sesión (`HttpOnly; SameSite=Strict`) y
-   redirige al panel. Sin esa cookie toda la API responde 401 ("abre Perchas desde el acceso
+   redirige al panel (`frontend\dist`, o la carpeta de `PERCHAS_PANEL_DIR`). Sin esa cookie toda la API responde 401 ("abre Perchas desde el acceso
    directo").
 
 ### Perfil de navegador dedicado

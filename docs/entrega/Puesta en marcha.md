@@ -17,9 +17,14 @@ Antes de empezar, lea `Manual de usuario.md` (al menos las secciones 3, 5 y 6).
 - [ ] Debe ver el panel con el menú a la izquierda (Dashboard, Por aprobar, Calendario...) y la cinta
   amarilla **SIMULADOR**.
 
-**Si en lugar del panel ve una página casi vacía que dice "El panel estará disponible en la Fase 7"**:
-la parte visual todavía no está conectada a esta instalación. Avise a la persona técnica: esto debe
-resolverse antes de seguir (ver `Limitaciones y pendientes.md`, punto 1).
+**Si ve el aviso "Falta compilar el panel: ejecute install.ps1"**: el panel todavía no está compilado
+en esta instalación. Ejecute `.\scripts\install.ps1` (compila el panel con Node y crea los accesos
+directos del Escritorio) y vuelva a abrir Perchas. Para comprobar sin cambiar nada:
+`.\scripts\install.ps1 -Comprobar` (revisa Node, FFmpeg, el panel y los accesos directos).
+
+El programa sirve el panel por sí mismo en `http://127.0.0.1:8765/`; no hay que instalar nada más.
+El acceso directo **Perchas Colombia AI** del Escritorio abre la app; **Pausar Perchas**, la pausa de
+emergencia.
 
 ---
 
@@ -33,14 +38,16 @@ La IA se paga por uso, con su propia cuenta de Anthropic.
 - [ ] En la misma consola, ponga un **límite de gasto mensual** que usted pueda pagar tranquilo.
   Este es su **freno externo**: la app también tiene su propio tope, pero el de Anthropic es la última
   barrera.
-- [ ] Revise cuánto está dispuesto a gastar y colóquelo después en **Configuración > IA > Tope de
-  consumo mensual**. Al 80 % la app avisa; al 100 % deja de generar textos.
+- [ ] En el panel, vaya a **Conexiones > Inteligencia artificial**, pegue la clave y pulse **Guardar
+  clave**. El panel le pedirá el **código de confirmación** (aparece en la ventana del lanzador).
+  La clave se guarda solo en el Administrador de credenciales de Windows (servicio
+  `PerchasColombiaAI`, nombre `anthropic_api_key`), nunca se vuelve a mostrar y se usa de inmediato,
+  sin reiniciar. Para quitarla use **Quitar clave** (también pide código).
+- [ ] Ponga el tope mensual en **Configuración > IA > Tope de consumo mensual**. Al 80 % la app
+  avisa; al 100 % deja de generar textos.
 
-**Dónde se guarda la clave.** La app lee la clave desde el Administrador de credenciales de Windows
-(servicio `PerchasColombiaAI`, nombre `anthropic_api_key`). **En esta versión no hay una pantalla
-para pegarla**; la guarda la persona técnica con usted presente, sin enviarla por chat. Hasta que no
-esté guardada, y mientras el modo real esté apagado, la app usa el simulador de textos. Ver
-`Limitaciones y pendientes.md`.
+Mientras ninguna red esté en modo real, la app usa el simulador de textos aunque la clave esté
+guardada (la IA real solo se usa cuando alguna red está en real).
 
 ---
 
@@ -121,8 +128,7 @@ la app le pide "publica esto" cuando usted aprueba. La guía completa está en
 - [ ] Compruebe que la tarjeta de Facebook diga **Funcionando**.
 
 **Recomendación para el piloto:** deje la cuenta de **Instagram** sin elegir hasta después de que
-Facebook funcione. El modo real es global (no existe un interruptor solo para Facebook), así que
-durante el piloto **rechace en "Por aprobar" las pestañas de Instagram**; solo apruebe Facebook.
+Facebook funcione. El modo real es **por red** (ver el paso 9): en el piloto solo se activa Facebook.
 
 ---
 
@@ -186,10 +192,17 @@ Hasta que el abogado revise, los documentos legales son **borradores**.
 
 ## Paso 8. Respaldo inicial
 
-- [ ] Haga un primer respaldo en **Respaldos > Crear respaldo ahora** (frase de paso de 12 o más
-  caracteres, guardada en un lugar seguro).
+- [ ] Haga un primer respaldo en **Respaldos > Crear respaldo ahora** (frase de paso de **12 o más
+  caracteres**, guardada en un lugar seguro). Sin destino se guarda en la carpeta de respaldos de la
+  app. El panel sugiere **Documentos\Respaldos Perchas** y las unidades USB conectadas; guardar en
+  cualquier otra carpeta pide el código de confirmación. Las carpetas de red no se admiten: copie el
+  archivo a la red a mano si lo necesita.
 - [ ] Copie el archivo a un USB o a otra unidad.
 - [ ] Use **Comprobar** con la frase de paso para verificarlo.
+- [ ] Para llevar un respaldo a otro computador: en el equipo nuevo use **Importar respaldo** (archivo
+  `.pcbk`); queda listo para restaurar con su frase de paso y el código. Al restaurar, el modo real
+  queda apagado en todas las redes, la aprobación por publicación vuelve a estar activa y la
+  automatización queda en pausa.
 
 ---
 
@@ -224,25 +237,25 @@ Condiciones previas (todas):
 - [ ] **Autorización expresa y por escrito de usted**, registrada en la Bitácora del proyecto (la
   regla de seguridad F8-10 exige esa autorización antes de la primera publicación real).
 
-**Cómo y quién activa el modo real (explicado tal como está hoy en el programa)**
+**Cómo y quién activa el modo real (ADR-024: por red y fuera del navegador)**
 
 1. **Quién decide:** solo usted, el dueño, con su autorización por escrito.
-2. **Cómo se activa:** en esta versión, el modo real **no se puede encender desde el panel ni desde la
-   API del programa**. Si se intenta, el programa lo rechaza con un mensaje que dice que "Activar el
-   modo real exige una confirmación adicional" y que la app permanece en modo simulador. Esto es a
-   propósito, como seguro.
-3. **Qué significa en la práctica:** hoy la única forma es **fuera de la app**, hecha por una persona
-   técnica de su confianza: un cambio del valor guardado `modo_real` o una modificación del
-   programa. El programa lee ese valor y solo lo considera encendido si es exactamente "verdadero".
-   Los documentos existentes (`docs\integracion-composio.md`, el Contrato de la API y el modelo de
-   amenazas) dicen que debería activarse con el código de confirmación y su autorización, pero ese
-   camino **todavía no está construido**. Pida a la persona técnica que lo confirme con usted antes
-   de actuar.
-4. **Qué cambia al encenderlo (todo a la vez):** la IA pasa a usar Claude de verdad (con costo), la
-   app puede publicar en Facebook e Instagram vía Composio y las métricas empiezan a leerse de las
-   redes. No existe un interruptor solo para Facebook.
-5. **Cómo se vuelve atrás:** pulse **Pausar todo** de inmediato (o use `.\scripts\Pausar-Perchas.ps1`)
-   y pida a la persona técnica que vuelva a apagar el modo real.
+2. **Cómo se activa:** red por red, con un script en su computador, **con Perchas cerrada**:
+   `.\scripts\Activar-ModoReal.ps1 -Red facebook` (también `instagram`, `whatsapp`, `tiktok`).
+   El script le explica qué significa y le pide **escribir a mano** la frase exacta
+   `ACTIVAR FACEBOOK EN REAL` (nunca se acepta por parámetro). El cambio queda en la auditoría
+   firmada. El panel y la API **no pueden activarlo**.
+3. **Qué cambia al encenderlo para esa red:** lo que usted apruebe para esa red se publica de verdad
+   (en WhatsApp y TikTok el programa deja el paquete listo en Drive y usted publica desde el celular).
+   Las publicaciones de esa red que ya estaban aprobadas en simulador **vuelven a "Por aprobar"** con
+   el motivo "cambio a modo real: vuelva a aprobar". La IA usa Claude de verdad (con costo) en cuanto
+   alguna red está en real. Cada publicación sigue necesitando su aprobación y los límites diarios
+   siguen vigentes.
+4. **Cómo se ve:** en **Conexiones > Publicación real** y en la cinta superior se ve qué redes están en real
+   (la cinta **SIMULADOR** solo se muestra si ninguna lo está).
+5. **Cómo se vuelve atrás:** desde el panel (**Conexiones > Publicación real**, botón de volver a simulador
+   de esa red, sin código) o con `.\scripts\Desactivar-ModoReal.ps1 -Red facebook`. Ante una
+   emergencia pulse **Pausar todo** (o use `.\scripts\Pausar-Perchas.ps1`).
 
 **Cuando esté activado, haga la prueba así:**
 
@@ -265,10 +278,10 @@ Solo después de varios días sin problemas, evalúe conectar Instagram siguiend
 
 | Usted | La persona técnica |
 |---|---|
-| Crear la clave de Claude, poner el tope de gasto | Guardar la clave en el Administrador de credenciales |
+| Crear la clave de Claude, poner el tope de gasto y pegar la clave en el panel | Instalar y compilar el panel (`install.ps1`) |
 | Crear el proyecto de Google y la cuenta dedicada | Instalar, actualizar y verificar el programa |
-| Escribir y aprobar el documento maestro | Conectar el panel |
-| Crear el proyecto y la clave de Composio y pegarla en el panel | Encender el modo real cuando usted lo autorice por escrito |
+| Escribir y aprobar el documento maestro | Verificar que el panel abre y las conexiones funcionan |
+| Crear el proyecto y la clave de Composio y pegarla en el panel | Acompañarle al ejecutar `Activar-ModoReal.ps1` (la frase la escribe usted) |
 | Activar BitLocker y la contraseña | Corregir fallos |
 | Completar la política y llevarla al abogado | Mantener iguales las copias de la política |
 | Aprobar cada publicación | |
