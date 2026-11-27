@@ -40,6 +40,10 @@ DEFAULT_MAX_BODY_BYTES: Final[int] = 1_000_000  # 1 MB
 DEFAULT_BODY_TIMEOUT: Final[float] = 15.0  # segundos para recibir el cuerpo completo
 BOOTSTRAP_PATH: Final[str] = "/bootstrap"
 HEALTH_PATH: Final[str] = "/api/health"
+#: Retorno de Google (P-11). La cookie SameSite=Strict no viaja en esa redirección entre sitios.
+OAUTH_CALLBACK_PATH: Final[str] = "/api/oauth/google/callback"
+#: Continuación del callback CON sesión: exige navegación del mismo origen (Sec-Fetch-Site).
+OAUTH_COMPLETE_PATH: Final[str] = "/api/oauth/google/complete"
 SESSION_REQUIRED_MESSAGE: Final[str] = (
     "Sesión no válida. Abre Perchas desde el acceso directo del escritorio "
     "(o con scripts\\Iniciar-Perchas.ps1)."
@@ -163,12 +167,29 @@ class SecurityMiddleware:
 
     @staticmethod
     def _is_exempt(scope: Scope, path: str, method: str) -> bool:
-        """Rutas sin sesión: canje del token de arranque y salud mínima (solo lectura)."""
+        """Rutas sin sesión: canje del token de arranque, salud mínima y retorno de Google.
+
+        El callback de Google (P-11, auditoría Fases 3-6) se exime con coincidencia EXACTA: solo
+        ``GET`` y la ruta literal (sin prefijo, sin barra final, sin cambio de mayúsculas). La
+        exención solo omite la comprobación de sesión: Host, límites y cabeceras siguen
+        aplicándose. El handler sin sesión solo aparca el código ligado al ``state``; el canje
+        ocurre en ``/complete``, que NO está exento.
+        """
         if scope["type"] != "http":
             return False
         if path == BOOTSTRAP_PATH:
             return method == "GET"
+        if path == OAUTH_CALLBACK_PATH:
+            return method == "GET"
         return path == HEALTH_PATH and method in ("GET", "HEAD")
+
+    @staticmethod
+    def _navigation_site_ok(scope: Scope) -> bool:
+        """``/complete``: solo navegación del mismo origen o escrita a mano (``none``)."""
+        values = SecurityMiddleware._header_values(scope, "sec-fetch-site")
+        return not values or (
+            len(values) == 1 and values[0].strip().lower() in ("same-origin", "none")
+        )
 
     @staticmethod
     def _sec_fetch_site_ok(scope: Scope) -> bool:
@@ -286,6 +307,23 @@ class SecurityMiddleware:
             return
         if session_id is not None:
             scope.setdefault("state", {})["session_id"] = session_id
+
+        # 2b. /complete canjea un código con la sesión: otras páginas de 127.0.0.1:<otro puerto>
+        # son del mismo sitio y sí envían la cookie Strict, así que se exige same-origin o none.
+        if (
+            scope["type"] == "http"
+            and path == OAUTH_COMPLETE_PATH
+            and not self._navigation_site_ok(scope)
+        ):
+            await self._reject(
+                scope,
+                receive,
+                wrapped,
+                403,
+                "origen_invalido",
+                "Origen de la petición no permitido.",
+            )
+            return
 
         # 3. Peticiones que cambian estado: Origin, Sec-Fetch-Site, CSRF y Content-Type.
         needs_csrf = scope["type"] == "websocket" or method not in SAFE_METHODS
