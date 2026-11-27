@@ -17,6 +17,7 @@ from app.ai.factory import (
     build_copy_service_factory,
     load_ia_config,
 )
+from app.ai.models import AuthorizedFacts
 from app.api import ai_settings as ai_settings_api
 from app.api import automation as automation_api
 from app.api import bootstrap, csrf, health, root
@@ -37,9 +38,12 @@ from app.core.netbind import bind_exclusive_socket
 from app.core.secrets import KeyringSecretStore, SecretStore
 from app.core.security import SecurityMiddleware, generate_csrf_token
 from app.core.session import BootstrapTokenStore, SessionStore
+from app.integrations.base import PublisherPort
+from app.models.enums import Platform
 from app.schemas.settings import IaConfig
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
+from app.wiring.install import Wiring, WiringOptions
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +59,7 @@ def create_app(
     bootstrap_sink: BootstrapSink | None = None,
     secret_store: SecretStore | None = None,
     start_automation: bool = False,
+    integrations: WiringOptions | None = None,
 ) -> FastAPI:
     """Fábrica de la aplicación. Importar este módulo no tiene efectos secundarios.
 
@@ -64,6 +69,9 @@ def create_app(
     verifica al arrancar (F1-11); si está rota se avisa y la automatización queda en pausa.
     La cadena de ``job_events`` (mismo ``k_audit``, M-05) se verifica igual. Con
     ``start_automation=True`` (producción) se recupera lo vencido y arranca el scheduler.
+    Con ``integrations`` (producción: ``WiringOptions()``) se conectan Google, Composio, el
+    planificador, las aprobaciones, la analítica y el código de confirmación (``app.wiring``);
+    requiere ``secret_store``. Sin él la aplicación queda como antes (módulos sin conectar).
     """
     settings = settings or get_settings()
     settings.ensure_dirs()
@@ -72,6 +80,8 @@ def create_app(
     csrf_key = generate_csrf_token()
     sessions = SessionStore(csrf_key, app_clock)
     bootstrap_store = BootstrapTokenStore(app_clock)
+    if integrations is not None and secret_store is None:
+        raise ValueError("Las integraciones necesitan un almacén de secretos (secret_store).")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -98,15 +108,22 @@ def create_app(
                     "Cadena de job_events rota: automatización en pausa",
                     extra={"evento_id": job_verification.broken_event_id},
                 )
+        wiring: Wiring | None = getattr(app.state, "wiring", None)
+        if wiring is not None:
+            await run_in_threadpool(wiring.on_startup)  # P-17: reglas de prioridad, limpieza
         # El token de arranque se emite cuando todo está listo: su reloj de 120 s empieza aquí.
         token = bootstrap_store.issue()
         if bootstrap_sink is not None:
             bootstrap_sink(token)
         if start_automation:
             await run_in_threadpool(app.state.automation.start)
+            if wiring is not None:
+                await run_in_threadpool(wiring.start_jobs)  # P-12 / P-26
         try:
             yield
         finally:
+            if wiring is not None:
+                await run_in_threadpool(wiring.stop_jobs)
             await run_in_threadpool(app.state.automation.shutdown)
             logger.info("Deteniendo Perchas Colombia AI")
             sessions.revoke_all()
@@ -136,13 +153,29 @@ def create_app(
     app.state.audit_chain_ok = True
     app.state.automation_paused = False
     app.state.job_events_chain_ok = True
+    wiring: Wiring | None = None
+    real_publishers: dict[Platform, PublisherPort] | None = None
+    if integrations is not None and secret_store is not None:
+        wiring = Wiring(app, secret_store, integrations)
+        real_publishers = wiring.install_early()  # P-21: Composio ANTES del motor
+        app.state.wiring = wiring
+
+    def base_facts() -> AuthorizedFacts:
+        """Datos autorizados del documento aprobado (I-01): los mismos que usa el planificador."""
+        planning = getattr(app.state, "planning", None)
+        return planning.facts_provider() if planning is not None else AuthorizedFacts()
+
     app.state.automation = AutomationEngine(
         factory=app.state.session_factory,
         clock=app_clock,
         data_dir=settings.db_dir,
         external_pause=lambda: bool(getattr(app.state, "automation_paused", True)),
         audit_key_provider=lambda: getattr(app.state, "audit_key", None),
-        revalidators=[PromotionCampaignRevalidator(), build_copy_revalidator(app_clock)],
+        real_publishers=real_publishers,
+        revalidators=[
+            PromotionCampaignRevalidator(),
+            build_copy_revalidator(app_clock, base_facts),
+        ],
     )
 
     def ia_config() -> IaConfig:
@@ -179,6 +212,8 @@ def create_app(
     app.include_router(ai_settings_api.router)  # ANTES del generico /api/settings/{clave}
     app.include_router(settings_api.router)
     app.include_router(automation_api.router)
+    if wiring is not None:
+        wiring.install_late()  # ANTES de bootstrap y root (la ruta comodín del panel va al final)
     app.include_router(bootstrap.router)
     app.include_router(root.router)
     return app
@@ -198,6 +233,7 @@ def run() -> None:
         bootstrap_sink=FileBootstrapSink(settings.bootstrap_token_path),
         secret_store=KeyringSecretStore(),
         start_automation=True,
+        integrations=WiringOptions(),
     )
     sock = bind_exclusive_socket(settings.host, settings.port)  # F1-06
     config = uvicorn.Config(
