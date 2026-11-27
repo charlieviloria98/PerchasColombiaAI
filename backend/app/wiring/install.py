@@ -48,8 +48,9 @@ from app.integrations.composio.publisher import build_composio_publishers
 from app.integrations.composio.runtime import ComposioRuntime, install_composio
 from app.integrations.google.runtime import GoogleRuntime, install_google
 from app.media.adapter import MediaAdapter
+from app.media.toolpin import IntegrityEvent, add_integrity_listener
 from app.media.workdir import WorkDir, sweep_orphans
-from app.models.enums import Platform
+from app.models.enums import NotificationLevel, Platform
 from app.planning.ports import MediaAdapterPort
 from app.planning.runtime import PlanningRuntime
 from app.planning.wiring import install_planning
@@ -57,6 +58,7 @@ from app.services.assisted_approvals_adapter import ApprovalsAssistedAdapter, jo
 from app.services.assisted_package_service import AssistedPackageService
 from app.services.campaign_service import CampaignService
 from app.services.drive_poller import register_google_jobs
+from app.services.notification_service import create_notification_once
 from app.services.priority_adjustment import PriorityAdjuster
 from app.wiring.adapters import (
     ComposioMetricsAdapter,
@@ -72,6 +74,9 @@ from app.wiring.media_store import DEFAULT_TTL, AdaptedMediaStore
 logger = logging.getLogger(__name__)
 
 MAINTENANCE_JOB_ID = "integracion-mantenimiento"
+FFMPEG_CHANGED_TITLE = (
+    "FFmpeg cambió: vuelva a ejecutar install.ps1 para registrar la nueva versión"
+)
 MAINTENANCE_MINUTES = 30
 SOURCES_MAX_AGE = timedelta(hours=2)
 
@@ -107,6 +112,7 @@ class Wiring:
         self.google: GoogleRuntime
         self.package_service: AssistedPackageService
         self.scheduler: BackgroundScheduler | None = None
+        self._remove_integrity_listener: Callable[[], None] | None = None
         self._sources: WorkDir | None = None
 
     # ------------------------------------------------------------------ 1. antes del motor
@@ -121,6 +127,7 @@ class Wiring:
             audit_key_provider=lambda: getattr(app.state, "audit_key", None),
         )
         app.state.confirmation = self.confirmation
+        self._remove_integrity_listener = add_integrity_listener(self._on_ffmpeg_integrity)
         self.media_store = AdaptedMediaStore(
             settings.data_dir / "adaptadas",
             app.state.clock,
@@ -247,7 +254,31 @@ class Wiring:
         analytics: AnalyticsRuntime = self.app.state.analytics
         analytics.start_jobs(self.app)  # P-26
 
+    def _on_ffmpeg_integrity(self, event: IntegrityEvent) -> None:
+        """P-02: un fallo de integridad de FFmpeg/FFprobe avisa con una notificación CRÍTICA."""
+        try:
+            with self.app.state.session_factory() as session:
+                create_notification_once(
+                    session,
+                    self.app.state.clock,
+                    level=NotificationLevel.CRITICA,
+                    title=FFMPEG_CHANGED_TITLE,
+                    message=(
+                        f"{event.tool} no superó la verificación ({event.reason}). Mientras no se "
+                        "registre la nueva versión no se adaptan videos ni imágenes."
+                    ),
+                    entity_type="ffmpeg",
+                    entity_id=event.tool,
+                )
+                session.commit()
+        except Exception:
+            logger.exception("No se pudo crear el aviso de integridad de FFmpeg")
+
     def stop_jobs(self) -> None:
+        remove = self._remove_integrity_listener
+        if remove is not None:
+            remove()
+            self._remove_integrity_listener = None
         analytics: AnalyticsRuntime | None = getattr(self.app.state, "analytics", None)
         if analytics is not None:
             analytics.stop_jobs()
