@@ -155,9 +155,17 @@ class SafeHttpClient:
         max_redirects: int = MAX_REDIRECTS,
         transport: httpx.AsyncBaseTransport | None = None,
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        allowed_host_suffixes: Iterable[str] = (),
     ) -> None:
         self._max_response_bytes = max_response_bytes
         self.allowed_hosts = frozenset(h.strip().lower() for h in allowed_hosts)
+        # Sufijos de dominio de proveedores conocidos (p. ej. almacenamiento con URL
+        # prefirmada, cuyo host exacto cambia en cada respuesta). Cada sufijo empieza por
+        # ``.`` y exige al menos una etiqueta delante: ``x.s3.amazonaws.com`` sí;
+        # ``amazonaws.com.evil.net`` y ``evilamazonaws.com`` no.
+        self.allowed_host_suffixes = tuple(
+            sorted({s.strip().lower() for s in allowed_host_suffixes if s.strip().startswith(".")})
+        )
         self._resolver = resolver
         self._max_redirects = max_redirects
         self._client = httpx.AsyncClient(
@@ -178,9 +186,15 @@ class SafeHttpClient:
         if parsed.port not in (None, 443):
             raise BlockedRequestError("Puerto de destino no permitido.")
         host = parsed.host.lower().rstrip(".")
-        if host not in self.allowed_hosts:
+        if host not in self.allowed_hosts and not self._matches_suffix(host):
             raise BlockedRequestError("El destino no está en la lista de servicios permitidos.")
         return parsed
+
+    def _matches_suffix(self, host: str) -> bool:
+        return any(
+            host.endswith(suffix) and len(host) > len(suffix)
+            for suffix in self.allowed_host_suffixes
+        )
 
     async def _check_resolution(self, url: httpx.URL) -> None:
         host = url.host

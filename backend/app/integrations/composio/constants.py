@@ -1,0 +1,82 @@
+"""Constantes de la integración con Composio: hosts, herramientas, claves y límites."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Final
+
+# --- Red (lista blanca de core/http.py) ---------------------------------------------------------
+API_HOST: Final[str] = "backend.composio.dev"
+BASE_URL: Final[str] = f"https://{API_HOST}/api/v3.1"
+COMPOSIO_HOSTS: Final[frozenset[str]] = frozenset({API_HOST})
+
+#: Almacenamiento con URL prefirmada para ``/files/upload/request``. El host exacto cambia en
+#: cada respuesta (informe: S3, Azure o R2), así que se valida por SUFIJO de proveedor conocido.
+#: Se usa solo en el cliente de subida, que NUNCA recibe la clave de Composio.
+STORAGE_HOST_SUFFIXES: Final[tuple[str, ...]] = (
+    ".amazonaws.com",
+    ".r2.cloudflarestorage.com",
+    ".blob.core.windows.net",
+)
+
+# --- Versión de las herramientas (fijada con fecha; configurable en ``settings``) ---------------
+#: Ejemplo del informe (docs de Composio). NO CONFIRMADO que sea la versión vigente de los
+#: toolkits de Instagram y Facebook: el dueño/soporte puede ajustarla sin tocar código.
+DEFAULT_TOOLKIT_VERSION: Final[str] = "20250909_00"
+
+# --- Secretos y claves de ``settings`` ----------------------------------------------------------
+SECRET_API_KEY: Final[str] = "composio.api_key"  # noqa: S105 - nombre, no valor
+KEY_ACCOUNTS: Final[str] = "composio.accounts"
+KEY_CONFIG: Final[str] = "composio.config"
+KEY_PUB_PREFIX: Final[str] = "composio.pub."
+KEY_ASSISTED_PREFIX: Final[str] = "assisted.pkg."
+
+# --- Herramientas (slugs) -----------------------------------------------------------------------
+FB_PHOTO: Final[str] = "FACEBOOK_CREATE_PHOTO_POST"
+FB_VIDEO: Final[str] = "FACEBOOK_CREATE_VIDEO_POST"
+FB_REEL: Final[str] = "FACEBOOK_PUBLISH_PAGE_REEL"
+FB_GET_POST: Final[str] = "FACEBOOK_GET_POST"
+FB_PAGE_POSTS: Final[str] = "FACEBOOK_GET_PAGE_POSTS"
+FB_LIST_PAGES: Final[str] = "FACEBOOK_LIST_MANAGED_PAGES"
+FB_POST_INSIGHTS: Final[str] = "FACEBOOK_GET_POST_INSIGHTS"
+IG_CREATE: Final[str] = "INSTAGRAM_POST_IG_USER_MEDIA"
+IG_PUBLISH: Final[str] = "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH"
+IG_GET_MEDIA: Final[str] = "INSTAGRAM_GET_IG_MEDIA"
+IG_USER_MEDIA: Final[str] = "INSTAGRAM_GET_IG_USER_MEDIA"
+IG_LIMIT: Final[str] = "INSTAGRAM_GET_IG_USER_CONTENT_PUBLISHING_LIMIT"
+IG_INSIGHTS: Final[str] = "INSTAGRAM_GET_IG_MEDIA_INSIGHTS"
+IG_USER_INFO: Final[str] = "INSTAGRAM_GET_USER_INFO"
+
+#: Herramientas obsoletas según el informe: no se usan nunca.
+DEPRECATED_TOOLS: Final[frozenset[str]] = frozenset(
+    {
+        "INSTAGRAM_CREATE_MEDIA_CONTAINER",
+        "INSTAGRAM_CREATE_POST",
+        "INSTAGRAM_GET_POST_STATUS",
+        "INSTAGRAM_GET_POST_INSIGHTS",
+        "INSTAGRAM_GET_USER_MEDIA",
+        "FACEBOOK_UPLOAD_PHOTO",
+    }
+)
+
+# --- Tiempos y límites --------------------------------------------------------------------------
+READ_TIMEOUT: Final[float] = 20.0
+WRITE_TIMEOUT: Final[float] = 90.0
+VIDEO_PUBLISH_TIMEOUT: Final[float] = 330.0
+UPLOAD_TIMEOUT: Final[float] = 300.0
+MAX_UPLOAD_BYTES: Final[int] = 100 * 1024 * 1024
+MAX_RESPONSE_BYTES: Final[int] = 2 * 1024 * 1024
+READ_ATTEMPTS: Final[int] = 3
+MAX_BACKOFF_SECONDS: Final[float] = 16.0
+MAX_RETRY_AFTER_SECONDS: Final[float] = 3600.0
+#: Los contenedores de Instagram caducan en menos de 24 h: se usa un margen.
+CONTAINER_TTL: Final[timedelta] = timedelta(hours=23)
+#: Tras un envío dudoso, los logs de Composio pueden tardar en aparecer.
+LOG_LAG_GRACE: Final[timedelta] = timedelta(minutes=5)
+LOG_WINDOW_SKEW: Final[timedelta] = timedelta(minutes=2)
+#: Como mucho DOS envíos de escritura por publicación (el original y un reintento confirmado).
+MAX_WRITE_ATTEMPTS: Final[int] = 2
+#: Comprobaciones sin respuesta antes de avisar al dueño.
+NOTIFY_AFTER_UNKNOWN_CHECKS: Final[int] = 3
+IG_PUBLISH_WAIT_IMAGE: Final[int] = 60
+IG_PUBLISH_WAIT_VIDEO: Final[int] = 300
