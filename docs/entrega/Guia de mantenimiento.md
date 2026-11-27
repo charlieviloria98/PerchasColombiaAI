@@ -245,7 +245,18 @@ afectada queda **omitida** con el motivo "herramienta multimedia" y no se public
 4. Para un archivo concreto que siga fallando: puede estar dañado, ser demasiado largo para esa red o no
    cumplir el formato (la pantalla da el motivo). Pruebe con otro archivo.
 
-El instalador **no** comprueba FFmpeg (pendiente P-03).
+`install.ps1` comprueba FFmpeg y FFprobe (P-03), **registra su huella SHA-256** y, si se ejecuta como
+administrador, configura el firewall que les bloquea la red (P-02). `.\scripts\install.ps1 -Comprobar`
+informa el estado de FFmpeg, de la huella y del firewall sin cambiar nada.
+
+**Cuando WinGet actualice FFmpeg.** La app solo ejecuta el FFmpeg cuya huella está registrada. Tras una
+actualización aparece una notificación **crítica** en el panel: «FFmpeg cambió: vuelva a ejecutar
+install.ps1 para registrar la nueva versión», y mientras tanto no se adaptan videos ni imágenes. Haga esto:
+
+1. Cierre Perchas y ejecute `.\scripts\install.ps1` (vuelve a registrar la huella del FFmpeg nuevo).
+2. Abra PowerShell **como administrador** y ejecute `.\scripts\Configurar-Firewall-FFmpeg.ps1`
+   (actualiza las reglas de bloqueo a la nueva ruta). Para solo revisar: añada `-Comprobar`.
+3. Abra Perchas de nuevo y compruebe con `.\scripts\install.ps1 -Comprobar`.
 
 ### 6.8. Otras situaciones frecuentes
 

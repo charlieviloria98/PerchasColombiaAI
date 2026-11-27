@@ -126,6 +126,7 @@ $PanelIndex = Join-Path $Frontend 'dist\index.html'
 $DesktopDir = [Environment]::GetFolderPath('Desktop')
 if ($env:PERCHAS_DESKTOP_DIR) { $DesktopDir = $env:PERCHAS_DESKTOP_DIR }
 $ShortcutNames = @('Perchas Colombia AI', 'Pausar Perchas')
+$FirewallScript = Join-Path $PSScriptRoot 'Configurar-Firewall-FFmpeg.ps1'
 
 # Vite 7 exige Node 20.19+ o 22.12+. Devuelve $null si no hay Node o la version no sirve.
 function Test-NodeVersion {
@@ -187,6 +188,13 @@ if ($Comprobar) {
     if ($nv) { Write-Ok "Node $nv" } else { $missing++; Write-Host '  [FALTA] Node 20.19+ o 22.12+ (winget install OpenJS.NodeJS.LTS)' -ForegroundColor Red }
     $ff = Find-FfmpegTools
     if ($ff) { Write-Ok "FFmpeg y FFprobe en $ff" } else { $missing++; Write-Host '  [FALTA] FFmpeg/FFprobe (winget install Gyan.FFmpeg, o defina PERCHAS_FFMPEG_DIR)' -ForegroundColor Red }
+    if ($ff -and (Test-Path -LiteralPath $VenvPy)) {
+        Push-Location $Backend
+        try { $prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; & $VenvPy -W ignore::RuntimeWarning -m app.media.toolpin --comprobar *> $null; $pinCode = $LASTEXITCODE; $ErrorActionPreference = $prevEap } finally { Pop-Location }
+        if ($pinCode -eq 0) { Write-Ok 'Huella de FFmpeg registrada y correcta' } else { $missing++; Write-Host '  [FALTA] Huella de FFmpeg sin registrar o distinta: ejecute install.ps1' -ForegroundColor Red }
+        & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $FirewallScript -Comprobar *> $null
+        if ($LASTEXITCODE -eq 0) { Write-Ok 'Firewall de FFmpeg configurado' } else { $missing++; Write-Host '  [FALTA] Firewall de FFmpeg sin configurar: ejecute como administrador scripts\Configurar-Firewall-FFmpeg.ps1' -ForegroundColor Red }
+    }
     if (Test-Path -LiteralPath $PanelIndex) { Write-Ok 'Panel compilado (frontend\dist)' } else { $missing++; Write-Host '  [FALTA] Panel sin compilar: ejecute install.ps1' -ForegroundColor Red }
     if (Test-Shortcuts) { Write-Ok "Accesos directos en $DesktopDir" } else { $missing++; Write-Host "  [FALTA] Accesos directos en $DesktopDir" -ForegroundColor Red }
     if ($missing -eq 0) { Write-Host 'Todo listo.' -ForegroundColor Green; exit 0 }
@@ -307,6 +315,25 @@ if ($SinPanel) {
 $ffmpegDir = Find-FfmpegTools
 if ($ffmpegDir) {
     Write-Ok "FFmpeg y FFprobe encontrados en $ffmpegDir"
+    # P-02: registrar la huella SHA-256 (el backend solo ejecuta el FFmpeg registrado).
+    Push-Location $Backend
+    try {
+        $prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        & $VenvPy -W ignore::RuntimeWarning -m app.media.toolpin --registrar --dir-ffmpeg $ffmpegDir
+        $pinCode = $LASTEXITCODE; $ErrorActionPreference = $prevEap
+        if ($pinCode -eq 0) { Write-Ok 'Huella de FFmpeg registrada' }
+        else { Add-Warn 'No se pudo registrar la huella de FFmpeg: sin ella no se adaptaran videos ni imagenes.' }
+    } finally {
+        Pop-Location
+    }
+    # P-02: bloquear la red de ffmpeg/ffprobe en el firewall (requiere administrador).
+    if (Test-IsAdmin) {
+        & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $FirewallScript
+        if ($LASTEXITCODE -eq 0) { Write-Ok 'Firewall de FFmpeg configurado' }
+        else { Add-Warn 'No se pudo configurar el firewall de FFmpeg: ejecute como administrador scripts\Configurar-Firewall-FFmpeg.ps1' }
+    } else {
+        Add-Warn 'Firewall de FFmpeg sin configurar: ejecute como administrador scripts\Configurar-Firewall-FFmpeg.ps1'
+    }
     if (-not $env:PERCHAS_FFMPEG_DIR -and -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
         Add-Warn "FFmpeg no esta en el PATH (solo en $ffmpegDir). Defina la variable de usuario PERCHAS_FFMPEG_DIR con esa carpeta para que la app lo encuentre."
     }
