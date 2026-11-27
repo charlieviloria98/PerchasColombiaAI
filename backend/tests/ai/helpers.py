@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import statistics
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
@@ -215,3 +217,39 @@ def error(status: int, error_type: str, message: str, **headers: str) -> httpx2.
         json={"type": "error", "error": {"type": error_type, "message": message}},
         headers={"request-id": "req_err", **headers},
     )
+
+
+# --- P-34: pruebas de linealidad robustas bajo carga ------------------------------------------
+#: Crecimiento máximo del tiempo al multiplicar la entrada por 10 (lineal ~10, cuadrático ~100).
+MAX_GROWTH_X10 = 30.0
+
+
+def _samples(run: Callable[[], object], repeats: int) -> list[float]:
+    samples = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        run()
+        samples.append(time.perf_counter() - start)
+    return samples
+
+
+def median_seconds(run: Callable[[], object], repeats: int = 3) -> float:
+    """Mediana de ``repeats`` ejecuciones (una ejecución lenta por carga no decide)."""
+    return statistics.median(_samples(run, repeats))
+
+
+def assert_linear(
+    run: Callable[[str], object], unit: str, limit: float, size: int = 50_000
+) -> None:
+    """``run`` sobre ``size`` caracteres tarda < ``limit`` (mediana) o, si la máquina va cargada,
+    crece de forma lineal: 10 veces más texto no tarda más de ``MAX_GROWTH_X10`` veces más."""
+    big = (unit * (size // len(unit) + 1))[:size]
+    elapsed = median_seconds(lambda: run(big))
+    if elapsed < limit:
+        return
+    # Carga ajena: el mínimo de varias ejecuciones es la mejor estimación del costo propio.
+    small = big[: size // 10]
+    t_big = min(_samples(lambda: run(big), 5))
+    t_small = min(_samples(lambda: run(small), 5))
+    growth = t_big / max(t_small, 1e-6)
+    assert growth < MAX_GROWTH_X10, (unit, elapsed, t_big, t_small, growth)

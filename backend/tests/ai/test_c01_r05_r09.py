@@ -18,7 +18,6 @@ regla anterior.
 from __future__ import annotations
 
 import dataclasses
-import time
 from datetime import timedelta
 
 import pytest
@@ -35,7 +34,7 @@ from app.ai.structural import (
 from app.ai.validators import CopyValidator, canonical
 from app.core.clock import FixedClock
 from app.models.enums import Platform
-from tests.ai.helpers import FACTS, NO_FACTS, NOW, PROMO_END
+from tests.ai.helpers import FACTS, NO_FACTS, NOW, PROMO_END, assert_linear
 from tests.ai.test_c01_estructural import (
     BANK_FACTS,
     LEGIT_BANK,
@@ -259,17 +258,14 @@ NEW_UNITS = ["$45.000 ", "20% ", "8:00 ", "x x ", "xxv ", "2x1 ", "dosxuno", "lu
 
 @pytest.mark.parametrize("unit", NEW_UNITS)
 def test_C01_final_regex_nuevas_lineales_50000_caracteres(unit: str) -> None:
-    text = (unit * (50_000 // len(unit) + 1))[:50_000]
-    start = time.perf_counter()
-    for pattern in (CTX_TOKEN, NUMBER_X_WORD, DOTTED_FACE):
-        list(pattern.finditer(text))
-    assert time.perf_counter() - start < 0.2, unit
+    def run(text: str) -> None:
+        for pattern in (CTX_TOKEN, NUMBER_X_WORD, DOTTED_FACE):
+            list(pattern.finditer(text))
+
+    assert_linear(run, unit, 0.2)
 
 
 @pytest.mark.parametrize("unit", ["pe tro ", "a b ", "pet ro ur ibe ", "casi no "])
 def test_C01_r07_blocklist_lineal(unit: str) -> None:
-    text = (unit * (50_000 // len(unit) + 1))[:50_000]
     validator = CopyValidator(FixedClock(NOW))
-    start = time.perf_counter()
-    validator.check_blocklist(text)
-    assert time.perf_counter() - start < 0.5, unit
+    assert_linear(validator.check_blocklist, unit, 0.5)

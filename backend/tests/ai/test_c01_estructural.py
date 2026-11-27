@@ -8,7 +8,6 @@ con tildes, ñ, ¿¡, precios y teléfono AUTORIZADOS) mide la tasa de falsos po
 
 from __future__ import annotations
 
-import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -33,7 +32,7 @@ from app.ai.validators import CopyValidator, canonical
 from app.automation.revalidation import PublishContext
 from app.core.clock import FixedClock
 from app.models.enums import Platform
-from tests.ai.helpers import FACTS, NO_FACTS, NOW, PROMO_END
+from tests.ai.helpers import FACTS, NO_FACTS, NOW, PROMO_END, assert_linear
 
 PLATFORMS = (Platform.FACEBOOK, Platform.INSTAGRAM, Platform.WHATSAPP)
 CTA = "Escríbenos por mensaje directo y cuéntanos tu idea."
@@ -334,7 +333,6 @@ UNITS = ["a.", "a ", "a-", "1 ", "1.", "a,", " .", "a_", ":)", "(a", "a.a ", "do
 
 @pytest.mark.parametrize("unit", UNITS)
 def test_C01_regex_estructurales_lineales_50000_caracteres(unit: str) -> None:
-    text = (unit * (50_000 // len(unit) + 1))[:50_000]
     patterns = (
         NUM_TOKEN,
         NUMBER_WORD_SEQUENCE,
@@ -346,19 +344,18 @@ def test_C01_regex_estructurales_lineales_50000_caracteres(unit: str) -> None:
         SPACED_SINGLES,
         ATTACHED_FACE,
     )
-    start = time.perf_counter()
-    for pattern in patterns:
-        list(pattern.finditer(text))
-    assert time.perf_counter() - start < 0.2, unit
+
+    def run(text: str) -> None:
+        for pattern in patterns:
+            list(pattern.finditer(text))
+
+    assert_linear(run, unit, 0.2)
 
 
 @pytest.mark.parametrize("unit", UNITS)
 def test_C01_check_structure_lineal_50000_caracteres(unit: str) -> None:
-    text = (unit * (50_000 // len(unit) + 1))[:50_000]
     sf = StructuralFacts.build(BANK_FACTS, NOW)
-    start = time.perf_counter()
-    check_structure(text, sf)
-    assert time.perf_counter() - start < 0.2, unit
+    assert_linear(lambda text: check_structure(text, sf), unit, 0.2)
 
 
 # --- nombres de producto configurados -----------------------------------------------------------

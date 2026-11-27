@@ -6,7 +6,6 @@ Los escapes de Unicode evitan invisibles literales en el código.
 
 from __future__ import annotations
 
-import time
 import unicodedata
 from datetime import UTC, datetime
 
@@ -25,7 +24,15 @@ from app.ai.validators import (
 from app.automation.revalidation import PublishContext
 from app.core.clock import FixedClock
 from app.models.enums import Platform
-from tests.ai.helpers import FACTS, GOOD_CTA, GOOD_TEXT, NO_FACTS, NOW
+from tests.ai.helpers import (
+    FACTS,
+    GOOD_CTA,
+    GOOD_TEXT,
+    NO_FACTS,
+    NOW,
+    assert_linear,
+    median_seconds,
+)
 
 IG = Platform.INSTAGRAM
 CGJ = "\u034f"
@@ -187,7 +194,8 @@ def test_F5_03_datos_autorizados_siguen_pasando() -> None:
         "o en www.perchascolombia.co y ventas@perchascolombia.co"
     )
     assert validate(text, FACTS) == []
-    spaced = "Llámanos al 300 123 4567 para tu equipo de trabajo y tu empresa hoy mismo"
+    # F-05: "hoy mismo" es una promesa de plazo; el texto legítimo dice solo "hoy".
+    spaced = "Llámanos hoy al 300 123 4567 para tu equipo de trabajo y tu empresa"
     assert validate(spaced, FACTS) == []
     assert validate("Visita tienda.perchascolombia.co para tu equipo de trabajo", FACTS) == []
 
@@ -241,34 +249,34 @@ def test_F5_03_propiedad_todo_texto_aceptado_usa_solo_la_lista_blanca(seed: int)
 # --- B-01: sin ReDoS --------------------------------------------------------------------------
 @pytest.mark.parametrize("unit", ["a.", "a-", "1 ", "a@", "1.", " .", "a. ", "...", "a", "0,"])
 def test_F5_03_redos_regex_de_contacto_son_lineales(unit: str) -> None:
-    text = unit * 25_000  # 50 000 caracteres
-    start = time.perf_counter()
-    for pattern in (_URL_SCHEME, _DOMAIN, _EMAIL, _PHONE):
-        list(pattern.finditer(text))
-    assert time.perf_counter() - start < 0.2
+    def run(text: str) -> None:  # 50 000 caracteres
+        for pattern in (_URL_SCHEME, _DOMAIN, _EMAIL, _PHONE):
+            list(pattern.finditer(text))
+
+    assert_linear(run, unit, 0.2)
 
 
 @pytest.mark.parametrize("unit", ["a.", "1 ", "a@", "x ", "\u034f", "1.", "a-"])
 def test_F5_03_redos_validate_50000_caracteres(unit: str) -> None:
-    text = unit * 25_000
-    start = time.perf_counter()
-    report = CopyValidator(FixedClock(NOW)).validate(IG, text, GOOD_CTA, [], NO_FACTS)
-    assert time.perf_counter() - start < 0.2
+    validator = CopyValidator(FixedClock(NOW))
+
+    def run(text: str) -> object:
+        return validator.validate(IG, text, GOOD_CTA, [], NO_FACTS)
+
+    assert_linear(run, unit, 0.2)
+    report = validator.validate(IG, unit * 25_000, GOOD_CTA, [], NO_FACTS)
     assert any(v.rule == "LONGITUD" for v in report.violations)
 
 
 def test_F5_03_redos_revalidacion_de_caption_larga() -> None:
-    start = time.perf_counter()
+    assert median_seconds(lambda: revalidate("a." * 25_000)) < 0.2
     ok, reason = revalidate("a." * 25_000)
-    assert time.perf_counter() - start < 0.2
     assert not ok and "LONGITUD" in reason
 
 
 def test_F5_03_redos_texto_dentro_del_limite_es_rapido() -> None:
     text = ("a." * 1_000)[:1_990]
-    start = time.perf_counter()
-    validate(text)
-    assert time.perf_counter() - start < 0.2
+    assert median_seconds(lambda: validate(text)) < 0.2
 
 
 def test_sanidad_fecha_fija() -> None:

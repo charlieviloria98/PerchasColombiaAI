@@ -208,6 +208,42 @@ cifra de la garantía, de una fecha o de un nombre de producto ya no sirve como 
 autorizadas. Banco legítimo: 67 textos, 1 rechazado (1,5 %, el mismo falso positivo anterior).
 Todo es lineal: 50 000 caracteres por debajo de 0,2 s (pruebas en `tests/ai`).
 
+### F-05 (auditoría final): C-01 residual, sinónimos y hashtags
+
+- **Hashtags descompuestos** (`validators.decompose_hashtag`): `#llegaManana` -> `llega Manana`,
+  `#Petro2026` -> `Petro 2026`, `#DIANBogota` -> `DIAN Bogota`, `#envio_gratis` -> `envio gratis`
+  (cortes minúscula/Mayúscula, MAYÚSCULAS/Palabra y letra/cifra). Cada hashtag descompuesto se
+  añade, en su propia línea, al texto sobre el que corren TODAS las reglas de contenido (bloqueo,
+  DINERO, AFIRMACION y las estructurales); el hashtag original se sigue analizando igual. Los
+  nombres de producto valen también en su forma descompuesta (`#poloref105` -> `poloref 105`).
+- **Bloqueo por raíces** (`DEFAULT_BLOCK_ROOTS`): al comienzo de una palabra con cualquier
+  terminación (`petris`, `petric`, `uribis`, `duquis`, `politic`, `elecci`, `elector`, `vot`,
+  `candidat`, `president`, `senador`, `comunist`, `guerriller`, `paz total`, `pacto historico`...),
+  también en las formas leet, compactadas, deletreadas y partidas (`pe tris ta`, `p3tr1sta`,
+  `v o t a r`). Se eligieron para no tocar palabras del oficio: `electricista`, `lado izquierdo`,
+  `alcaldía`, `gobernación`, `devoto` y `campaña` siguen pasando.
+- **Números**: decenas compuestas pegadas con `i` o `y` (`treintaicinco`, `cuarentaydos`) cuentan
+  como número siempre; nuevas palabras de precio (`sale`, `salen`, `cobramos`, `apenas`) y pista
+  con conector (`descuento de treinta`, `valen a cuarenta`).
+- **Jerga monetaria**: `lukas`, `luquitas`, `lukitas`, `luks` además de `lucas`, `barras`, `palos`,
+  `k` y `mil`. Junto a una cantidad o, aunque no haya cifra, detrás de un verbo de precio (`vale
+  lukas`, `sale en k`, `a solo mil`) -> DINERO.
+- **Nuevas familias de AFIRMACION** (solo pasan si el mismo patrón está en las condiciones
+  autorizadas): tiempos (`en una hora`, `en minutos`, `en horas`, `hoy mismo`, `ya mismo`, `listo
+  en`), cambios (`lo cambiamos`, `te lo cambiamos`, `si no te gusta`), durabilidad (`para
+  siempre`, `eterno`, `nunca se rompe`, `no se descose`, `hidrófugo`), sorteos y concursos
+  (`sorteo`, `rifa`, `concurso`, `gana`, `ganate`, `participa`: en Colombia los regula Coljuegos,
+  así que exigen una promoción vigente que los nombre) y regalos (`yapa`, `de yapa`, `ñapa` con
+  tilde, `encima te damos`). `ñapa` se busca antes de quitar la tilde porque `napa` es un cuero.
+- Cambio visible: `hoy mismo` y `si no te gusta` ya no pasan sin respaldo. Banco legítimo ampliado
+  con 10 textos con hashtags normales (`#Bordados #Barranquilla #DotacionesEmpresariales`...): 77
+  textos, 1 rechazado (1,3 %, el mismo falso positivo de siempre). Sigue siendo una lista negra:
+  con ADR-021 es defensa en profundidad; el control principal es la aprobación del dueño.
+- Pruebas de linealidad (P-34): mediana de 3 ejecuciones por debajo del límite o, si la máquina
+  está cargada, crecimiento lineal (10 veces más texto no tarda más de 30 veces más, con el mínimo
+  de 5 ejecuciones). `tests/ai/test_f05_residual.py` cubre la carga exacta y cada hashtag en
+  `validate` y `CopyRevalidator` (FB, IG y WA).
+
 R-02: ante un timeout de lectura, una conexión cortada después de enviar, un 5xx o una cancelación,
 la reserva NO se liquida en 0: se liquida con el costo MÁXIMO reservado y ese costo entra en
 `ai_usage_daily` (en `commercial_data["trazabilidad"]["costo_no_confirmado_micro_usd"]` queda cuánto

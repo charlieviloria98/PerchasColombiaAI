@@ -87,6 +87,18 @@ DEFAULT_BLOCKLIST: Final[tuple[str, ...]] = (
     "casino", "apuestas", "porno", "sexo", "droga", "drogas", "religion",
 )  # fmt: skip
 
+#: F-05 (auditoría final): RAÍCES bloqueadas. Cuentan al comienzo de una palabra con cualquier
+#: terminación (``petris`` -> petrista, petrismo; ``vot`` -> vota, votar, votemos, votación). Se
+#: eligen para no tocar palabras del oficio: ``elector``/``elecci`` y no ``elect`` (electricista),
+#: ``izquierdist`` y no ``izquierd`` (el lado izquierdo), ni ``alcald``/``gobernaci`` (clientes).
+DEFAULT_BLOCK_ROOTS: Final[tuple[str, ...]] = (
+    "petris", "petric", "petrist", "uribis", "uribist", "duquis", "santist", "politic",
+    "politiq", "elecci", "elector", "vot", "candidat", "comici", "sufragi", "president",
+    "senador", "senado", "congresist", "concejal", "izquierdist", "derechist", "comunist",
+    "socialist", "fascist", "guerriller", "paramilitar", "paraco", "paz total",
+    "pacto historico", "centro democratico", "colombia humana",
+)  # fmt: skip
+
 #: R-07: fichas cortas que se unen para buscar términos partidos ("pet ro" -> "petro").
 SHORT_TOKEN_MAX_LEN: Final[int] = 4
 SHORT_JOIN_MAX_TOKENS: Final[int] = 4
@@ -154,7 +166,9 @@ _NUM_WORDS: Final[str] = (
     r"ciento|doscientos|trescientos|cuatrocientos|quinientos|seiscientos|setecientos|"
     r"ochocientos|novecientos|millon|millones|medio|media)"
 )
-_UNIT_WORDS: Final[str] = r"(?:por\s*ciento|pesos?|lucas?|barras?|palos?|dolares|euros|mil|off|k)"
+_UNIT_WORDS: Final[str] = (
+    r"(?:por\s*ciento|pesos?|lucas?|lukas?|luquitas?|barras?|palos?|dolares|euros|mil|off|k)"
+)
 _MONEY_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
     re.compile(p)
     for p in (
@@ -178,7 +192,7 @@ _MONEY_PATTERNS: Final[tuple[re.Pattern[str], ...]] = tuple(
         r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?",
         r"\d{5,}",
         # C-01: cifras sin símbolo ("25 lucas", "25K", "50 off", "25 000").
-        r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:k|lucas?|barras?|palos?|off|mil)\b",
+        r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:k|lucas?|lukas?|luquitas?|barras?|palos?|off|mil)\b",
         r"(?<!\d)\d{1,3}(?:\s\d{3})+(?!\d)",
         # R-05: cifra con abreviatura de descuento ("70 dcto", "20dto", "30 pct").
         r"(?<!\d)\d+(?:[.,]\d+)?\s*(?:dcto|dto|dscto|descto|pct)",
@@ -409,8 +423,21 @@ def _collapse_repeats(text: str) -> str:
     return re.sub(r"(.)\1+", r"\1", text)
 
 
-def _split_camel(text: str) -> str:
-    return re.sub(r"(?<=[a-záéíóúñ0-9])(?=[A-ZÁÉÍÓÚÑ])", " ", text).replace("_", " ")
+#: F-05: cortes de un hashtag: minúscula->Mayúscula (``llegaManana``), MAYÚSCULAS->Palabra
+#: (``DIANBogota``) y letra<->cifra (``Petro2026``, ``2x1``).
+_HASHTAG_CUTS: Final[re.Pattern[str]] = re.compile(
+    r"(?<=[a-záéíóúüñ])(?=[A-ZÁÉÍÓÚÜÑ])"
+    r"|(?<=[A-ZÁÉÍÓÚÜÑ])(?=[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ])"
+    r"|(?<=[^\W\d_])(?=\d)|(?<=\d)(?=[^\W\d_])"
+)
+
+
+def decompose_hashtag(tag: str) -> str:
+    """F-05: palabras de un hashtag (``#llegaManana`` -> ``llega Manana``; ``#Petro2026`` ->
+    ``Petro 2026``; ``#envio_gratis`` -> ``envio gratis``). TODAS las reglas de contenido se
+    aplican también a este texto."""
+    body = tag.lstrip("#").replace("_", " ")
+    return _HASHTAG_CUTS.sub(" ", body)
 
 
 def _compact(text: str) -> str:
@@ -474,6 +501,12 @@ def _bare_host(value: str) -> str:
     return host.removeprefix("www.")
 
 
+def _roots_pattern(roots: Iterable[str]) -> re.Pattern[str]:
+    """Raíces al comienzo de una palabra con cualquier terminación (lineal: sin anidar)."""
+    alternatives = sorted({r"\s+".join(map(re.escape, r.split())) for r in roots}, reverse=True)
+    return re.compile(r"(?<![a-z0-9])(?:" + "|".join(alternatives) + r")[a-z]*")
+
+
 # --------------------------------------------------------------------------------------------
 # Validador
 # --------------------------------------------------------------------------------------------
@@ -491,6 +524,8 @@ class CopyValidator:
         blocked = {fold(t).strip() for t in (*DEFAULT_BLOCKLIST, *extra_blocklist) if t.strip()}
         self._blocklist = tuple(sorted(blocked))
         self._blocklist_collapsed = tuple(sorted({_collapse_repeats(t) for t in blocked}))
+        self._roots = _roots_pattern(DEFAULT_BLOCK_ROOTS)
+        self._roots_collapsed = _roots_pattern(_collapse_repeats(r) for r in DEFAULT_BLOCK_ROOTS)
         self._emoticons = tuple(dict.fromkeys((*DEFAULT_EMOTICONS, *extra_emoticons)))
 
     # -- API pública -------------------------------------------------------------------------
@@ -537,7 +572,8 @@ class CopyValidator:
         if require_cta and not cta.strip():
             found.append(Violation("VACIO", "falta el llamado a la acción"))
 
-        hashtag_body = " ".join(_split_camel(h.lstrip("#")) for h in hashtags)
+        # F-05: cada hashtag también se analiza descompuesto en palabras (una línea por hashtag).
+        hashtag_body = "\n".join(decompose_hashtag(h) for h in hashtags)
         found += self._check_hashtags(platform, hashtags)
         found += self._check_length(platform, text, cta, hashtags)
         for label, part in (("texto", text), ("cta", cta)):
@@ -548,21 +584,22 @@ class CopyValidator:
         parts = [p for p in (text, cta, "\n".join(hashtags)) if p]
         raw = "\n".join(parts)
         norm = canonical(raw)
+        content = norm + "\n" + canonical(hashtag_body) if hashtags else norm
 
         found += self.check_chars(raw)  # (a) (j)
         found += self.check_whitelist(raw)  # C-01
         if len(raw) > MAX_CHARS[platform] + LENGTH_SHORT_CIRCUIT_MARGIN:
             return ValidationReport(tuple(dict.fromkeys(found)))  # B-01: no se analiza más
         found += self._check_emoticons(norm)  # (a)
-        found += self.check_blocklist(norm + "\n" + hashtag_body)  # (d)
+        found += self.check_blocklist(content)  # (d)
         found += self._check_contact(norm, auth)  # (e) (f) (g)
-        semantic = fold(norm.replace("\n", " ")) + " " + fold(hashtag_body)
+        semantic = fold(content.replace("\n", " "))
         semantic = self._without_official_phones(semantic, auth)
         found += self._check_money(norm, semantic, auth)  # (b)
         found += self._check_claims(semantic, auth)  # (c)
         found += self._check_language(norm)  # (i)
         # C-01 (2.ª reauditoría): reglas estructurales de lista blanca (``ai/structural.py``).
-        structural = check_structure(norm, StructuralFacts.build(facts, moment))
+        structural = check_structure(content, StructuralFacts.build(facts, moment))
         found += [Violation(f.rule, f.detail) for f in structural]
 
         unique = tuple(dict.fromkeys(found))
@@ -651,12 +688,26 @@ class CopyValidator:
                     r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", variant
                 ):
                     hits.append(term)
-        hits += [t for t in self._short_token_hits(fold(norm)) if t not in hits]
+        windows = self._short_windows(fold(norm))
+        hits += [t for t in self._short_token_hits(windows) if t not in hits]
+        # F-05: raíces (derivados: "petrista", "uribista", "votar", "candidato"), también en
+        # las formas compactadas, leet, deletreadas y partidas en fichas cortas.
+        candidates = (
+            (base, self._roots),
+            (leet, self._roots),
+            (collapsed, self._roots_collapsed),
+            ("\n".join(spelled_runs(fold(norm))), self._roots),
+            ("\n".join(windows), self._roots),
+        )
+        for variant, pattern in candidates:
+            match = pattern.search(variant)
+            if match and match.group(0) not in hits:
+                hits.append(match.group(0))
         if hits:
             return [Violation("BLOQUEO", "contiene términos no permitidos: " + ", ".join(hits[:5]))]
         return []
 
-    def _short_token_hits(self, folded: str) -> list[str]:
+    def _short_token_hits(self, windows: Sequence[str]) -> list[str]:
         """R-07: términos partidos en trozos cortos ("pet ro", "ur ibe", "du que", "pe tro").
 
         Une cada ventana de 2 a ``SHORT_JOIN_MAX_TOKENS`` fichas seguidas de
@@ -665,6 +716,19 @@ class CopyValidator:
         más (``a pet ro`` -> ``apetro``). Las ventanas formadas SOLO por palabras comunes del
         español ("casi no", "por no") se omiten para no fabricar falsos positivos.
         """
+        if not windows:
+            return []
+        exact = set(windows)
+        blob = "\n".join(windows)
+        return [
+            term
+            for term in self._blocklist
+            if term in exact or (len(term) >= SHORT_SUBSTRING_MIN_TERM and term in blob)
+        ]
+
+    @staticmethod
+    def _short_windows(folded: str) -> list[str]:
+        """Ventanas unidas de fichas cortas (y su forma leet) para ``_short_token_hits``."""
         tokens = _TOKEN.findall(folded)
         windows: list[str] = []
         for start in range(len(tokens)):
@@ -678,15 +742,7 @@ class CopyValidator:
                     continue
                 joined = "".join(chunk)
                 windows += [joined, joined.translate(_LEET)]
-        if not windows:
-            return []
-        exact = set(windows)
-        blob = "\n".join(windows)
-        return [
-            term
-            for term in self._blocklist
-            if term in exact or (len(term) >= SHORT_SUBSTRING_MIN_TERM and term in blob)
-        ]
+        return list(dict.fromkeys(windows))  # sin repetidas: los textos repetitivos no cuestan
 
     def _check_contact(self, norm: str, auth: _Authorized) -> list[Violation]:
         out: list[Violation] = []

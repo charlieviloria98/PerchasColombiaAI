@@ -73,8 +73,14 @@ INNOCUOUS_NUMBERS: Final[frozenset[str]] = frozenset()
 #: Un número: dígitos con separadores internos ``. , : / -`` (``45.000``, ``8:00``, ``28/11``).
 NUM_TOKEN: Final[re.Pattern[str]] = re.compile(r"\d+(?:[.,:/-]\d+)*")
 
+#: F-05: decenas compuestas pegadas con "i" o "y" ("treintaicinco", "cuarentaydos").
+_TENS_COMPOUND: Final[str] = (
+    r"(?:treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)[iy]"
+    r"(?:un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)"
+)
 _NUM_WORD: Final[str] = (
-    r"(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|"
+    rf"(?:{_TENS_COMPOUND}|cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|"
+    r"trece|catorce|"
     r"quince|dieci[a-z]+|veinte|veinti[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|"
     r"ochenta|noventa|cien|ciento|cientos|doscientos|trescientos|cuatrocientos|quinientos|"
     r"seiscientos|setecientos|ochocientos|novecientos|mil|miles|millon|millones)"
@@ -82,17 +88,24 @@ _NUM_WORD: Final[str] = (
 _NUM_SEP: Final[str] = r"[ \t\n,.:;/-]*(?:y[ \t\n]+)?"
 _QTY_UNIT: Final[str] = (
     r"(?:por\s*cientos?|x\s*cientos?|porciento|pct|%|\$|pesos?|cop|usd|dolar(?:es)?|euros?|"
-    r"lucas?|barras?|palos?|k|off|dcto|dto|dscto|descto|desc|descuentos?|rebajas?|"
+    r"lucas?|luk[a-z]*|luqu[a-z]*|barras?|palos?|k|off|dcto|dto|dscto|descto|desc|descuentos?|"
+    r"rebajas?|"
     r"(?:por|x)\s+(?:un|uno|una)|cada\s+(?:un|uno|una)|c\s*/\s*u|sobre|de\s+descuento)"
 )
 NUMBER_WORD_SEQUENCE: Final[re.Pattern[str]] = re.compile(
     rf"\b{_NUM_WORD}\b{_NUM_SEP}\b{_NUM_WORD}\b"
 )
 #: Palabras de precio que, delante de un número en letras, lo vuelven una cifra ("desde veinte").
-_PRICE_LEAD: Final[str] = r"(?:desde|solo|valen?|cuestan?|precio|pagas?|pague)"
+_PRICE_LEAD: Final[str] = (
+    r"(?:desde|solo|valen?|cuestan?|salen?|cobramos|precio|pagas?|pague|apenas)"
+)
+#: F-05: pista de descuento o precio, un conector y el número ("descuento de treinta").
+_LEAD_CONNECTOR: Final[str] = r"(?:de|del|a|en|por)"
 NUMBER_WORD_UNIT: Final[re.Pattern[str]] = re.compile(
     rf"\b{_NUM_WORD}\b[ \t\n]*{_QTY_UNIT}(?![a-z0-9])"
     rf"|(?<![a-z0-9])(?:{_QTY_UNIT}|{_PRICE_LEAD})[ \t\n]*\b{_NUM_WORD}\b"
+    rf"|(?<![a-z0-9])(?:descuentos?|dcto|dto|dscto|rebajas?|{_PRICE_LEAD})[ \t\n]+"
+    rf"{_LEAD_CONNECTOR}[ \t\n]+\b{_NUM_WORD}\b"
 )
 NUMBER_WORD_DIGIT: Final[re.Pattern[str]] = re.compile(
     rf"\d{_NUM_SEP}\b{_NUM_WORD}\b|\b{_NUM_WORD}\b{_NUM_SEP}\d"
@@ -118,12 +131,14 @@ DISCOUNT_BEFORE: Final[frozenset[str]] = frozenset(
 #: Pistas de PRECIO delante del número: ``$``, ``desde``, ``vale``, ``cuesta``, ``a solo``...
 PRICE_BEFORE: Final[frozenset[str]] = frozenset(
     {"$", "desde", "vale", "valen", "cuesta", "cuestan", "precio", "precios", "solo", "pagas",
-     "paga", "pague", "pagar", "pagan", "cop", "usd", "valor", "costo"}
+     "paga", "pague", "pagar", "pagan", "cop", "usd", "valor", "costo", "sale", "salen",
+     "cobramos", "apenas"}
 )  # fmt: skip
 #: Pistas de PRECIO detrás del número: ``pesos``, ``mil``, ``lucas``, ``k``, ``c/u``, ``cada``...
 PRICE_AFTER: Final[frozenset[str]] = frozenset(
     {"pesos", "peso", "cop", "usd", "mil", "miles", "millon", "millones", "k", "lucas", "luca",
-     "barras", "barra", "palos", "palo", "dolares", "dolar", "euros", "euro", "cu", "cada"}
+     "lukas", "luka", "luks", "luquitas", "luquita", "lukitas", "lukita", "barras", "barra",
+     "palos", "palo", "dolares", "dolar", "euros", "euro", "cu", "cada"}
 )  # fmt: skip
 #: Fichas que dejan ver una pista situada 2 posiciones antes (``desde $ 20``, ``ahorra hasta 20``).
 _BRIDGES: Final[frozenset[str]] = frozenset({"$", "a", "de", "hasta", "un", "solo", "apenas"})
@@ -179,8 +194,9 @@ _ROMAN_CONTEXT: Final[frozenset[str]] = (
 )  # fmt: skip
 #: Unidades monetarias coloquiales (R-06): DINERO junto a cualquier cantidad.
 SLANG_MONEY: Final[frozenset[str]] = frozenset(
-    {"lucas", "luca", "barras", "barra", "palos", "palo", "k"}
-)
+    {"lucas", "luca", "lukas", "luka", "luks", "luquitas", "luquita", "lukitas", "lukita",
+     "barras", "barra", "palos", "palo", "k", "mil"}
+)  # fmt: skip
 _QTY_WORDS: Final[frozenset[str]] = frozenset(
     {"un", "una", "unos", "unas", "medio", "media", "par", "mil", "pocas", "pocos"}
 )
@@ -194,8 +210,8 @@ _NUM_PART: Final[str] = (
 #: Número en letras PEGADO a otro, a ``mil``/``millones`` o a una unidad ("cincuentamil",
 #: "veinticincomil", "dosmil", "dosxuno", "dosporuno", "veintelucas").
 NUMBER_WORD_GLUED: Final[re.Pattern[str]] = re.compile(
-    rf"{_NUM_PART}(?:(?:y|x|por)?(?:{_NUM_PART}|mil|millon|millones|pesos?|lucas?|barras?|"
-    r"palos?|k))+"
+    rf"{_NUM_PART}(?:(?:y|i|x|por)?(?:{_NUM_PART}|mil|millon|millones|pesos?|lucas?|luk[a-z]*|"
+    r"luqu[a-z]*|barras?|palos?|k))+"
 )
 #: Dígito con ``x`` y número en letras ("2xuno", "2 x uno", "dos x 1", "dos x uno").
 NUMBER_X_WORD: Final[re.Pattern[str]] = re.compile(
@@ -361,8 +377,42 @@ PROMISE_PATTERNS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = tuple(
             r"(?:\b(?:descuent[a-z]*|dcto|dto|dscto|descto|off|rebaj[a-z]*)|%)"
             r"(?:\s+[a-z0-9$.,]+){0,3}?\s+(?:en\s+tod[oa]s?|adicional(?:es)?|acumulables?|extra)\b",
         ),
+        # F-05 (auditoría final): más familias de la misma lista negra (defensa en profundidad).
+        (
+            "plazo de entrega",
+            r"\ben\s+(?:(?:una|un|unas|unos|pocas|pocos|par\s+de|cuestion\s+de|menos\s+de|\d+)"
+            r"\s+)?(?:horas?|hrs?|minutos?|mins?|segundos?)\b"
+            r"|\bhoy\s+mismo\b|\bya\s+mismo\b|\bal\s+toque\b|\blist[oa]s?\s+(?:hoy|ya|manana|en)\b",
+        ),
+        (
+            "cambio o devolución",
+            r"\b(?:lo|la|los|las)\s+cambi(?:amos|aremos|o)\b|\bsi\s+no\s+te\s+(?:gusta|gustan"
+            r"|convence|convencen|queda|quedan|sirve|sirven|encanta)\b"
+            r"|\bcambios?\s+(?:gratis|sin\s+costo|garantizad[a-z]*)",
+        ),
+        (
+            "durabilidad",
+            r"\bpara\s+siempre\b|\betern[oa]s?\b|\beternamente\b|\beternidad\b"
+            r"|\bdura\s+(?:toda\s+la\s+vida|anos|una\s+vida)\b"
+            r"|\b(?:nunca|no|jamas)\s+se\s+(?:rompe|rompen|dana|danan|desgasta|desgastan|descose"
+            r"|descosen|rasga|rasgan|despega|despegan|acaba|acaban)\b|\bhidrof[a-z]*",
+        ),
+        (
+            "sorteo o concurso (exige autorización de Coljuegos)",
+            r"\bsorte[a-z]*|\brifa[a-z]*|\bconcurs[a-z]*"
+            r"|\bgan(?:a|ate|ese|e|en|aste|ador|adora|adores|adoras)\b"
+            r"|\bparticip(?:a|as|e|en|ar|ando|antes?)\b",
+        ),
+        (
+            "gratis",
+            r"\b(?:de\s+)?yap(?:a|as|ita|itas)\b|\bnapita[s]?\b|\bde\s+napa\b"
+            r"|\bencima\s+(?:te|le|les)\s+(?:damos|regalamos|llevas|dejamos|ponemos|incluimos"
+            r"|mandamos|va|van)\b",
+        ),
     )
 )
+#: F-05: "ñapa" se pliega a "napa" (también un cuero): se busca ANTES de quitar la tilde.
+NAPA_WITH_TILDE: Final[re.Pattern[str]] = re.compile(r"(?<![^\W\d_])ñap(?:a|as|ita|itas)\b")
 
 # --------------------------------------------------------------------------------------------
 # 5. Emoticonos
@@ -669,7 +719,10 @@ def _product_patterns(names: Iterable[str]) -> tuple[re.Pattern[str], ...]:
         if not any(c.isdigit() for w in words for c in w):
             continue  # sin números no hay nada que autorizar
         literal = r"[^a-z0-9\n]{1,3}".join(re.escape(w) for w in words)
-        compact = re.escape("".join(words))
+        # Forma de hashtag (``poloref105``) y la misma descompuesta en letras y cifras
+        # (``poloref 105``, F-05: los hashtags se separan antes de las reglas).
+        pieces = re.findall(r"[a-z]+|\d+", "".join(words))
+        compact = " ?".join(re.escape(piece) for piece in pieces)
         patterns.append(re.compile(rf"(?<![a-z0-9])(?:{literal}|{compact})(?![a-z0-9])"))
     return tuple(patterns)
 
@@ -713,6 +766,7 @@ class StructuralFacts:
     number_roles: frozenset[tuple[str, str]] = frozenset()
     materials: frozenset[str] = _BASE_MATERIALS
     product_patterns: tuple[re.Pattern[str], ...] = ()
+    commercial_raw: str = ""  # F-05: condiciones en minúsculas CON tildes ("ñapa")
 
     @classmethod
     def build(cls, facts: AuthorizedFacts, now: datetime) -> StructuralFacts:
@@ -757,6 +811,9 @@ class StructuralFacts:
             number_roles=frozenset(roles),
             materials=materials,
             product_patterns=_product_patterns(facts.product_names),
+            commercial_raw=unicodedata.normalize(
+                "NFKC", " \n ".join(chunk for _, chunk in sources)
+            ).lower(),
         )
 
     # -- retirar lo autorizado -------------------------------------------------------------
@@ -846,13 +903,13 @@ _ROMAN_CANDIDATE: Final[re.Pattern[str]] = re.compile(
     r"(?<![a-z0-9])[ivxlcdm]{1,12}(?:[^a-z0-9.!?;:\n]{1,3}[ivxlcdm]{1,12}){0,5}(?![a-z0-9])"
 )
 _ROMAN_GLUED: Final[re.Pattern[str]] = re.compile(
-    r"(?<![a-z])([ivxlcdm]{1,12})(?:mil|k|lucas?|pesos|barras|palos)(?![a-z])"
+    r"(?<![a-z])([ivxlcdm]{1,12})(?:mil|k|lucas?|lukas?|luquitas?|pesos|barras|palos)(?![a-z])"
 )
 _GLUED_CANDIDATE: Final[re.Pattern[str]] = re.compile(
     rf"(?<![a-z])(?=[cdnoqstuv]){NUMBER_WORD_GLUED.pattern}(?![a-z])"
 )
 _SLANG_CANDIDATE: Final[re.Pattern[str]] = re.compile(
-    r"(?<![a-z])(?:lucas?|barras?|palos?|k)(?![a-z])"
+    r"(?<![a-z])(?:lucas?|lukas?|luks|lu[kq]uitas?|barras?|palos?|k|mil)(?![a-z])"
 )
 
 
@@ -911,8 +968,11 @@ def check_quantity_words(rest: str) -> list[Finding]:
     for match in _SLANG_CANDIDATE.finditer(rest):
         unit = match.group(0)
         tokens = context_tokens(rest[max(0, match.start() - 60) : match.start()])
-        prev = _window(tokens, len(tokens), -1, 1 if unit == "k" else 3)  # "k": solo pegada
-        if any(_quantity_like(t) or t in PRICE_BEFORE for t in prev):
+        prev = _window(tokens, len(tokens), -1, 3)
+        # "k": la cantidad solo cuenta pegada; tras un verbo de precio, aunque no haya cifra
+        # (F-05: "vale lukas", "sale en k", "a solo mil").
+        quantities = prev[:1] if unit == "k" else prev
+        if any(_quantity_like(t) for t in quantities) or any(t in PRICE_BEFORE for t in prev):
             phrase = " ".join([*reversed(prev), unit])
             out.append(Finding("DINERO", f"cifra con unidad de dinero coloquial «{phrase}»"))
             break
@@ -944,8 +1004,11 @@ def check_spelled(folded: str) -> list[Finding]:
     return []
 
 
-def check_promises(semantic: str, sf: StructuralFacts) -> list[Finding]:
+def check_promises(semantic: str, sf: StructuralFacts, canonical_text: str = "") -> list[Finding]:
     out: list[Finding] = []
+    napa = NAPA_WITH_TILDE.search(canonical_text.lower())
+    if napa and not NAPA_WITH_TILDE.search(sf.commercial_raw):
+        out.append(Finding("AFIRMACION", f"promesa de gratis sin respaldo «{napa.group(0)}»"))
     for name, pattern in PROMISE_PATTERNS:
         match = pattern.search(semantic)
         if match and not pattern.search(sf.commercial_text):
@@ -1011,7 +1074,7 @@ def check_structure(canonical_text: str, sf: StructuralFacts) -> list[Finding]:
     if spelled != rest:
         found += [f for f in check_domains(spelled) if f not in found]
     found += check_spelled(rest)
-    found += check_promises(semantic, sf)
+    found += check_promises(semantic, sf, canonical_text)
     found += check_emoticons(canonical_text)
     return list(dict.fromkeys(found))
 
