@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   RefreshCw,
   RotateCcw,
+  HandHelping,
   SkipForward,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -80,13 +81,24 @@ export function statusText(status: PublicationStatus): string {
  * Estado de publicación: icono + texto + color + forma (Omitido: borde discontinuo).
  * Uso: <StatusChip status="programado" />
  */
-export function StatusChip({ status, className }: { status: PublicationStatus; className?: string }) {
-  const def = ESTADOS[status];
+/** F-12: WhatsApp/TikTok quedan en PUBLICADO con external_id `asistido-…`: no salió solo, falta publicarlo a mano. */
+export const isAssisted = (externalId?: string | null): boolean => typeof externalId === 'string' && externalId.startsWith('asistido-');
+
+const LISTO_A_MANO: StatusDef = {
+  Icon: HandHelping,
+  texto: 'Listo para publicar a mano',
+  significado: 'El paquete está listo en Drive. Falta que usted lo publique desde el celular.',
+  cls: 'bg-status-aprobar-bg text-status-aprobar-fg',
+};
+
+export function StatusChip({ status, externalId, className }: { status: PublicationStatus; externalId?: string | null; className?: string }) {
+  const assisted = status === 'publicado' && isAssisted(externalId);
+  const def = assisted ? LISTO_A_MANO : ESTADOS[status];
   const { Icon } = def;
   return (
     <span
       title={def.significado}
-      data-status={status}
+      data-status={assisted ? 'listo_a_mano' : status}
       className={cn(
         'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-chip font-semibold',
         status === 'omitido' ? 'border-[1.5px] border-dashed border-current' : 'border border-[color-mix(in_srgb,currentColor_30%,transparent)]',

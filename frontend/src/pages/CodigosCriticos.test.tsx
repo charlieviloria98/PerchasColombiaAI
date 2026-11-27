@@ -28,7 +28,7 @@ describe('Acciones críticas con código (F7-04)', () => {
     let attempts = 0;
     const calls = stubApi({
       'GET /api/automation': ok({ activa: false, motor: 'detenido', en_cola: 0, vencidas: 0 }),
-      'POST /api/confirmation/request': ok({ expira_en_segundos: 300, donde: 'Lea el código de 4 dígitos en la ventana del lanzador (PowerShell).' }),
+      'POST /api/confirmation/request': ok({ expira_en_segundos: 300, donde: 'Lea el código de 6 dígitos en la ventana del lanzador (PowerShell).' }),
       'POST /api/automation/resume': (c) => {
         attempts += 1;
         const body = c.body as { codigo?: string };

@@ -70,7 +70,7 @@ export default function Estadisticas() {
                 </Button>
               </div>
               {asTable ? (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de alcance (se desplaza hacia los lados)">
                   <table className="w-full text-left text-table">
                     <caption className="sr-only">Alcance por día y por red</caption>
                     <thead>

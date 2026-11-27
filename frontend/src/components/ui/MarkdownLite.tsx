@@ -74,7 +74,7 @@ export function MarkdownLite({ source }: { source: string }) {
       }
       const [head, ...body] = rows;
       blocks.push(
-        <div key={key} className="overflow-x-auto">
+        <div key={key} className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla (se desplaza hacia los lados)">
           <table className="w-full border-collapse text-left text-table">
             <thead>
               <tr>

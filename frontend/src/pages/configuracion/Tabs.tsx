@@ -173,7 +173,7 @@ function BudgetForm({ initial }: { initial: Budget }) {
           gasto.mutate({ monto_cop: spend, ...(note.trim() ? { nota: note.trim() } : {}) });
         }}
       >
-        <h3 className="text-h3 font-semibold text-ink">Registrar un gasto de la semana</h3>
+        <h2 className="text-h3 font-semibold text-ink">Registrar un gasto de la semana</h2>
         <FormField label="Monto gastado" error={spendErr}>
           {(p) => <MoneyInput {...p} value={spend} onValueChange={setSpend} />}
         </FormField>

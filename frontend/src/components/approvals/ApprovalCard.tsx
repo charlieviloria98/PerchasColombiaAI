@@ -5,7 +5,7 @@ import { ApiError, userMessage } from '../../api/client';
 import { useApprove, useApproveBatch, useEditApprovalText, useReject } from '../../api/approvals';
 import { NETWORK_LABELS } from '../../api/types';
 import type { ApprovalItem } from '../../api/types';
-import { cn, formatDateTime } from '../../lib/format';
+import { cn, formatDateTime, shortText } from '../../lib/format';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { FormField } from '../ui/FormField';
@@ -174,7 +174,7 @@ function NetworkPanel({ item, busy, onBusy }: { item: ApprovalItem; busy: boolea
             <FormField
               label={`Texto para ${name}`}
               hint={`${draft.length} caracteres. El texto se revisa antes de guardarse: sin precios, descuentos ni promesas que no estén autorizados.`}
-              error={fieldError}
+              error={fieldError ? <ReasonList text={fieldError} /> : undefined}
             >
               {(p) => (
                 <textarea
@@ -291,6 +291,23 @@ function NetworkPanel({ item, busy, onBusy }: { item: ApprovalItem; busy: boolea
  * Tarjeta de UNA publicación (un archivo + una hora) con una pestaña por red. Cada red se aprueba por
  * separado, con la huella de lo que se ve en pantalla; "Aprobar todas" usa el lote y envía la huella de cada una.
  */
+/** Las razones del validador llegan juntas en un texto: se muestran como lista legible. */
+function ReasonList({ text }: { text: string }) {
+  const parts = text.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return <>{text}</>;
+  const [intro, ...rest] = parts;
+  return (
+    <>
+      {intro}
+      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+        {rest.map((r, i) => (
+          <li key={i}>{r}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
   const toast = useToast();
   const batch = useApproveBatch();
@@ -340,7 +357,7 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
     );
   };
 
-  const title = first.titulo?.trim() || first.texto?.trim().slice(0, 60) || 'Publicación sin título';
+  const title = first.titulo?.trim() || (first.texto ? shortText(first.texto, 60) : '') || 'Publicación sin título';
 
   return (
     <article aria-labelledby={`${base}-title`} className="card space-y-4">

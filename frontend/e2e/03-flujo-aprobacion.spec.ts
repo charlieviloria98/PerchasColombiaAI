@@ -19,8 +19,8 @@ function fechaFutura(dias: number): string {
 }
 
 async function contador(page: Page): Promise<number> {
-  const etiqueta = (await page.getByTestId('header-pending').getAttribute('aria-label')) ?? '';
-  return Number(etiqueta.match(/Por aprobar: (\d+)/)?.[1] ?? 0);
+  const etiqueta = (await page.getByTestId('header-pending').textContent()) ?? '';
+  return Number(etiqueta.match(/Por aprobar:\s*(\d+)/)?.[1] ?? 0);
 }
 
 test('crear publicaciones manuales y verlas en Por aprobar con contador', async ({ page }) => {

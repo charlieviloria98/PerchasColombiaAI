@@ -29,4 +29,10 @@ describe('StatusChip', () => {
     const { container } = render(<StatusChip status="procesando" />);
     expect(container.querySelector('svg')?.getAttribute('class')).toContain('spin-motion');
   });
+
+  it('un destino asistido (external_id asistido-) dice «Listo para publicar a mano» y no «Publicado»', () => {
+    render(<StatusChip status="publicado" externalId="asistido-123" />);
+    expect(screen.getByText('Listo para publicar a mano')).toBeInTheDocument();
+    expect(screen.queryByText('Publicado')).toBeNull();
+  });
 });

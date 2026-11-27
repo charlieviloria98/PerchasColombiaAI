@@ -13,7 +13,7 @@ export interface FormFieldProps {
   label: string;
   hint?: string;
   /** Mensaje que dice qué hacer ("Escriba un nombre para la campaña."). */
-  error?: string;
+  error?: ReactNode;
   children: (props: FieldControlProps) => ReactNode;
   className?: string;
 }
@@ -39,10 +39,10 @@ export function FormField({ label, hint, error, children, className }: FormField
         </p>
       ) : null}
       {error ? (
-        <p id={errId} className="flex items-start gap-1.5 text-small font-semibold text-sem-error-fg">
+        <div id={errId} className="flex items-start gap-1.5 text-small font-semibold text-sem-error-fg">
           <CircleX size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </p>
+          <div>{error}</div>
+        </div>
       ) : null}
     </div>
   );

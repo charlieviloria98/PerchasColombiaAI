@@ -264,7 +264,7 @@ describe('Cabecera y pie del panel', () => {
         </Route>
       </Routes>,
     );
-    expect(await screen.findByRole('link', { name: 'Por aprobar: 3' })).toHaveAttribute('href', '/aprobaciones');
+    expect(await screen.findByRole('link', { name: /Por aprobar:\s*3/ })).toHaveAttribute('href', '/aprobaciones');
     expect(await screen.findByRole('link', { name: /Notificaciones: 2 nuevas/ })).toHaveAttribute('href', '/notificaciones');
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByRole('link', { name: 'Ver política de privacidad' })).toHaveAttribute('href', '/privacidad');

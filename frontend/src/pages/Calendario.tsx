@@ -7,7 +7,7 @@ import { ProposalsSection } from '../components/calendario/ProposalsSection';
 import { PostCard } from '../components/PostParts';
 import { Button } from '../components/ui/Button';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
-import { StatusChip } from '../components/ui/StatusChip';
+import { StatusChip, isAssisted } from '../components/ui/StatusChip';
 import { cn } from '../lib/format';
 import { addDays, addMonths, bogotaDateKey, keyToDate, longDay, rangeLabel, timeOnly, todayKey, visibleDays } from '../lib/dates';
 import type { CalendarView } from '../lib/dates';
@@ -184,7 +184,6 @@ export default function Calendario() {
                             data-day={d}
                             tabIndex={d === rovingDay ? 0 : -1}
                             onKeyDown={(e) => onDayKeyDown(e, d)}
-                            aria-label={`${longDay(d)}${posts.length ? `, ${posts.length} publicaciones` : ''}${fecha ? `, ${fecha}` : ''}`}
                             onClick={() => setSelected(d)}
                             className={cn(
                               'min-h-[5.5rem] border-l border-t border-line p-1.5 text-left align-top transition-colors duration-fast',
@@ -199,14 +198,16 @@ export default function Calendario() {
                                 isToday ? 'border-2 border-primary font-bold' : 'font-medium',
                               )}
                             >
+                              <span className="sr-only">{longDay(d)}, </span>
                               {keyToDate(d).getDate()}
                             </span>
                             {fecha ? <span className="block truncate text-chip font-semibold text-accent">{fecha}</span> : null}
                             {posts.slice(0, 3).map((p) => (
                               <span key={p.id} className="mt-0.5 block truncate text-chip text-ink-2">
-                                {timeOnly(p.programada_para ?? p.publicada_en)} · {p.estado}
+                                {timeOnly(p.programada_para ?? p.publicada_en)} · {p.estado === 'publicado' && isAssisted(p.external_id) ? 'listo a mano' : p.estado}
                               </span>
                             ))}
+                            {posts.length ? <span className="sr-only">, {posts.length} publicaciones</span> : null}
                             {posts.length > 3 ? <span className="text-chip text-ink-2">+{posts.length - 3} más</span> : null}
                           </button>
                         );
@@ -223,7 +224,7 @@ export default function Calendario() {
                       {(byDay.get(selected) ?? []).map((p) => (
                         <li key={p.id} className="space-y-1">
                           <p className="text-small text-ink-2">{timeOnly(p.programada_para ?? p.publicada_en)}</p>
-                          <StatusChip status={p.estado} />
+                          <StatusChip status={p.estado} externalId={p.external_id} />
                         </li>
                       ))}
                     </ul>

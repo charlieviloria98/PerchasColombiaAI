@@ -196,7 +196,12 @@ html {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-:focus-visible {
+:focus-visible,
+/* Los campos de fecha/hora enfocan sus segmentos internos: el contorno va en el campo completo. */
+input[type='date']:focus-within,
+input[type='time']:focus-within,
+input[type='datetime-local']:focus-within,
+input[type='month']:focus-within {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

@@ -59,11 +59,12 @@ function PendingChip() {
         'inline-flex min-h-touch items-center gap-1.5 rounded-md px-2 text-small font-semibold hover:bg-surface-3',
         pending > 0 ? 'text-accent' : 'text-ink-2',
       )}
-      aria-label={pending > 0 ? `Por aprobar: ${pending}` : 'Por aprobar: nada pendiente'}
     >
       <ClipboardCheck size={20} aria-hidden="true" />
-      <span className="hidden sm:inline">{pending > 0 ? `Por aprobar: ${pending}` : 'Por aprobar: 0'}</span>
-      {pending > 0 ? <span className="sm:hidden">{pending}</span> : null}
+      <span>
+        <span className="max-sm:sr-only">Por aprobar: </span>
+        {pending}
+      </span>
     </Link>
   );
 }

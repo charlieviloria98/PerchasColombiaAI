@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { api, userMessage } from '../api/client';
@@ -7,6 +8,7 @@ import type { Page } from '../api/types';
 import { useAction } from '../api/panel';
 import type { Backup, BackupValidation, RestoreResult } from '../api/panel';
 import { Button } from '../components/ui/Button';
+import { useCodeGate } from '../components/ui/CodeGate';
 import { ConfirmationCodeDialog } from '../components/ui/ConfirmationCodeDialog';
 import { DataTable } from '../components/ui/DataTable';
 import type { Column } from '../components/ui/DataTable';
@@ -36,23 +38,12 @@ function CreateBackup() {
   const [err, setErr] = useState<string>();
   const [dest, setDest] = useState('');
   const [custom, setCustom] = useState('');
-  const [network, setNetwork] = useState(false);
   const [destErr, setDestErr] = useState<string>();
   const dests = useResource<Destinations>('backup-destinations', `${ENDPOINT}/destinations`, undefined, { enabled: open });
-  const create = useAction<{ frase_de_paso: string; destino?: string; confirmar_red?: boolean }>({
-    run: (body) => api.post(ENDPOINT, body),
-    invalidate: ['backups', 'settings'],
-    okTitle: 'Respaldo creado',
-    okMessage: 'Quedó cifrado con su frase de paso. Guárdela: sin ella no se puede recuperar.',
-    errorTitle: 'No se pudo crear el respaldo',
-    onDone: () => {
-      setPass('');
-      setAgain('');
-      setAck(false);
-      setOpen(false);
-      setDestErr(undefined);
-    },
-  });
+  const gate = useCodeGate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [creating, setCreating] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (pass.length < MIN_PASSPHRASE) {
@@ -66,13 +57,28 @@ function CreateBackup() {
     }
     setErr(undefined);
     setDestErr(undefined);
-    create.mutate(
-      { frase_de_paso: pass, ...(destino ? { destino } : {}), ...(network ? { confirmar_red: true } : {}) },
-      { onError: (error) => setDestErr(userMessage(error)) },
-    );
+    setCreating(true);
+    // Un destino distinto del predeterminado pide código (428): el diálogo se abre solo.
+    void gate
+      .attempt('respaldo_destino_externo', (codigo) => api.post(ENDPOINT, { frase_de_paso: pass, ...(destino ? { destino } : {}), ...(codigo ? { codigo } : {}) }), {
+        confirmLabel: 'Crear respaldo',
+        description: 'Guardar el respaldo fuera de la carpeta de Perchas pide un código de confirmación.',
+        onSuccess: () => {
+          toast.push({ tone: 'exito', title: 'Respaldo creado', message: 'Quedó cifrado con su frase de paso. Guárdela: sin ella no se puede recuperar.' });
+          ['backups', 'settings'].forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
+          setPass('');
+          setAgain('');
+          setAck(false);
+          setOpen(false);
+          setDestErr(undefined);
+        },
+        onError: (error) => setDestErr(userMessage(error)),
+      })
+      .finally(() => setCreating(false));
   };
   if (!open) return <Button onClick={() => setOpen(true)}>Crear respaldo ahora</Button>;
   return (
+    <>
     <form onSubmit={submit} noValidate className="space-y-4" aria-label="Crear respaldo">
       <div className="grid gap-3 md:grid-cols-2">
         <FormField label="Frase de paso" hint={`Mínimo ${MIN_PASSPHRASE} caracteres. Con ella se cifra el respaldo. El programa no la guarda.`}>
@@ -82,7 +88,7 @@ function CreateBackup() {
           {(p) => <TextInput {...p} type="password" autoComplete="new-password" maxLength={300} value={again} onChange={(e) => setAgain(e.target.value)} />}
         </FormField>
       </div>
-      <FormField label="Dónde guardar el respaldo" error={dest === CUSTOM ? undefined : destErr} hint="Si no elige nada, se guarda en la carpeta de respaldos de Perchas.">
+      <FormField label="Dónde guardar el respaldo" error={dest === CUSTOM ? undefined : destErr} hint="Si no elige nada, se guarda en la carpeta de respaldos de Perchas. Guardar en otra carpeta pide un código de confirmación.">
         {(p) => (
           <SelectInput {...p} value={dest} onChange={(e) => { setDest(e.target.value); setDestErr(undefined); }}>
             <option value="">Carpeta de respaldos de Perchas (predeterminada)</option>
@@ -100,14 +106,10 @@ function CreateBackup() {
           <FormField
             label="Ruta completa de la carpeta"
             error={destErr}
-            hint="Ruta absoluta, por ejemplo D:\Respaldos. El programa comprueba que exista y que pueda escribir en ella."
+            hint="Ruta absoluta de este computador, por ejemplo D:\Respaldos (no se aceptan carpetas de red). El programa comprueba que exista y que pueda escribir en ella."
           >
             {(p) => <TextInput {...p} autoComplete="off" spellCheck={false} maxLength={500} value={custom} onChange={(e) => setCustom(e.target.value)} />}
           </FormField>
-          <label className="flex items-start gap-3 text-base text-ink">
-            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-primary)]" checked={network} onChange={(e) => setNetwork(e.target.checked)} />
-            <span>Es una carpeta de red (otro computador). Entiendo que el respaldo sale de este equipo.</span>
-          </label>
         </div>
       ) : null}
       <label className="flex items-start gap-3 text-base text-ink">
@@ -120,14 +122,16 @@ function CreateBackup() {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={create.isPending} loadingLabel="Creando respaldo...">
+        <Button type="submit" loading={creating} loadingLabel="Creando respaldo...">
           Crear respaldo
         </Button>
-        <Button variant="secondary" onClick={() => setOpen(false)} disabled={create.isPending}>
+        <Button variant="secondary" onClick={() => setOpen(false)} disabled={creating}>
           Cancelar
         </Button>
       </div>
     </form>
+    {gate.dialog}
+    </>
   );
 }
 

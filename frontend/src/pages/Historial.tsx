@@ -33,7 +33,7 @@ const COLUMNS: Column<Post>[] = [
     sortable: true,
     cell: (p) => (
       <div className="flex flex-wrap items-center gap-1.5">
-        <StatusChip status={p.estado} />
+        <StatusChip status={p.estado} externalId={p.external_id} />
         {p.simulado ? <SimulatorBadge /> : null}
       </div>
     ),

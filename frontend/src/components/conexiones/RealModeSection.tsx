@@ -86,7 +86,7 @@ export function RealModeSection() {
             Por seguridad, el panel no puede activarla. Hágalo usted mismo en este computador, una red a la vez (se recomienda empezar solo con
             Facebook). Abra PowerShell en la carpeta de Perchas y ejecute:
           </p>
-          <pre className="mt-2 overflow-x-auto rounded-sm bg-surface p-2 font-mono text-[0.875rem]">
+          <pre tabIndex={0} role="region" aria-label="Comando para activar la publicación real" className="mt-2 overflow-x-auto rounded-sm bg-surface p-2 font-mono text-[0.875rem]">
             <code>scripts\Activar-ModoReal.ps1 -Red facebook</code>
           </pre>
           <p className="mt-2">

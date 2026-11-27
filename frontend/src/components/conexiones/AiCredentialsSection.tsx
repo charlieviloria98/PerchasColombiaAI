@@ -58,7 +58,7 @@ export function AiCredentialsSection() {
   };
 
   const remove = () =>
-    void gate.attempt('desconectar_cuenta', (codigo) => aiCredentials.remove(codigo), {
+    void gate.attempt('guardar_credenciales', (codigo) => aiCredentials.remove(codigo), {
       confirmLabel: 'Quitar clave',
       description: 'Se borra la clave de Claude de este computador. La IA dejará de generar textos hasta que guarde otra.',
       onSuccess: () => {

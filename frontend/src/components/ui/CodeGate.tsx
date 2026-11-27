@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ACTION_LABELS, needsCode } from '../../api/confirmation';
 import type { CriticalAction } from '../../api/confirmation';
@@ -33,8 +33,17 @@ export interface AttemptOptions {
  */
 export function useCodeGate() {
   const [pending, setPending] = useState<Pending | null>(null);
+  // Botón que abrió el flujo: al cerrar el diálogo el foco vuelve a él (aunque estuviera deshabilitado un momento).
+  const opener = useRef<HTMLElement | null>(null);
+  const restoreFocus = () => {
+    const el = opener.current;
+    opener.current = null;
+    if (el) window.setTimeout(() => el.isConnected && el.focus(), 0);
+  };
 
   const attempt = useCallback(async (accion: CriticalAction, run: (codigo?: string) => Promise<unknown>, opts: AttemptOptions = {}) => {
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
     try {
       await run(undefined);
       opts.onSuccess?.();
@@ -58,9 +67,13 @@ export function useCodeGate() {
         await pending.run(codigo);
         const done = pending.onSuccess;
         setPending(null);
+        restoreFocus();
         done?.();
       }}
-      onClose={() => setPending(null)}
+      onClose={() => {
+        setPending(null);
+        restoreFocus();
+      }}
     />
   ) : null;
 

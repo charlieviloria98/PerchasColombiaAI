@@ -85,6 +85,8 @@ export interface Post {
   miniatura_url?: string | null;
   campana?: string | null;
   motivo?: string | null;
+  /** Id externo del destino; empieza por `asistido-` cuando WhatsApp/TikTok quedó listo para publicar a mano (F-12). */
+  external_id?: string | null;
 }
 
 /** GET /api/approvals (ADR-021): una publicación en una red, esperando la aprobación del dueño. */
