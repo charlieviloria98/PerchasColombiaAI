@@ -1,0 +1,61 @@
+# Condiciones de uso interno de Perchas Colombia AI
+
+> **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
+> Versión 0.1 — 2026-11-26. Referencias normativas: verificar vigencia.
+
+Este documento es para el propietario de Perchas Colombia y los empleados o colaboradores autorizados por él. No es para clientes.
+
+## 1. Qué es la herramienta
+Una herramienta local que ayuda a preparar, programar y publicar contenido del negocio y a medir resultados. No es un servicio público ni se ofrece a terceros. Es una ayuda: **la responsabilidad por lo que se publica es del negocio**.
+
+## 2. Quién la usa
+Solo el propietario y quienes él autorice por escrito. Quien use la herramienta no debe compartir el equipo, las claves ni la frase de paso de los respaldos.
+
+## 3. Aprobación obligatoria
+- Ninguna publicación sale sin aprobación expresa del propietario en el panel. No se debe desactivar esta función; si el propietario la desactiva, asume toda la responsabilidad.
+- Antes de aprobar, lea la vista previa completa: texto, imagen o video, red y fecha.
+- Si algo cambia después (texto, archivo, promoción vencida), debe aprobarse de nuevo.
+
+## 4. Responsabilidad sobre el contenido
+El propietario responde por todo lo que se publique con su aprobación, incluso si lo redactó la IA. Debe verificar que sea verdadero, legal y que no infrinja derechos de terceros.
+
+## 5. Publicidad veraz
+Conforme al Estatuto del Consumidor (Ley 1480 de 2011) y las guías de la SIC sobre publicidad (verificar vigencia):
+- Precios, descuentos, promociones y condiciones deben ser ciertos, vigentes y completos; indique la vigencia y restricciones (existencias, cantidades mínimas, tiempos de entrega).
+- No usar afirmaciones falsas o engañosas sobre calidad, origen, tiempos o resultados.
+- Las promociones deben cumplirse como se anuncian. Cuando se anuncie el precio, el valor debe incluir el total a pagar.
+- No publicar comparaciones con competidores sin poder demostrarlas.
+- No usar testimonios o reseñas falsas o pagadas sin identificar la relación comercial.
+- Cumplir las reglas de las plataformas sobre contenido de marca o patrocinado (ver `cumplimiento-plataformas.md`).
+
+## 6. Uso de inteligencia artificial
+- La IA (Claude, de Anthropic) puede equivocarse, inventar datos o redactar algo inapropiado. **Debe revisar cada texto.**
+- La IA no genera imágenes ni fija precios en esta herramienta; los precios y condiciones los define el propietario.
+- No pegue en campos de texto libre datos de clientes ni información confidencial: lo que se envía a la IA sale del equipo hacia un proveedor externo.
+- Los recomendaciones de la IA son ideas, no garantías; correlación no es causalidad.
+
+## 7. Datos personales: prohibiciones
+- **Prohibido subir a la carpeta de contenido de Drive (o escribir en la herramienta) datos de clientes:** nombres, cédulas, teléfonos, direcciones, pedidos, chats, capturas de pantalla con datos personales, listas de contactos.
+- Antes de publicar una foto de una persona, tenga su autorización escrita (de sus representantes legales si es menor). Evite fotos de clientes con nombre o dotación identificable de otra empresa sin permiso.
+- No subir contenido que muestre logos o dotaciones de clientes sin su autorización.
+- Si por error se subieron datos personales, retírelos de Drive y avise al propietario de inmediato.
+
+## 8. Propiedad intelectual
+- Solo suba imágenes, videos, música, tipografías y diseños propios o con licencia o permiso escrito. Esto incluye diseños de clientes: tener el trabajo hecho no significa tener derecho a publicar el diseño ni el logo de un cliente.
+- No usar música comercial en videos sin licencia (las redes pueden bajar el contenido o suspender la cuenta).
+- Conserve los permisos y licencias en un lugar seguro.
+- Los derechos sobre las imágenes y videos generados por el negocio son del negocio o de quien los creó, según los acuerdos con fotógrafos o diseñadores. [PENDIENTE: abogado, acuerdos con colaboradores externos.] La titularidad de contenido creado con IA puede ser incierta en Colombia; verificar con el abogado.
+
+## 9. Credenciales y respaldos
+- La clave de Composio y los accesos a Google se escriben solo en el panel. Nunca en chats, correos ni documentos.
+- Guarde la frase de paso de los respaldos en un lugar seguro: sin ella no se pueden recuperar.
+- Active contraseña de Windows y cifrado de disco (BitLocker) en el equipo.
+
+## 10. Modo real
+La publicación real está apagada por defecto. Antes de activarla, revise la lista de verificación de `cumplimiento-plataformas.md`.
+
+## 11. Consecuencias
+El uso contrario a estas condiciones puede llevar a retirar el acceso a la herramienta y, en caso de empleados, a las medidas que contemple el reglamento interno de trabajo y la ley. [PENDIENTE: abogado laboral.]
+
+## 12. Cambios
+El propietario puede modificar estas condiciones y las comunicará a los usuarios.
