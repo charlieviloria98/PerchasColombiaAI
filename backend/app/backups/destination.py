@@ -36,8 +36,29 @@ _POSIX_FORBIDDEN: Final[tuple[str, ...]] = (
 _WINDOWS_ENV_FORBIDDEN: Final[tuple[str, ...]] = (
     "SystemRoot", "WINDIR", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData",
 )  # fmt: skip
+NETWORK_MESSAGE: Final[str] = (
+    "Las carpetas de red no se admiten como destino de respaldos (P-01). Use una carpeta de "
+    "este equipo o una unidad USB y copie el archivo a la red a mano si lo necesita."
+)
+DRIVE_REMOVABLE: Final[int] = 2
+DRIVE_REMOTE: Final[int] = 4
 FILE_PREFIX: Final[str] = "perchas-respaldo"
 FILE_SUFFIX: Final[str] = ".pcbk"
+
+
+def drive_kind(path: str) -> int:
+    """Tipo de unidad de Windows de ``path`` (2 extraíble, 4 de red); 0 si no se sabe."""
+    if os.name != "nt":
+        return 0
+    import ctypes
+
+    drive = os.path.splitdrive(path)[0]
+    if not drive:
+        return 0
+    try:
+        return int(ctypes.windll.kernel32.GetDriveTypeW(drive + "\\"))
+    except (OSError, AttributeError):
+        return 0
 
 
 def _key(path: Path | str) -> str:
@@ -83,9 +104,7 @@ def resolve_destination(
         raise ValidationAppError("No se permiten rutas de dispositivo.")
     is_unc = value.startswith(("\\\\", "//"))
     if is_unc and not allow_network:
-        raise ValidationAppError(
-            "Las carpetas de red exigen confirmación explícita (confirmar_red)."
-        )
+        raise ValidationAppError(NETWORK_MESSAGE)
     drive_len = len(win.drive)
     if ":" in value[drive_len:] and not (is_unc and ":" not in value[2:]):
         raise ValidationAppError("La carpeta de destino no puede contener «:» ni flujos alternos.")
@@ -103,6 +122,10 @@ def resolve_destination(
         raise ValidationAppError("La carpeta de destino no existe o no se puede abrir.") from exc
     if not resolved.is_dir():
         raise ValidationAppError("El destino debe ser una carpeta.")
+    if not allow_network and (
+        str(resolved).startswith("\\\\") or drive_kind(str(resolved)) == DRIVE_REMOTE
+    ):
+        raise ValidationAppError(NETWORK_MESSAGE)
     for candidate in (path, *path.parents):
         if candidate.is_symlink() or os.path.isjunction(candidate):
             raise ValidationAppError("No se permiten enlaces simbólicos ni uniones en el destino.")

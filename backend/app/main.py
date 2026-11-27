@@ -21,6 +21,7 @@ from app.ai.models import AuthorizedFacts
 from app.api import ai_credentials as ai_credentials_api
 from app.api import ai_settings as ai_settings_api
 from app.api import automation as automation_api
+from app.api import backups as backups_api
 from app.api import bootstrap, csrf, health, root
 from app.api import settings as settings_api
 from app.automation.engine import AutomationEngine
@@ -210,6 +211,8 @@ def create_app(
         allowed_origins=settings.allowed_origins,
         csrf_token=csrf_key,
         sessions=sessions,
+        multipart_allowlist=(backups_api.IMPORT_PATH,),
+        path_body_limits={backups_api.IMPORT_PATH: backups_api.IMPORT_BODY_LIMIT},
     )
     app.include_router(health.router)
     app.include_router(csrf.router)

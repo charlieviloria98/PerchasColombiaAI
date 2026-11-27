@@ -397,7 +397,7 @@ def test_destino_en_carpetas_internas_de_la_app_o_archivos_o_nul(
 
 
 def test_red_unc_solo_con_confirmacion_explicita(tmp_path: Path) -> None:
-    with pytest.raises(ValidationAppError, match="confirmar_red"):
+    with pytest.raises(ValidationAppError, match="carpetas de red"):
         resolve_destination("\\\\servidor\\carpeta", default_dir=tmp_path)
     with pytest.raises(ValidationAppError):  # confirmada, pero no existe/ no se alcanza
         resolve_destination(

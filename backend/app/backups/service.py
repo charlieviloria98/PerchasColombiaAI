@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Final, Literal
+from typing import Any, BinaryIO, Final, Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -61,6 +61,7 @@ from app.backups.destination import (
     new_backup_path,
     resolve_destination,
 )
+from app.backups.transfer import import_backup
 from app.core.audit import AuditService, verify_chain
 from app.core.clock import Clock
 from app.core.errors import (
@@ -69,6 +70,7 @@ from app.core.errors import (
     NotFoundError,
 )
 from app.core.logging import redact_text
+from app.core.real_mode import NETWORKS, REAL_MODE_KEY
 from app.models.ai_analytics import Backup
 from app.models.config_models import Setting
 from app.models.enums import BackupStatus, PublishStatus
@@ -231,16 +233,49 @@ class BackupService:
 
     # ================================================================== creación
     def create(
-        self, passphrase: str, destination: str | None = None, *, confirm_network: bool = False
+        self,
+        passphrase: str,
+        destination: str | None = None,
+        *,
+        authorize_external: Callable[[], None] | None = None,
     ) -> BackupItem:
+        """Respaldo manual. Las rutas de red se rechazan siempre (P-01).
+
+        ``authorize_external`` se invoca (y puede lanzar 428) cuando el destino NO es la carpeta
+        de respaldos de la app (p. ej. exige el código F7-04).
+        """
         normalize_passphrase(passphrase)  # falla rápido si es débil
         directory = resolve_destination(
             destination,
             default_dir=self._ctx.backups_dir,
-            allow_network=confirm_network,
+            allow_network=False,
             protected_dirs=self._protected(),
         )
+        if authorize_external is not None and not self._is_default_dir(directory):
+            authorize_external()
         return self._create_in(passphrase, directory, actor="panel").item
+
+    def import_file(
+        self, source: BinaryIO, filename: str | None, content_type: str | None
+    ) -> BackupItem:
+        """Importa un ``.pcbk`` externo (queda listo para restaurar con frase y código)."""
+        ctx = self._ctx
+        return import_backup(
+            source=source,
+            filename=filename,
+            content_type=content_type,
+            backups_dir=ctx.backups_dir,
+            tmp_dir=ctx.tmp_dir,
+            factory=ctx.factory,
+            clock=ctx.clock,
+            audit_key=ctx.audit_key,
+            session_ref=ctx.session_ref,
+        )
+
+    def _is_default_dir(self, directory: Path) -> bool:
+        default = self._ctx.backups_dir
+        default.mkdir(parents=True, exist_ok=True)
+        return os.path.normcase(str(directory)) == os.path.normcase(str(default.resolve()))
 
     def _protected(self) -> tuple[Path, ...]:
         db_dir = self._ctx.db_path.parent
@@ -684,6 +719,15 @@ class BackupService:
             logger.exception("No se pudo registrar el respaldo usado tras restaurar")
             warnings.append("No se pudo registrar el respaldo usado en la lista de respaldos.")
         try:
+            self._force_safe_settings()  # F-07
+        except Exception:
+            logger.exception("No se pudieron forzar los ajustes seguros tras restaurar")
+            ctx.emergency_pause()
+            warnings.append(
+                "No se pudieron forzar los ajustes seguros (modo real apagado, aprobación "
+                "activa); todo quedó en pausa. Revise Conexiones antes de reanudar."
+            )
+        try:
             if ctx.automation is not None:
                 ctx.automation.pause.pause(
                     reason="Se restauró un respaldo: revise todo y reanude manualmente",
@@ -719,6 +763,40 @@ class BackupService:
                 "No se pudo completar el cierre de la restauración; todo quedó en pausa."
             )
         return previous_id, omitted
+
+    def _force_safe_settings(self) -> None:
+        """F-07: un respaldo nunca devuelve el modo real ni la aprobación apagada.
+
+        Tras restaurar: modo real de TODAS las redes en simulador y aprobación por publicación
+        activa (la automatización ya queda en pausa). Se audita.
+        """
+        ctx = self._ctx
+        with ctx.factory() as session:
+            for key, value, text in (
+                (
+                    REAL_MODE_KEY,
+                    {n: {"activo": False, "activado_en": None} for n in NETWORKS},
+                    "Modo real por red (ADR-024); solo lo activa el script local",
+                ),
+                (
+                    "aprobacion_por_publicacion",
+                    True,
+                    "true = cada publicación exige su aprobación (ADR-021)",
+                ),
+            ):
+                row = session.get(Setting, key)
+                if row is None:
+                    session.add(Setting(key=key, value=value, description=text))
+                else:
+                    row.value = value
+            AuditService(session, ctx.clock, ctx.audit_key).record(
+                actor="respaldo",
+                action="backup.restore.safe_settings",
+                entity_type="settings",
+                entity_id=REAL_MODE_KEY,
+                payload={"modo_real": "apagado en todas las redes", "aprobacion": True},
+            )
+            session.commit()
 
     @staticmethod
     def _ensure_row(

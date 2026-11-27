@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field
 
 PASSPHRASE_MAX = 300
 
@@ -30,7 +30,8 @@ class BackupCreateIn(BaseModel):
 
     frase_de_paso: str = Field(min_length=1, max_length=PASSPHRASE_MAX)
     destino: str | None = Field(default=None, max_length=500)
-    confirmar_red: StrictBool = False
+    #: Código F7-04: obligatorio si ``destino`` no es la carpeta de respaldos de la app.
+    codigo: str | None = Field(default=None, max_length=16)
 
 
 class BackupValidateIn(BaseModel):

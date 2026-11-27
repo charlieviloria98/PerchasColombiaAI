@@ -22,7 +22,7 @@ import asyncio
 import hmac
 import logging
 import secrets
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Final
 
 from starlette.datastructures import MutableHeaders
@@ -125,12 +125,14 @@ class SecurityMiddleware:
         max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
         body_timeout: float = DEFAULT_BODY_TIMEOUT,
         multipart_allowlist: Iterable[str] = (),
+        path_body_limits: Mapping[str, int] | None = None,
     ) -> None:
         self.app = app
         self.sessions = sessions
         self.max_body_bytes = max_body_bytes
         self.body_timeout = body_timeout
         self.multipart_allowlist = frozenset(multipart_allowlist)
+        self.path_body_limits = dict(path_body_limits or {})
         self.allowed_hosts = frozenset(h.lower() for h in allowed_hosts)
         self.allowed_origins = frozenset(o.lower() for o in allowed_origins)
         self.csrf_token = csrf_token
@@ -211,17 +213,21 @@ class SecurityMiddleware:
             return True
         return media_type == "multipart/form-data" and path in self.multipart_allowlist
 
-    def _declared_length_too_large(self, scope: Scope) -> bool:
+    def _limit_for(self, path: str) -> int:
+        return self.path_body_limits.get(path, self.max_body_bytes)
+
+    def _declared_length_too_large(self, scope: Scope, limit: int) -> bool:
         for value in self._header_values(scope, "content-length"):
             try:
-                if int(value.strip()) > self.max_body_bytes:
+                if int(value.strip()) > limit:
                     return True
             except ValueError:
                 return True  # Content-Length inválido
         return False
 
-    def _limited_receive(self, receive: Receive) -> Receive:
+    def _limited_receive(self, receive: Receive, limit: int | None = None) -> Receive:
         """Cuenta los bytes del cuerpo y limita el plazo TOTAL para recibirlo completo (B-02)."""
+        max_bytes = self.max_body_bytes if limit is None else limit
         total = 0
         done = False
         deadline: float | None = None
@@ -239,7 +245,7 @@ class SecurityMiddleware:
                 raise BodyTimeoutError from exc
             if message["type"] == "http.request":
                 total += len(message.get("body", b""))
-                if total > self.max_body_bytes:
+                if total > max_bytes:
                     raise BodyTooLargeError
                 if not message.get("more_body", False):
                     done = True
@@ -361,12 +367,13 @@ class SecurityMiddleware:
 
         # 4. Tamaño y tiempo de recepción del cuerpo.
         if scope["type"] == "http":
-            if self._declared_length_too_large(scope):
+            limit = self._limit_for(path)
+            if self._declared_length_too_large(scope, limit):
                 await self._reject(
                     scope, receive, wrapped, 413, "cuerpo_demasiado_grande", BODY_TOO_LARGE_MESSAGE
                 )
                 return
-            receive = self._limited_receive(receive)
+            receive = self._limited_receive(receive, limit)
 
         started = False
         status_code = 0
