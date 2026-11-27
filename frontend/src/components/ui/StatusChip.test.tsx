@@ -13,8 +13,9 @@ describe('StatusChip', () => {
     expect(container.firstElementChild).toHaveAttribute('title');
   });
 
-  it('cubre exactamente los 7 estados del diseño', () => {
-    expect(PUBLICATION_STATUSES).toHaveLength(7);
+  it('cubre exactamente los 8 estados del diseño (incluye "Por aprobar", ADR-021)', () => {
+    expect(PUBLICATION_STATUSES).toHaveLength(8);
+    expect(statusText('pendiente_aprobacion')).toBe('Por aprobar');
   });
 
   it('Omitido lleva borde discontinuo; los demás no', () => {

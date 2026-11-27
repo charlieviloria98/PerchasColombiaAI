@@ -41,6 +41,15 @@ def _sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect", guarded)
 
 
+@pytest.fixture(autouse=True)
+def _sin_aprobacion(session_factory: sessionmaker[Session]) -> None:
+    """Las pruebas de la MECÁNICA del motor (cola, reintentos, límites...) trabajan con el ajuste
+    ``aprobacion_por_publicacion`` desactivado, para no repetir el trámite de aprobar en cada una.
+    La aprobación (ADR-021) tiene sus propias pruebas en ``test_aprobacion_*.py``, que anulan
+    este fixture y usan el valor predeterminado (activo)."""
+    set_setting(session_factory, "aprobacion_por_publicacion", False)
+
+
 @pytest.fixture
 def clock() -> FixedClock:
     return FixedClock(START)

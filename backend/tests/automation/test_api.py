@@ -22,7 +22,7 @@ from app.models.enums import PublishStatus as S
 from app.models.publishing import PostTarget
 from app.services.error_log_service import record_error
 
-from .conftest import FB, IG, START, make_target
+from .conftest import FB, IG, START, make_target, set_setting
 
 BASE = "http://127.0.0.1:8765"
 
@@ -35,6 +35,11 @@ def engine_of(app: FastAPI) -> AutomationEngine:
 def factory_of(app: FastAPI) -> sessionmaker[Session]:
     factory: sessionmaker[Session] = app.state.session_factory
     return factory
+
+
+def sin_aprobacion(app: FastAPI) -> None:
+    """Estas pruebas son de la mecánica de la cola, no de la aprobación (ADR-021)."""
+    set_setting(factory_of(app), "aprobacion_por_publicacion", False)
 
 
 # ------------------------------------------------------------------ 401
@@ -88,6 +93,7 @@ def test_automation_forma_exacta(client: TestClient) -> None:
 
 
 def test_automation_cuenta_cola_vencidas_y_proxima(client: TestClient, app: FastAPI) -> None:
+    sin_aprobacion(app)
     engine = engine_of(app)
     factory = factory_of(app)
     now = engine.clock.now()
@@ -205,6 +211,7 @@ def test_system_status_con_el_motor_en_marcha(settings: Settings) -> None:
 
 # ------------------------------------------------------------------ /api/errors
 def seed_error(app: FastAPI, *, retryable_job: bool = True) -> tuple[int, str | None]:
+    sin_aprobacion(app)
     engine = engine_of(app)
     factory = factory_of(app)
     job_id = None

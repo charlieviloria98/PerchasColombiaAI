@@ -12,6 +12,12 @@ vencido, en este orden:
    respetando los límites diarios, o se omite si no hay hueco en 7 días.
 
 Cada decisión queda en ``job_events`` (encadenado) y en la auditoría, con su motivo.
+
+Aprobación del dueño (ADR-021): ANTES de todo lo anterior, lo que no tenga una aprobación válida
+vuelve a ``PENDIENTE_APROBACION`` y, si ya pasó su hora, se omite ("sin aprobación del dueño").
+La recuperación nunca aprueba ni publica nada sin aprobación; lo aprobado conserva su aprobación
+aunque se reprograme dentro de las reglas anteriores (la huella incluye la franja, no la hora
+técnica del reintento).
 """
 
 from __future__ import annotations
@@ -26,6 +32,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.automation.approvals import ApprovalManager
 from app.automation.config import ConfigReader
 from app.automation.constants import (
     ACTOR_ENGINE,
@@ -65,6 +72,8 @@ class RecoveryDecision:
 class RecoverySummary:
     released_locks: int = 0
     overdue: int = 0
+    unapproved: int = 0  # devueltas a pendiente de aprobación (ADR-021)
+    expired_approvals: int = 0  # pendientes cuya hora llegó sin aprobar -> OMITIDO
     decisions: list[RecoveryDecision] = field(default_factory=list)
 
     def count(self, decision: str) -> int:
@@ -90,7 +99,15 @@ class RecoveryService:
         publishers: PublisherRegistry,
         revalidators: Sequence[Revalidator],
         audit_key_provider: Callable[[], bytes | None] = lambda: None,
+        approvals: ApprovalManager | None = None,
     ) -> None:
+        self._approvals = approvals or ApprovalManager(
+            factory=factory,
+            clock=clock,
+            queue=queue,
+            config=config,
+            audit_key_provider=audit_key_provider,
+        )
         self._factory = factory
         self._clock = clock
         self._queue = queue
@@ -105,6 +122,11 @@ class RecoveryService:
         now = self._clock.now()
         summary = RecoverySummary()
         summary.released_locks = len(self._queue.release_expired_locks())
+        try:
+            summary.unapproved = self._approvals.enforce()
+            summary.expired_approvals = len(self._approvals.expire_overdue())
+        except Exception:
+            logger.exception("Recuperación: falló el barrido de aprobaciones")
         overdue = self._load_overdue(now)
         summary.overdue = len(overdue)
 
@@ -349,7 +371,9 @@ class RecoveryService:
                 .join(Job, Job.post_target_id == PostTarget.id)
                 .where(
                     Job.job_type == JobType.PUBLICAR,
-                    Job.status.in_([S.PROGRAMADO, S.REPROGRAMADO, S.PROCESANDO]),
+                    Job.status.in_(
+                        [S.PENDIENTE_APROBACION, S.PROGRAMADO, S.REPROGRAMADO, S.PROCESANDO]
+                    ),
                     Job.run_at > now - OVERDUE_GRACE,
                 )
             ).all()
@@ -439,6 +463,8 @@ class RecoveryService:
                 payload={
                     "vencidas": summary.overdue,
                     "bloqueos_liberados": summary.released_locks,
+                    "devueltas_a_aprobacion": summary.unapproved,
+                    "aprobaciones_vencidas": summary.expired_approvals,
                     "ya_publicadas": summary.count("YA_PUBLICADA"),
                     "omitidas": summary.count("OMITIR"),
                     "publicar_ahora": summary.count("PUBLICAR_AHORA"),

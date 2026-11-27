@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  ClipboardCheck,
   ChartNoAxesColumn,
   FolderOpen,
   History,
@@ -31,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Hoy',
     items: [
       { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { label: 'Por aprobar', path: '/aprobaciones', icon: ClipboardCheck },
       { label: 'Calendario', path: '/calendario', icon: CalendarDays },
       { label: 'Publicación manual', path: '/publicar', icon: SquarePen },
     ],

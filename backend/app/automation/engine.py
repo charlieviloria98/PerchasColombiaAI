@@ -3,6 +3,11 @@
 ``AutomationEngine`` es la raíz de composición. El scheduler (APScheduler, America/Bogota) hace
 tres cosas: un ``tick`` frecuente que ejecuta la cola, un disparo por cada franja de ``horarios``
 que llama al ``ContentPlanner`` (nulo hasta la Fase 6) y el apagado limpio con el servidor.
+
+Aprobación del dueño (ADR-021): mientras ``aprobacion_por_publicacion`` esté activa, el disparo de
+una franja planifica la franja SIGUIENTE (con anticipación) para que el dueño tenga tiempo de
+aprobar; cada ``tick`` omite lo que llegó a su hora sin aprobar y devuelve a pendiente lo que
+perdió su aprobación. Con el ajuste desactivado se conserva el comportamiento anterior.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.automation.approvals import ApprovalManager
 from app.automation.breaker import CircuitBreaker
 from app.automation.config import ConfigReader
 from app.automation.constants import (
@@ -85,7 +91,16 @@ class AutomationEngine:
         self._audit_key = audit_key_provider
         self._monotonic = monotonic
         self.config = ConfigReader(factory, clock, audit_key_provider)
-        self.queue = JobQueue(factory, clock, audit_key_provider)
+        self.queue = JobQueue(
+            factory, clock, audit_key_provider, approval_required=self.config.approval_required
+        )
+        self.approvals = ApprovalManager(
+            factory=factory,
+            clock=clock,
+            queue=self.queue,
+            config=self.config,
+            audit_key_provider=audit_key_provider,
+        )
         sentinel = data_dir / SENTINEL_NAME if data_dir is not None else None
         self.pause = PauseController(
             factory,
@@ -112,6 +127,7 @@ class AutomationEngine:
             publishers=self.publishers,
             revalidators=self.revalidators,
             config=self.config,
+            approvals=self.approvals,
             jitter=jitter,
         )
         self.recovery = RecoveryService(
@@ -123,6 +139,7 @@ class AutomationEngine:
             publishers=self.publishers,
             revalidators=self.revalidators,
             audit_key_provider=audit_key_provider,
+            approvals=self.approvals,
         )
         self._scheduler: BackgroundScheduler | None = None
         self._last_tick: tuple[datetime, float] | None = None
@@ -140,6 +157,7 @@ class AutomationEngine:
         self._save_heartbeat(self.clock.now())
         if run_scheduler:
             self._start_scheduler()
+            self.plan_ahead()
         return summary
 
     def shutdown(self) -> None:
@@ -207,6 +225,7 @@ class AutomationEngine:
         try:
             self._detect_clock_jump(now)
             self._save_heartbeat(now)
+            self._sweep_approvals()
             results = self.worker.run_pending()
             self.last_tick_at = now
             self.last_error = None
@@ -215,6 +234,17 @@ class AutomationEngine:
             logger.exception("Falló un ciclo del motor")
             self.last_error = type(exc).__name__
             return []
+
+    def _sweep_approvals(self) -> None:
+        """ADR-021: devuelve a pendiente lo que perdió su aprobación y omite lo vencido sin aprobar.
+
+        Un fallo aquí nunca frena la cola: el worker tiene su propia puerta de aprobación.
+        """
+        for sweep in (self.approvals.enforce, self.approvals.expire_overdue):
+            try:
+                sweep()
+            except Exception:
+                logger.exception("Falló el barrido de aprobaciones")
 
     def current_slot(self, now: datetime) -> datetime | None:
         """Franja vigente (la última ``<= now`` dentro de la tolerancia del disparo)."""
@@ -227,7 +257,11 @@ class AutomationEngine:
         return best
 
     def slot_tick(self, slot: datetime | None = None) -> int:
-        """Disparo de una franja: pide al planificador y encola con clave idempotente."""
+        """Disparo de una franja: pide al planificador y encola con clave idempotente.
+
+        Con la aprobación del dueño activa (ADR-021) planifica la franja SIGUIENTE a la que
+        disparó, para que el dueño pueda aprobar antes de su hora.
+        """
         now = self.clock.now()
         try:
             slot = slot or self.current_slot(now)
@@ -236,21 +270,42 @@ class AutomationEngine:
             if self.pause.check(None).paused:
                 logger.info("Franja omitida: el motor está en pausa")
                 return 0
-            enqueued = 0
-            for item in self.planner.plan_for_slot(slot):
-                key = make_idempotency_key(item.post_id, item.platform, SlotCalendar.slot_key(slot))
-                try:
-                    _, created = self.queue.enqueue(
-                        idempotency_key=key, run_at=slot, post_target_id=item.post_target_id
-                    )
-                except ConflictError:  # destino ya publicado: no se vuelve a encolar (A-01)
-                    continue
-                enqueued += 1 if created else 0
-            return enqueued
+            if self.config.approval_required():
+                slot = SlotCalendar(self.config.schedule()).next_slot_after(slot)
+            return self._plan_slot(slot)
         except Exception:
             logger.exception("Falló la planificación de la franja")
             self.last_error = "PlanificacionFallida"
             return 0
+
+    def plan_ahead(self) -> int:
+        """Al arrancar: planifica la próxima franja (solo con la aprobación activa).
+
+        Sin esto, tras un arranque a media tarde la franja siguiente no tendría nada por aprobar
+        hasta el próximo disparo. Es idempotente: el planificador devuelve lo ya planificado.
+        """
+        try:
+            if not self.config.approval_required() or self.pause.check(None).paused:
+                return 0
+            now = self.clock.now()
+            return self._plan_slot(SlotCalendar(self.config.schedule()).next_slot_after(now))
+        except Exception:
+            logger.exception("Falló la planificación anticipada")
+            self.last_error = "PlanificacionFallida"
+            return 0
+
+    def _plan_slot(self, slot: datetime) -> int:
+        enqueued = 0
+        for item in self.planner.plan_for_slot(slot):
+            key = make_idempotency_key(item.post_id, item.platform, SlotCalendar.slot_key(slot))
+            try:
+                _, created = self.queue.enqueue(
+                    idempotency_key=key, run_at=slot, post_target_id=item.post_target_id
+                )
+            except ConflictError:  # destino ya publicado: no se vuelve a encolar (A-01)
+                continue
+            enqueued += 1 if created else 0
+        return enqueued
 
     # ================================================================== reloj
     def _save_heartbeat(self, now: datetime) -> None:

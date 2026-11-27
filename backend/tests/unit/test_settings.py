@@ -22,6 +22,7 @@ DEFAULTS: dict[str, Any] = {
         "effort_analisis": "medium",
         "tope_mensual_usd": 10.0,
     },
+    "aprobacion_por_publicacion": True,
     "presupuesto_publicidad_semanal_cop": 0,
 }
 

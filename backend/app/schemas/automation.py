@@ -78,7 +78,14 @@ class ScheduleUpdate(BaseModel):
 
 # ------------------------------------------------------------------ /api/posts
 PostState = Literal[
-    "pendiente", "programado", "procesando", "publicado", "fallido", "reprogramado", "omitido"
+    "pendiente",
+    "pendiente_aprobacion",
+    "programado",
+    "procesando",
+    "publicado",
+    "fallido",
+    "reprogramado",
+    "omitido",
 ]
 
 

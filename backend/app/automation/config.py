@@ -20,6 +20,7 @@ from app.automation.constants import (
     HARD_MAX_CONTENTS_PER_DAY,
     HARD_MAX_OVERDUE_AT_START,
     HARD_MAX_PER_PLATFORM_24H,
+    SETTING_APPROVAL,
 )
 from app.automation.db import read_session, write_session
 from app.automation.slots import ScheduleConfig
@@ -73,6 +74,18 @@ class ConfigReader:
         except Exception:
             logger.error("No se pudo leer modo_real; se asume simulador")
             return False
+
+    # ------------------------------------------------------------------ aprobación (ADR-021)
+    def approval_required(self) -> bool:
+        """``aprobacion_por_publicacion``: solo un ``false`` explícito la desactiva.
+
+        Ausencia, valor corrupto o fallo de lectura => se EXIGE la aprobación (fallo seguro).
+        """
+        try:
+            return self._raw(SETTING_APPROVAL) is not False
+        except Exception:
+            logger.error("No se pudo leer %s; se exige la aprobación", SETTING_APPROVAL)
+            return True
 
     # ------------------------------------------------------------------ horarios
     def schedule(self) -> ScheduleConfig:

@@ -107,6 +107,11 @@ SETTINGS_REGISTRY: Final[dict[str, tuple[TypeAdapter[Any], Any, str]]] = {
         IaConfig().model_dump(mode="json"),
         "Proveedor, modelo, esfuerzo y tope mensual de la IA",
     ),
+    "aprobacion_por_publicacion": (
+        TypeAdapter(StrictBool),
+        True,
+        "true = cada publicación exige su aprobación (ADR-021); solo se desactiva con código",
+    ),
     "presupuesto_publicidad_semanal_cop": (
         TypeAdapter(PresupuestoCop),
         0,
@@ -115,7 +120,9 @@ SETTINGS_REGISTRY: Final[dict[str, tuple[TypeAdapter[Any], Any, str]]] = {
 }
 
 # Claves cuyo cambio requerirá confirmación fuera del navegador (F7-04, Fase 7).
-CRITICAL_KEYS: Final[frozenset[str]] = frozenset({"modo_real", "limites", "horarios"})
+CRITICAL_KEYS: Final[frozenset[str]] = frozenset(
+    {"modo_real", "limites", "horarios", "aprobacion_por_publicacion"}
+)
 
 
 class SettingsResponse(BaseModel):

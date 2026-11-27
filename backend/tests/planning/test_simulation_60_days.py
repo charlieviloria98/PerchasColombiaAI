@@ -110,7 +110,8 @@ def test_se_encola_un_job_por_red_con_clave_idempotente(
         targets = s.scalars(select(PostTarget).where(PostTarget.error_code.is_(None))).all()
         jobs = s.scalars(select(Job)).all()
         assert len(jobs) == len(targets)
-        assert {t.status for t in targets} == {S.PROGRAMADO}
+        # ADR-021: cada trabajo nace pendiente de aprobación del dueño.
+        assert {t.status for t in targets} == {S.PENDIENTE_APROBACION}
         assert len({j.idempotency_key for j in jobs}) == len(jobs)
 
 
@@ -158,6 +159,6 @@ def test_las_redes_programadas_son_las_compatibles(
             assert target.platform.value == "TIKTOK", target.error_message
             assert "no admite imágenes" in (target.error_message or "")
         programmed = s.scalar(
-            select(func.count(PostTarget.id)).where(PostTarget.status == S.PROGRAMADO)
+            select(func.count(PostTarget.id)).where(PostTarget.status == S.PENDIENTE_APROBACION)
         )
         assert programmed and programmed > len(simulated)

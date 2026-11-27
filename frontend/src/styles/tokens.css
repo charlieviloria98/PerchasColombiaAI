@@ -29,6 +29,8 @@
 
   --st-pendiente-fg: #4a4f57;
   --st-pendiente-bg: #eceef0;
+  --st-aprobar-fg: #8a1f5a;
+  --st-aprobar-bg: #f7e4ee;
   --st-programado-fg: #1d4f91;
   --st-programado-bg: #e3edf9;
   --st-procesando-fg: #8a4b00;
@@ -87,6 +89,8 @@
 
   --st-pendiente-fg: #c4c9d1;
   --st-pendiente-bg: #2b2f36;
+  --st-aprobar-fg: #f0a3c8;
+  --st-aprobar-bg: #40202f;
   --st-programado-fg: #9cc2f5;
   --st-programado-bg: #1e3250;
   --st-procesando-fg: #f0c066;
@@ -145,6 +149,8 @@
 
     --st-pendiente-fg: #c4c9d1;
     --st-pendiente-bg: #2b2f36;
+    --st-aprobar-fg: #f0a3c8;
+    --st-aprobar-bg: #40202f;
     --st-programado-fg: #9cc2f5;
     --st-programado-bg: #1e3250;
     --st-procesando-fg: #f0c066;

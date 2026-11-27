@@ -2,6 +2,8 @@
 
 Flujo de ``process`` (cada paso confirmado en la BD antes del siguiente):
 
+0. aprobación del dueño (ADR-021): sin aprobación válida (o si la huella cambió) el trabajo vuelve
+   a PENDIENTE_APROBACION y NO se publica; se vuelve a comprobar justo antes de publicar
 1. pausa (global, de plataforma, centinela, fallo seguro)  ->  libera el trabajo
 2. revalidación (promoción/campaña vigentes, otros validadores)  ->  OMITIDO con motivo
 3. si hay duda de una publicación previa (``needs_verification``): consulta ``get_status``
@@ -25,6 +27,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.automation.approvals import ApprovalManager, effective_caption
 from app.automation.breaker import CircuitBreaker
 from app.automation.config import ConfigReader
 from app.automation.constants import (
@@ -92,6 +95,7 @@ class PublishWorker:
         publishers: PublisherRegistry,
         revalidators: Sequence[Revalidator],
         config: ConfigReader,
+        approvals: ApprovalManager | None = None,
         worker_id: str = "worker-1",
         lease: timedelta = LOCK_LEASE,
         jitter: Jitter = system_jitter,
@@ -105,6 +109,10 @@ class PublishWorker:
         self._publishers = publishers
         self._revalidators = list(revalidators)
         self._config = config
+        # ADR-021: sin un gestor explícito, igualmente se EXIGE la aprobación (valor seguro).
+        self._approvals = approvals or ApprovalManager(
+            factory=factory, clock=clock, queue=queue, config=config
+        )
         self.worker_id = worker_id
         self._lease = lease
         self._jitter = jitter
@@ -181,6 +189,10 @@ class PublishWorker:
                 job, ctx, self._target_external_id(ctx.target_id), simulated=None, how="ya_en_bd"
             )
 
+        blocked = self._approval_blocks(job)
+        if blocked is not None:
+            return blocked
+
         decision = self._pause.check(platform)
         if decision.paused:
             return self._release(job, PAUSE_RECHECK, f"En pausa: {decision.text}", "job.paused")
@@ -235,6 +247,9 @@ class PublishWorker:
             return self._release(
                 job, PAUSE_RECHECK, f"Disyuntor activado: {attempt.reason}", "job.breaker"
             )
+        blocked = self._approval_blocks(job)  # última comprobación de la aprobación y su huella
+        if blocked is not None:
+            return blocked
         job = self._queue.record_state(
             job.id,
             self.worker_id,
@@ -295,6 +310,20 @@ class PublishWorker:
         )
         self._breaker.record_success(ctx.platform)
         return WorkResult(job.id, "PUBLICADO", how)
+
+    def _approval_blocks(self, job: JobSnapshot) -> WorkResult | None:
+        """ADR-021: sin aprobación válida y vigente NO se publica; vuelve a pendiente y se avisa."""
+        verdict = self._approvals.verdict_for(job.id)
+        if verdict.ok:
+            return None
+        self._approvals.require_reapproval(
+            job.id,
+            verdict.reason,
+            worker_id=self.worker_id,
+            changed=verdict.changed,
+            missing=verdict.missing,
+        )
+        return WorkResult(job.id, "PENDIENTE_APROBACION", verdict.reason)
 
     def _skip(self, job: JobSnapshot, reason: str, event_type: str) -> WorkResult:
         self._queue.transition(
@@ -709,7 +738,7 @@ class PublishWorker:
                 post_id=post.id,
                 target_id=target.id,
                 platform=target.platform,
-                caption=post.caption,
+                caption=effective_caption(job.payload, post),
                 hashtags=tuple(post.hashtags or ()),
                 media_id=post.media_id,
                 promotion_id=post.promotion_id,

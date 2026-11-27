@@ -14,7 +14,7 @@ from app.models.audit import AuditEvent
 from app.models.campaigns import PriorityRule
 from app.models.content import ContentCategory
 from app.models.enums import PublishStatus as S
-from app.models.publishing import Post, PostTarget
+from app.models.publishing import Job, Post, PostTarget
 from app.planning.planner import DeterministicContentPlanner
 from app.services.priority_service import PriorityService
 from tests.planning.helpers import (
@@ -127,9 +127,13 @@ def test_F6_02_promocion_que_vence_antes_de_publicar_nunca_sale(
     add_campaign(
         session_factory, media_drive_ids=["bordados-01"], promo_to=slot + timedelta(hours=1)
     )
-    clock.set(slot)
+    clock.set(slot - timedelta(hours=1))  # ADR-021: se planifica con anticipación
     assert planner.plan_for_slot(slot)
-    clock.set(slot + timedelta(hours=2))  # la promoción venció antes de que el worker publique
+    with session_factory() as s:
+        job_ids = [j.id for j in s.scalars(select(Job))]
+    for job_id in job_ids:  # el dueño aprueba a tiempo...
+        engine.approvals.approve(job_id, session_ref=None)
+    clock.set(slot + timedelta(hours=2))  # ...pero la promoción venció antes de publicar
     engine.worker.run_pending()
     with session_factory() as s:
         statuses = {t.status for t in s.scalars(select(PostTarget))}

@@ -8,10 +8,13 @@ import enum
 class PublishStatus(enum.StrEnum):
     """Estados de ``jobs`` y ``post_targets``.
 
-    PENDIENTE -> PROGRAMADO -> PROCESANDO -> PUBLICADO | FALLIDO | REPROGRAMADO | OMITIDO
+    PENDIENTE_APROBACION -> PROGRAMADO -> PROCESANDO -> PUBLICADO | FALLIDO | REPROGRAMADO | OMITIDO
+
+    ``PENDIENTE_APROBACION`` (ADR-021): el dueño debe aprobar antes de que el motor pueda publicar.
     """
 
     PENDIENTE = "PENDIENTE"
+    PENDIENTE_APROBACION = "PENDIENTE_APROBACION"
     PROGRAMADO = "PROGRAMADO"
     PROCESANDO = "PROCESANDO"
     PUBLICADO = "PUBLICADO"

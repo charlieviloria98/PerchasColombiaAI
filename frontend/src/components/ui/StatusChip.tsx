@@ -1,4 +1,13 @@
-import { CalendarClock, CircleCheck, CircleX, Clock, RefreshCw, RotateCcw, SkipForward } from 'lucide-react';
+import {
+  CalendarClock,
+  CircleCheck,
+  CircleX,
+  Clock,
+  ClipboardCheck,
+  RefreshCw,
+  RotateCcw,
+  SkipForward,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { PublicationStatus } from '../../api/types';
 import { cn } from '../../lib/format';
@@ -18,6 +27,12 @@ const ESTADOS: Record<PublicationStatus, StatusDef> = {
     texto: 'Pendiente',
     significado: 'Está en cola, aún sin hora asignada.',
     cls: 'bg-status-pendiente-bg text-status-pendiente-fg',
+  },
+  pendiente_aprobacion: {
+    Icon: ClipboardCheck,
+    texto: 'Por aprobar',
+    significado: 'Espera su aprobación: sin ella no se publica.',
+    cls: 'bg-status-aprobar-bg text-status-aprobar-fg',
   },
   programado: {
     Icon: CalendarClock,

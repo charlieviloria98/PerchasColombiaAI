@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 
 // Cada pantalla se carga bajo demanda (code splitting).
 const Calendario = lazy(() => import('./pages/Calendario'));
+const PorAprobar = lazy(() => import('./pages/PorAprobar'));
 const Publicar = lazy(() => import('./pages/Publicar'));
 const Historial = lazy(() => import('./pages/Historial'));
 const Drive = lazy(() => import('./pages/Drive'));
@@ -39,6 +40,7 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route index element={<Dashboard />} />
         <Route path="calendario" element={<Lazy><Calendario /></Lazy>} />
+        <Route path="aprobaciones" element={<Lazy><PorAprobar /></Lazy>} />
         <Route path="publicar" element={<Lazy><Publicar /></Lazy>} />
         <Route path="historial" element={<Lazy><Historial /></Lazy>} />
         <Route path="drive" element={<Lazy><Drive /></Lazy>} />

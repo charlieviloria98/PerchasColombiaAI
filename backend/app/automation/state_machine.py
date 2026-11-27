@@ -2,13 +2,17 @@
 
 ::
 
-    PENDIENTE -> PROGRAMADO -> PROCESANDO -> PUBLICADO
-                     |             |-> FALLIDO ----(reintento manual)----> REPROGRAMADO
-                     |             |-> REPROGRAMADO -> PROCESANDO ...
-                     |-> REPROGRAMADO / OMITIDO
+    PENDIENTE_APROBACION -> PROGRAMADO -> PROCESANDO -> PUBLICADO
+        |    ^                   |             |-> FALLIDO -(reintento manual)-> REPROGRAMADO
+        |    |                   |             |-> REPROGRAMADO -> PROCESANDO ...
+        |    +-------------------+-------------+  (cambió algo o falta la aprobación)
+        +-> OMITIDO (rechazada, o llegó la hora sin aprobar)
 
-``PUBLICADO`` y ``OMITIDO`` son terminales. Cualquier otra transición lanza
-``InvalidTransitionError``.
+Aprobación del dueño (ADR-021): un trabajo de publicación NACE en ``PENDIENTE_APROBACION`` y solo
+pasa a ``PROGRAMADO`` cuando el dueño lo aprueba. Si después cambia algo (texto, archivo,
+promoción) o falta la aprobación, vuelve a ``PENDIENTE_APROBACION`` desde ``PROGRAMADO``,
+``REPROGRAMADO`` o ``PROCESANDO``. ``PUBLICADO`` y ``OMITIDO`` son terminales. Cualquier otra
+transición lanza ``InvalidTransitionError``.
 """
 
 from __future__ import annotations
@@ -19,10 +23,13 @@ from app.core.errors import AppError
 from app.models.enums import PublishStatus as S
 
 ALLOWED_TRANSITIONS: Final[dict[S, frozenset[S]]] = {
-    S.PENDIENTE: frozenset({S.PROGRAMADO, S.OMITIDO}),
-    S.PROGRAMADO: frozenset({S.PROCESANDO, S.REPROGRAMADO, S.OMITIDO}),
-    S.PROCESANDO: frozenset({S.PUBLICADO, S.FALLIDO, S.REPROGRAMADO, S.OMITIDO}),
-    S.REPROGRAMADO: frozenset({S.PROCESANDO, S.OMITIDO}),
+    S.PENDIENTE: frozenset({S.PROGRAMADO, S.OMITIDO, S.PENDIENTE_APROBACION}),
+    S.PENDIENTE_APROBACION: frozenset({S.PROGRAMADO, S.OMITIDO}),
+    S.PROGRAMADO: frozenset({S.PROCESANDO, S.REPROGRAMADO, S.OMITIDO, S.PENDIENTE_APROBACION}),
+    S.PROCESANDO: frozenset(
+        {S.PUBLICADO, S.FALLIDO, S.REPROGRAMADO, S.OMITIDO, S.PENDIENTE_APROBACION}
+    ),
+    S.REPROGRAMADO: frozenset({S.PROCESANDO, S.OMITIDO, S.PENDIENTE_APROBACION}),
     S.FALLIDO: frozenset({S.REPROGRAMADO}),
     S.PUBLICADO: frozenset(),
     S.OMITIDO: frozenset(),
@@ -31,9 +38,15 @@ ALLOWED_TRANSITIONS: Final[dict[S, frozenset[S]]] = {
 TERMINAL: Final[frozenset[S]] = frozenset({S.PUBLICADO, S.OMITIDO})
 CLAIMABLE: Final[frozenset[S]] = frozenset({S.PROGRAMADO, S.REPROGRAMADO})
 ACTIVE: Final[frozenset[S]] = frozenset(
-    {S.PENDIENTE, S.PROGRAMADO, S.PROCESANDO, S.REPROGRAMADO}
-)  # = estados del índice único parcial
-QUEUED: Final[frozenset[S]] = frozenset({S.PENDIENTE, S.PROGRAMADO, S.REPROGRAMADO, S.PROCESANDO})
+    {S.PENDIENTE, S.PENDIENTE_APROBACION, S.PROGRAMADO, S.PROCESANDO, S.REPROGRAMADO}
+)  # = estados del índice único parcial (migración 0008)
+QUEUED: Final[frozenset[S]] = frozenset(
+    {S.PENDIENTE, S.PENDIENTE_APROBACION, S.PROGRAMADO, S.REPROGRAMADO, S.PROCESANDO}
+)
+#: Estados desde los que el dueño puede revocar o editar antes de que el motor publique.
+OWNER_EDITABLE: Final[frozenset[S]] = frozenset(
+    {S.PENDIENTE_APROBACION, S.PROGRAMADO, S.REPROGRAMADO}
+)
 
 
 class InvalidTransitionError(AppError):

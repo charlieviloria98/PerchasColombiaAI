@@ -11,13 +11,22 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import AuditService
 from app.core.clock import Clock
-from app.core.errors import ConfirmationRequiredError, NotFoundError, ValidationAppError
+from app.core.errors import (
+    ConfirmationRequiredError,
+    ConflictError,
+    NotFoundError,
+    ValidationAppError,
+)
 from app.repositories.settings_repository import SettingsRepository
 from app.schemas.settings import SETTINGS_REGISTRY
 
 logger = logging.getLogger(__name__)
 
 UNKNOWN_KEY_MESSAGE = "No existe esa clave de configuración."
+DISABLE_APPROVAL_MESSAGE = (
+    "Desactivar la aprobación por publicación requiere el código de confirmación. "
+    "Use la opción «Desactivar» de la pantalla Por aprobar, que lo pide."
+)
 
 
 def _validation_message(exc: ValidationError) -> str:
@@ -87,6 +96,10 @@ class SettingsService:
                 "Activar el modo real exige una confirmación adicional que se habilita en la "
                 "Fase 7. Por ahora la app permanece en modo simulador."
             )
+        if key == "aprobacion_por_publicacion" and clean is False:
+            # ADR-021: solo se desactiva con el código de confirmación (F7-04), por la ruta
+            # dedicada ``POST /api/approvals/desactivar``; este PUT genérico nunca lo apaga.
+            raise ConflictError(DISABLE_APPROVAL_MESSAGE, code="requiere_codigo_confirmacion")
         before = self.get(key)
         self._repo.upsert(key, clean, description)
         self._audit.record(

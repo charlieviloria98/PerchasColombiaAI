@@ -5,6 +5,9 @@
   transacción ``BEGIN IMMEDIATE``: dos workers nunca obtienen el mismo trabajo.
 * Todo cambio de estado pasa por ``transition`` (máquina de estados + ``job_events`` encadenados +
   auditoría, en UNA transacción junto con el espejo en ``post_targets``).
+* Aprobación del dueño (ADR-021): un trabajo de publicación nace en ``PENDIENTE_APROBACION``
+  (si el setting ``aprobacion_por_publicacion`` está activo, que es lo predeterminado) y solo
+  ``approve`` (``automation/approvals.py``) lo pasa a ``PROGRAMADO``.
 * Un trabajo ``PROCESANDO`` con el bloqueo vencido NUNCA se republica a ciegas:
   ``release_expired_locks`` lo devuelve a ``REPROGRAMADO`` conservando ``needs_verification``,
   y el worker consulta el estado remoto antes de intentar nada.
@@ -15,7 +18,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -29,9 +32,10 @@ from app.automation.state_machine import ACTIVE, CLAIMABLE, QUEUED, assert_trans
 from app.core.audit import AuditService
 from app.core.clock import Clock
 from app.core.errors import AppError, ConflictError, NotFoundError, ValidationAppError
-from app.models.enums import JobType, Platform
+from app.models.enums import JobType, NotificationLevel, Platform
 from app.models.enums import PublishStatus as S
 from app.models.publishing import Job, PostTarget
+from app.services.notification_service import create_notification_once
 
 _TARGET_FIELDS = frozenset(
     {"published_at", "external_id", "is_simulated", "error_code", "error_message", "scheduled_for"}
@@ -104,6 +108,17 @@ def snapshot(job: Job) -> JobSnapshot:
     )
 
 
+def merge_payload(payload: Mapping[str, Any] | None, updates: Mapping[str, Any]) -> dict[str, Any]:
+    """Mezcla claves de primer nivel del payload (``None`` borra la clave)."""
+    new_payload: dict[str, Any] = dict(payload or {})
+    for key, value in updates.items():
+        if value is None:
+            new_payload.pop(key, None)
+        else:
+            new_payload[key] = value
+    return new_payload
+
+
 def _merge_engine(payload: Mapping[str, Any] | None, updates: Mapping[str, Any]) -> dict[str, Any]:
     new_payload: dict[str, Any] = dict(payload or {})
     engine = dict(new_payload.get("engine") or {})
@@ -124,10 +139,13 @@ class JobQueue:
         factory: sessionmaker[Session],
         clock: Clock,
         audit_key_provider: Callable[[], bytes | None] = lambda: None,
+        approval_required: Callable[[], bool] = lambda: True,
     ) -> None:
         self._factory = factory
         self._clock = clock
         self._audit_key = audit_key_provider
+        # ADR-021: por defecto (y ante cualquier duda) la publicación exige aprobación.
+        self._approval_required = approval_required
 
     # ------------------------------------------------------------------ encolar
     def enqueue(
@@ -164,7 +182,18 @@ class JobQueue:
                 target = session.get(PostTarget, post_target_id)
                 if target is not None and _is_published(target):
                     raise ConflictError("El destino de publicación ya fue publicado.")
-            status = S.PENDIENTE if pending else S.PROGRAMADO
+            needs_approval = job_type is JobType.PUBLICAR and self._approval_required()
+            if needs_approval:
+                status = S.PENDIENTE_APROBACION
+            else:
+                status = S.PENDIENTE if pending else S.PROGRAMADO
+            if job_type is JobType.PUBLICAR:
+                # Franja que el dueño aprueba: los reintentos técnicos mueven ``run_at`` pero
+                # no esta marca (la huella de la aprobación incluye la hora de la franja).
+                payload = {
+                    **(payload or {}),
+                    "franja_programada": run_at.astimezone(UTC).isoformat(),
+                }
             job = Job(
                 job_type=job_type,
                 status=status,
@@ -202,7 +231,29 @@ class JobQueue:
                 if target is not None and not _is_published(target):
                     target.status = status
                     target.scheduled_for = run_at
+            if needs_approval:
+                self._notify_pending(session, job)
             return snapshot(job), True
+
+    def _notify_pending(self, session: Session, job: Job) -> None:
+        """Avisa al dueño (una sola notificación por publicación, aunque tenga varias redes)."""
+        post_id: int | None = None
+        if job.post_target_id is not None:
+            target = session.get(PostTarget, job.post_target_id)
+            post_id = target.post_id if target is not None else None
+        entity_id = f"post-{post_id}" if post_id is not None else f"job-{job.id}"
+        create_notification_once(
+            session,
+            self._clock,
+            level=NotificationLevel.INFO,
+            title="Hay una publicación por aprobar",
+            message=(
+                "Hay una publicación esperando su aprobación. Revísela en «Por aprobar»: si "
+                "no la aprueba antes de la hora programada, no se publicará."
+            ),
+            entity_type="aprobacion",
+            entity_id=entity_id,
+        )
 
     @staticmethod
     def _job_for_target(session: Session, post_target_id: int) -> Job | None:
@@ -329,64 +380,105 @@ class JobQueue:
         target_fields: Mapping[str, Any] | None = None,
         last_error: str | None = None,
         actor: str = ACTOR_ENGINE,
+        payload_merge: Mapping[str, Any] | None = None,
     ) -> JobSnapshot:
         """Cambia el estado validando la máquina de estados; escribe evento + auditoría."""
+        with write_session(self._factory) as session:
+            return self.transition_in(
+                session,
+                job_id,
+                to,
+                event_type=event_type,
+                reason=reason,
+                worker_id=worker_id,
+                detail=detail,
+                run_at=run_at,
+                attempts_delta=attempts_delta,
+                engine=engine,
+                target_fields=target_fields,
+                last_error=last_error,
+                actor=actor,
+                payload_merge=payload_merge,
+            )
+
+    def transition_in(
+        self,
+        session: Session,
+        job_id: str,
+        to: S,
+        *,
+        event_type: str,
+        reason: str,
+        worker_id: str | None = None,
+        detail: dict[str, Any] | None = None,
+        run_at: datetime | None = None,
+        attempts_delta: int = 0,
+        engine: Mapping[str, Any] | None = None,
+        target_fields: Mapping[str, Any] | None = None,
+        last_error: str | None = None,
+        actor: str = ACTOR_ENGINE,
+        payload_merge: Mapping[str, Any] | None = None,
+    ) -> JobSnapshot:
+        """Igual que ``transition`` pero dentro de una sesión de escritura ya abierta.
+
+        Permite que otras operaciones (aprobar, rechazar, editar) cambien el estado y guarden sus
+        propios datos en UNA sola transacción (``write_session``), sin transacciones anidadas.
+        """
         bad = set(target_fields or {}) - _TARGET_FIELDS
         if bad:
             raise ValidationAppError("Campos de destino no permitidos: " + ", ".join(sorted(bad)))
-        with write_session(self._factory) as session:
-            job = session.get(Job, job_id, populate_existing=True)
-            if job is None:
-                raise NotFoundError("No se encontró el trabajo.")
-            if worker_id is not None and (
-                job.status is not S.PROCESANDO or job.locked_by != worker_id
-            ):
-                raise LockLostError
-            previous = job.status
-            assert_transition(previous, to)
-            job.status = to
-            if run_at is not None:
-                job.run_at = run_at
-            if attempts_delta:
-                job.attempts = max(0, job.attempts + attempts_delta)
-            if previous is S.PROCESANDO or to is S.PROCESANDO:
-                job.locked_by = None
-                job.locked_until = None
-            if engine:
-                job.payload = _merge_engine(job.payload, engine)
-            if last_error is not None:
-                job.last_error = last_error[:2000]
-            elif to in (S.PUBLICADO, S.PROGRAMADO):
-                job.last_error = None
-            key = self._audit_key()
-            body = {"motivo": reason, **(detail or {})}
-            append_job_event(
-                session,
-                job_id=job.id,
-                event_type=event_type,
-                clock=self._clock,
-                hmac_key=key,
-                from_status=previous,
-                to_status=to,
-                detail=body,
-            )
-            AuditService(session, self._clock, key).record(
-                actor=actor,
-                action="automation.job.transition",
-                entity_type="job",
-                entity_id=job.id,
-                payload={"de": previous.value, "a": to.value, "evento": event_type, **body},
-            )
-            if job.post_target_id is not None:
-                target = session.get(PostTarget, job.post_target_id)
-                if target is not None and (to is S.PUBLICADO or not _is_published(target)):
-                    target.status = to
-                    target.attempts = job.attempts
-                    if to is S.REPROGRAMADO:
-                        target.scheduled_for = job.run_at
-                    for name, value in (target_fields or {}).items():
-                        setattr(target, name, value)
-            return snapshot(job)
+        job = session.get(Job, job_id, populate_existing=True)
+        if job is None:
+            raise NotFoundError("No se encontró el trabajo.")
+        if worker_id is not None and (job.status is not S.PROCESANDO or job.locked_by != worker_id):
+            raise LockLostError
+        previous = job.status
+        assert_transition(previous, to)
+        job.status = to
+        if run_at is not None:
+            job.run_at = run_at
+        if attempts_delta:
+            job.attempts = max(0, job.attempts + attempts_delta)
+        if previous is S.PROCESANDO or to is S.PROCESANDO:
+            job.locked_by = None
+            job.locked_until = None
+        if payload_merge:
+            job.payload = merge_payload(job.payload, payload_merge)
+        if engine:
+            job.payload = _merge_engine(job.payload, engine)
+        if last_error is not None:
+            job.last_error = last_error[:2000]
+        elif to in (S.PUBLICADO, S.PROGRAMADO):
+            job.last_error = None
+        key = self._audit_key()
+        body = {"motivo": reason, **(detail or {})}
+        append_job_event(
+            session,
+            job_id=job.id,
+            event_type=event_type,
+            clock=self._clock,
+            hmac_key=key,
+            from_status=previous,
+            to_status=to,
+            detail=body,
+        )
+        AuditService(session, self._clock, key).record(
+            actor=actor,
+            action="automation.job.transition",
+            entity_type="job",
+            entity_id=job.id,
+            payload={"de": previous.value, "a": to.value, "evento": event_type, **body},
+        )
+        if job.post_target_id is not None:
+            target = session.get(PostTarget, job.post_target_id)
+            if target is not None and (to is S.PUBLICADO or not _is_published(target)):
+                target.status = to
+                target.attempts = job.attempts
+                if to is S.REPROGRAMADO:
+                    target.scheduled_for = job.run_at
+                for name, value in (target_fields or {}).items():
+                    setattr(target, name, value)
+        return snapshot(job)
 
     def record_state(
         self,

@@ -24,6 +24,7 @@ export default {
         sim: { bg: 'var(--color-sim-bg)', fg: 'var(--color-sim-fg)' },
         status: {
           pendiente: st('pendiente'),
+          aprobar: st('aprobar'),
           programado: st('programado'),
           procesando: st('procesando'),
           publicado: st('publicado'),

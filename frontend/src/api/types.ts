@@ -2,6 +2,7 @@
 
 export const PUBLICATION_STATUSES = [
   'pendiente',
+  'pendiente_aprobacion',
   'programado',
   'procesando',
   'publicado',
@@ -84,6 +85,49 @@ export interface Post {
   miniatura_url?: string | null;
   campana?: string | null;
   motivo?: string | null;
+}
+
+/** GET /api/approvals (ADR-021): una publicación en una red, esperando la aprobación del dueño. */
+export interface ApprovalItem {
+  id: string;
+  post_id: number;
+  red: NetworkId;
+  estado: string;
+  titulo?: string | null;
+  texto?: string | null;
+  hashtags: string[];
+  programada_para?: string | null;
+  simulado: boolean;
+  campana?: string | null;
+  promocion?: string | null;
+  motivo_eleccion?: string | null;
+  motivo_pendiente?: string | null;
+  /** Huella de lo que se ve en pantalla: al aprobar se envía para aprobar EXACTAMENTE eso. */
+  huella: string;
+  nombre_archivo?: string | null;
+  tipo_archivo?: 'imagen' | 'video' | null;
+  miniatura_url?: string | null;
+  archivo_url?: string | null;
+  asistida: boolean;
+  carpeta_asistida?: string | null;
+}
+
+export interface ApprovalPackage {
+  carpeta: string;
+  entregado: boolean;
+  detalle: string;
+}
+
+export interface ApproveResponse {
+  id: string;
+  estado: string;
+  huella: string;
+  paquete?: ApprovalPackage | null;
+}
+
+export interface ApprovalBatchResponse {
+  resultados: { id: string; aprobada: boolean; estado?: string | null; error?: string | null }[];
+  aprobadas: number;
 }
 
 export interface CommercialDate {

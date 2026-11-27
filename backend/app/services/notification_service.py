@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
@@ -34,3 +35,39 @@ def create_notification(
     session.add(notification)
     session.flush()
     return notification
+
+
+def create_notification_once(
+    session: Session,
+    clock: Clock,
+    *,
+    level: NotificationLevel,
+    title: str,
+    message: str,
+    entity_type: str,
+    entity_id: str,
+    same_title: bool = True,
+) -> Notification | None:
+    """Como ``create_notification`` pero sin repetir un aviso idéntico que siga sin leer.
+
+    Evita llenar el panel de avisos iguales (p. ej. una publicación con varias redes). Devuelve
+    ``None`` si ya había uno sin leer para la misma entidad (y el mismo título, si ``same_title``).
+    """
+    stmt = select(Notification.id).where(
+        Notification.entity_type == entity_type,
+        Notification.entity_id == entity_id,
+        Notification.read_at.is_(None),
+    )
+    if same_title:
+        stmt = stmt.where(Notification.title == redact_text(title)[:200])
+    if session.scalars(stmt).first() is not None:
+        return None
+    return create_notification(
+        session,
+        clock,
+        level=level,
+        title=title,
+        message=message,
+        entity_type=entity_type,
+        entity_id=entity_id,
+    )

@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { usePendingApprovalCount } from '../../api/approvals';
 import { useHealth, useSettings } from '../../api/hooks';
 import { cn, formatDateTime } from '../../lib/format';
 import { Logo } from '../ui/Logo';
@@ -14,6 +15,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const settings = useSettings();
   const version = health.data?.version;
   const backup = settings.data?.ultimo_respaldo;
+  const pending = usePendingApprovalCount();
 
   return (
     <div className="flex h-full flex-col">
@@ -50,6 +52,20 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                         ) : null}
                         <Icon size={20} aria-hidden="true" className="shrink-0" />
                         <span>{label}</span>
+                        {path === '/aprobaciones' && pending > 0 ? (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              data-testid="approvals-badge"
+                              className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-accent px-2 text-chip font-bold text-primary-on"
+                            >
+                              {pending}
+                            </span>
+                            <span className="sr-only">
+                              , {pending === 1 ? '1 pendiente' : `${pending} pendientes`}
+                            </span>
+                          </>
+                        ) : null}
                       </>
                     )}
                   </NavLink>

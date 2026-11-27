@@ -228,7 +228,8 @@ def test_publicacion_manual_valida_encola_y_marca_simulada(
     body = res.json()
     assert body["simulado"] is True and len(body["items"]) == 2
     for item in body["items"]:
-        assert item["estado"] == "programado" and item["simulado"] is True
+        # ADR-021: la publicación manual NACE pendiente de aprobación del dueño.
+        assert item["estado"] == "pendiente_aprobacion" and item["simulado"] is True
         assert item["programada_para"] == "2027-02-16T10:00:00-05:00"
     with stocked() as s:
         assert len(s.scalars(select(Job)).all()) == 2
@@ -293,7 +294,7 @@ def test_manual_red_no_adaptable_queda_omitida_con_motivo(
     adapter.bad_profiles["facebook_video"] = "El video es demasiado largo."
     res = client.post("/api/posts/manual", json=_manual(), headers=csrf_headers).json()
     by_net = {i["red"]: i for i in res["items"]}
-    assert by_net["instagram"]["estado"] == "programado"
+    assert by_net["instagram"]["estado"] == "pendiente_aprobacion"
     assert by_net["facebook"]["estado"] == "omitido" and "Facebook" in by_net["facebook"]["motivo"]
     with stocked() as s:
         assert len(s.scalars(select(Job)).all()) == 1
@@ -324,7 +325,10 @@ def test_manual_tiktok_con_imagen_se_omite(
         "/api/posts/manual", json=_manual(redes=["tiktok", "instagram"]), headers=csrf_headers
     ).json()
     by_net = {i["red"]: i for i in res["items"]}
-    assert by_net["tiktok"]["estado"] == "omitido" and by_net["instagram"]["estado"] == "programado"
+    assert (
+        by_net["tiktok"]["estado"] == "omitido"
+        and by_net["instagram"]["estado"] == "pendiente_aprobacion"
+    )
 
 
 def test_manual_respeta_los_limites_diarios(

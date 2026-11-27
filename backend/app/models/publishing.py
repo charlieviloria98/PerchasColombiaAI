@@ -106,7 +106,7 @@ class Job(TimestampMixin, Base):
             unique=True,
             sqlite_where=text(
                 "job_type = 'PUBLICAR' AND post_target_id IS NOT NULL AND status IN "
-                "('PENDIENTE', 'PROGRAMADO', 'PROCESANDO', 'REPROGRAMADO')"
+                "('PENDIENTE', 'PENDIENTE_APROBACION', 'PROGRAMADO', 'PROCESANDO', 'REPROGRAMADO')"
             ),
         ),
     )

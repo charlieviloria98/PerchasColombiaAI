@@ -52,5 +52,9 @@ KEY_PAUSE: Final[str] = "automation.pause"
 KEY_BREAKERS: Final[str] = "automation.breakers"
 KEY_HEARTBEAT: Final[str] = "automation.heartbeat"
 
+#: Setting del dueño (ADR-021): ``true`` por defecto; solo se desactiva con el código de F7-04.
+SETTING_APPROVAL: Final[str] = "aprobacion_por_publicacion"
+APPROVAL_OMIT_REASON: Final[str] = "sin aprobación del dueño"
+
 SENTINEL_NAME: Final[str] = "PAUSA"
 ACTOR_ENGINE: Final[str] = "motor"
