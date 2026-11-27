@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, userMessage } from '../../api/client';
 import { useResource } from '../../api/hooks';
-import { useAction } from '../../api/panel';
 import type { ComposioAccounts, ComposioNetwork, ComposioStatus } from '../../api/panel';
 import { AVISO_COMPOSIO, RUTA_PRIVACIDAD } from '../../legal/avisos';
 import { Button } from '../ui/Button';
@@ -34,8 +33,11 @@ interface Choice {
 function AccountChooser({ status }: { status: ComposioStatus }) {
   const accounts = useResource<ComposioAccounts>('composio-accounts', '/api/composio/accounts');
   const [choice, setChoice] = useState<Partial<Record<ComposioNetwork, Choice>>>({});
-  const save = useAction<Partial<Record<ComposioNetwork, Choice>>>({
-    run: (c) => {
+  const gate = useCodeGate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+  const persist = (c: Partial<Record<ComposioNetwork, Choice>>, codigo?: string) => {
       const body: Record<string, { connected_account_id: string; target_id: string; etiqueta: string }> = {};
       for (const net of ['FACEBOOK', 'INSTAGRAM'] as const) {
         const ch = c[net];
@@ -43,14 +45,25 @@ function AccountChooser({ status }: { status: ComposioStatus }) {
         const acc = accounts.data?.cuentas.find((a) => a.id === ch.account);
         body[net.toLowerCase()] = { connected_account_id: ch.account, target_id: ch.target, etiqueta: acc?.etiqueta ?? '' };
       }
-      return api.put('/api/composio/accounts', body);
+      return api.put('/api/composio/accounts', { ...body, ...(codigo ? { codigo } : {}) });
+  };
+  const save = {
+    isPending: saving,
+    mutate: (c: Partial<Record<ComposioNetwork, Choice>>) => {
+      setSaving(true);
+      void gate
+        .attempt('cambiar_cuenta_publicacion', (codigo) => persist(c, codigo), {
+          confirmLabel: 'Guardar elección',
+          onSuccess: () => {
+            ['composio-status', 'system-status'].forEach((x) => void qc.invalidateQueries({ queryKey: [x] }));
+            toast.push({ tone: 'exito', title: 'Cuentas elegidas', message: 'Perchas publicará en la página y la cuenta que eligió.' });
+            setChoice({});
+          },
+          onError: (err) => toast.push({ tone: 'error', title: 'No se pudo guardar la elección', message: userMessage(err) }),
+        })
+        .finally(() => setSaving(false));
     },
-    invalidate: ['composio-status', 'system-status'],
-    okTitle: 'Cuentas elegidas',
-    okMessage: 'Perchas publicará en la página y la cuenta que eligió.',
-    errorTitle: 'No se pudo guardar la elección',
-    onDone: () => setChoice({}),
-  });
+  };
 
   return (
     <div className="space-y-4 border-t border-line pt-4">
@@ -133,6 +146,7 @@ function AccountChooser({ status }: { status: ComposioStatus }) {
           </form>
         )}
       </ResourceView>
+      {gate.dialog}
     </div>
   );
 }
@@ -145,17 +159,10 @@ export function ComposioSection() {
   const [keyErr, setKeyErr] = useState<string>();
   const [confirmOut, setConfirmOut] = useState(false);
 
-  const saveKey = useAction<string>({
-    run: (api_key) => api.post('/api/composio/credentials', { api_key }),
-    invalidate: ['composio-status', 'composio-accounts', 'system-status'],
-    okTitle: 'Clave guardada',
-    okMessage: 'Quedó en el Administrador de credenciales de este computador. No se vuelve a mostrar.',
-    errorTitle: 'No se pudo guardar la clave',
-    onDone: () => setKey(''),
-  });
   const gate = useCodeGate();
   const qc = useQueryClient();
   const [disconnecting, setDisconnecting] = useState(false);
+  const [savingKey, setSavingKey] = useState(false);
   // Desconectar es una acción crítica (F7-04): se intenta sin código y, si el programa lo pide, se abre el diálogo.
   const doDisconnect = async () => {
     setDisconnecting(true);
@@ -185,7 +192,22 @@ export function ComposioSection() {
     if (!accepted) return setKeyErr('Marque la casilla para confirmar que entiende cómo Composio guarda los datos.');
     if (k.length < 8 || /\s/.test(k)) return setKeyErr('La clave debe tener al menos 8 caracteres y no puede llevar espacios.');
     setKeyErr(undefined);
-    saveKey.mutate(k);
+    setSavingKey(true);
+    // Sin useMutation: la clave no se guarda en la caché de TanStack Query.
+    void gate
+      .attempt('guardar_credenciales', (codigo) => api.post('/api/composio/credentials', { api_key: k, ...(codigo ? { codigo } : {}) }), {
+        confirmLabel: 'Guardar clave',
+        onSuccess: () => {
+          setKey('');
+          ['composio-status', 'composio-accounts', 'system-status'].forEach((x) => void qc.invalidateQueries({ queryKey: [x] }));
+          toast.push({ tone: 'exito', title: 'Clave guardada', message: 'Quedó en el Administrador de credenciales de este computador. No se vuelve a mostrar.' });
+        },
+        onError: (err) => {
+          setKey('');
+          toast.push({ tone: 'error', title: 'No se pudo guardar la clave', message: userMessage(err) });
+        },
+      })
+      .finally(() => setSavingKey(false));
   };
 
   return (
@@ -265,7 +287,7 @@ export function ComposioSection() {
                 />
                 <span>{AVISO_COMPOSIO.checkbox}</span>
               </label>
-              <Button type="submit" loading={saveKey.isPending} loadingLabel="Guardando...">
+              <Button type="submit" loading={savingKey} loadingLabel="Guardando...">
                 Guardar clave
               </Button>
             </form>

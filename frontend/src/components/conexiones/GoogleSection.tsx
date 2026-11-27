@@ -40,17 +40,7 @@ export function GoogleSection() {
   const [confirmOut, setConfirmOut] = useState(false);
   const [wipe, setWipe] = useState(false);
 
-  const saveCreds = useAction<{ client_id: string; client_secret: string }>({
-    run: (b) => api.post('/api/oauth/google/credentials', b),
-    invalidate: ['google-status'],
-    okTitle: 'Credenciales guardadas',
-    okMessage: 'Quedaron guardadas en este computador. Ahora pulse «Conectar con Google».',
-    errorTitle: 'No se pudieron guardar las credenciales',
-    onDone: () => {
-      setClientSecret('');
-      setClientId('');
-    },
-  });
+  const [savingCreds, setSavingCreds] = useState(false);
   const start = useAction<boolean, GoogleStart>({
     run: (calendar) => api.get<GoogleStart>('/api/oauth/google/start', { calendar }),
     errorTitle: 'No se pudo iniciar la conexión',
@@ -100,7 +90,24 @@ export function GoogleSection() {
     if (clientSecret.trim().length < 10) err.secret = 'Escriba el secreto de cliente completo (mínimo 10 caracteres).';
     setFieldErr(err);
     if (err.id || err.secret) return;
-    saveCreds.mutate({ client_id: clientId.trim(), client_secret: clientSecret.trim() });
+    const body = { client_id: clientId.trim(), client_secret: clientSecret.trim() };
+    setSavingCreds(true);
+    // Sin useMutation: el secreto no pasa por la caché de TanStack Query.
+    void gate
+      .attempt('guardar_credenciales', (codigo) => api.post('/api/oauth/google/credentials', { ...body, ...(codigo ? { codigo } : {}) }), {
+        confirmLabel: 'Guardar credenciales',
+        onSuccess: () => {
+          setClientSecret('');
+          setClientId('');
+          void qc.invalidateQueries({ queryKey: ['google-status'] });
+          toast.push({ tone: 'exito', title: 'Credenciales guardadas', message: 'Quedaron guardadas en este computador. Ahora pulse «Conectar con Google».' });
+        },
+        onError: (err) => {
+          setClientSecret('');
+          toast.push({ tone: 'error', title: 'No se pudieron guardar las credenciales', message: userMessage(err) });
+        },
+      })
+      .finally(() => setSavingCreds(false));
   };
 
   return (
@@ -176,7 +183,7 @@ export function GoogleSection() {
                     )}
                   </FormField>
                 </div>
-                <Button type="submit" variant="secondary" loading={saveCreds.isPending} loadingLabel="Guardando...">
+                <Button type="submit" variant="secondary" loading={savingCreds} loadingLabel="Guardando...">
                   Guardar credenciales
                 </Button>
               </form>

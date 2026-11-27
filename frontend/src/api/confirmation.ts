@@ -20,7 +20,9 @@ export type CriticalAction =
   | 'cambiar_horarios'
   | 'activar_modo_real'
   | 'publicar_ahora'
-  | 'desconectar_cuenta';
+  | 'desconectar_cuenta'
+  | 'guardar_credenciales'
+  | 'cambiar_cuenta_publicacion';
 
 /** Texto para el título del diálogo ("¿Confirmar: reanudar la automatización?"). */
 export const ACTION_LABELS: Record<CriticalAction, string> = {
@@ -32,6 +34,8 @@ export const ACTION_LABELS: Record<CriticalAction, string> = {
   activar_modo_real: 'activar el modo real',
   publicar_ahora: 'publicar ahora',
   desconectar_cuenta: 'desconectar una cuenta',
+  guardar_credenciales: 'guardar una clave o credencial',
+  cambiar_cuenta_publicacion: 'cambiar la cuenta donde se publica',
 };
 
 export interface CodeRequestResult {
