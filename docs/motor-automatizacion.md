@@ -171,7 +171,7 @@ Estado persistente en `settings` (`automation.pause`, fuera del registro del pan
 `scripts\Pausar-Perchas.ps1` crea `data\PAUSA` (el motor la respeta aunque el panel no funcione).
 `POST /api/automation/resume` se rechaza (409) si la cadena de auditoría o de `job_events` está rota,
 o si existe `PAUSA`. La confirmación `{"confirmacion": true}` es provisional: en la Fase 7 pasa al
-código de 4 dígitos (F7-04).
+código de 6 dígitos (F7-04).
 
 ## API (formas del Contrato API)
 

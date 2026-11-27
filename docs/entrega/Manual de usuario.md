@@ -393,7 +393,7 @@ El consumo de la IA tiene su propio tope, en **Configuración > IA** (sección 1
 
 ## 12. El código de confirmación (dónde aparece)
 
-Para las acciones delicadas, la app le pide un **código de 4 dígitos**. Está pensado para que nadie
+Para las acciones delicadas, la app le pide un **código de 6 dígitos**. Está pensado para que nadie
 más (ni un programa extraño) pueda hacerlas por usted.
 
 **Las acciones que lo piden:** reanudar la automatización, cambiar horarios, cambiar límites,
@@ -410,7 +410,7 @@ desactivar la aprobación por publicación, restaurar un respaldo y desconectar 
    === CODIGO DE CONFIRMACION: 1234 === (para reanudar la automatización; vale 120 s, un solo uso...)
    ```
 
-4. Escriba esos 4 dígitos en el panel y confirme.
+4. Escriba esos 6 dígitos en el panel y confirme.
 
 Reglas del código:
 
