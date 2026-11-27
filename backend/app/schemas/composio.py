@@ -16,6 +16,9 @@ class CredentialsIn(BaseModel):
 
     api_key: SecretStr = Field(min_length=8, max_length=300)
 
+    #: F-10: código de confirmación F7-04 (también se acepta en ``X-Confirm-Code``).
+    codigo: str | None = Field(default=None, max_length=16)
+
 
 class CredentialsOut(BaseModel):
     configurada: bool
@@ -55,6 +58,9 @@ class AccountsPutIn(BaseModel):
 
     facebook: AccountChoiceIn | None = None
     instagram: AccountChoiceIn | None = None
+
+    #: F-10: código de confirmación F7-04 (también se acepta en ``X-Confirm-Code``).
+    codigo: str | None = Field(default=None, max_length=16)
 
 
 class NetworkStatusOut(BaseModel):

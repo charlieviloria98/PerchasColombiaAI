@@ -1,7 +1,7 @@
-"""``POST /api/confirmation/request``: pide el código de 4 dígitos de F7-04.
+"""``POST /api/confirmation/request``: pide el código de 6 dígitos de F7-04.
 
 La respuesta NUNCA contiene el código: se muestra en la ventana del lanzador (fuera del
-navegador, T-05). Cada acción crítica recibe ``{"codigo": "1234"}`` en su cuerpo y el servidor lo
+navegador, T-05). Cada acción crítica recibe ``{"codigo": "123456"}`` en su cuerpo y el servidor lo
 verifica (un solo uso, caduca, con límite de intentos).
 """
 
@@ -27,6 +27,8 @@ ActionName = Literal[
     "activar_modo_real",
     "publicar_ahora",
     "desconectar_cuenta",
+    "guardar_credenciales",
+    "cambiar_cuenta_publicacion",
 ]
 
 
@@ -38,7 +40,7 @@ class CodeRequestIn(BaseModel):
 
 class CodeRequestOut(BaseModel):
     expira_en_segundos: int
-    donde: str = "Lea el código de 4 dígitos en la ventana del lanzador (PowerShell)."
+    donde: str = "Lea el código de 6 dígitos en la ventana del lanzador (PowerShell)."
 
 
 def get_service(request: Request) -> ConfirmationService:

@@ -1,4 +1,4 @@
-"""F7-04 / P-05 / P-27 / P-31: código de confirmación de 4 dígitos, de un solo uso."""
+"""F7-04 / P-05 / P-27 / P-31: código de confirmación de 6 dígitos, de un solo uso."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from app.confirmation.service import (
     CODE_TTL,
+    ConfirmationHardLockedError,
     ConfirmationLockedError,
     ConfirmationService,
     ConfirmationThrottledError,
@@ -28,12 +29,12 @@ def _service(clock: FixedClock, sink: Sink) -> ConfirmationService:
 
 
 # ------------------------------------------------------------------------------ servicio
-def test_F7_04_el_codigo_tiene_4_digitos_y_es_de_un_solo_uso() -> None:
+def test_F7_04_el_codigo_tiene_6_digitos_y_es_de_un_solo_uso() -> None:
     sink: Sink = []
     svc = _service(FixedClock(START), sink)
     svc.request("restaurar_respaldo")
     (_, code) = sink[0]
-    assert len(code) == 4 and code.isdigit()
+    assert len(code) == 6 and code.isdigit()
     assert svc.verify(code, "restaurar_respaldo") is True
     assert svc.verify(code, "restaurar_respaldo") is False  # ya se usó
 
@@ -58,7 +59,7 @@ def test_F7_04_tres_intentos_fallidos_queman_el_codigo() -> None:
     svc = _service(FixedClock(START), sink)
     svc.request("cambiar_limites")
     good = sink[0][1]
-    wrong = "0000" if good != "0000" else "1111"
+    wrong = "000000" if good != "000000" else "111111"
     assert [svc.verify(wrong, "cambiar_limites") for _ in range(3)] == [False] * 3
     assert svc.verify(good, "cambiar_limites") is False  # ya quemado
 
@@ -213,3 +214,67 @@ def test_F7_04_todo_queda_auditado_sin_el_codigo(
     assert "confirmation.requested" in actions and "confirmation.verified" in actions
     assert "confirmation.failed" in actions
     assert all(code not in str(e.payload) for e in events)
+
+
+# ------------------------------------------------------------- F-03 / F-08 / F-10 (auditoría final)
+def test_F03_fallos_espaciados_bloquean_por_dia() -> None:
+    """Un fallo cada 3 min eludía la ventana de 10 min; el cupo de 24 h lo corta."""
+    clock, sink = FixedClock(START), []
+    alerts: list[str] = []
+    svc = ConfirmationService(clock, lambda a, c, t: sink.append((a, c)), alert=alerts.append)
+    for _ in range(10):
+        svc.verify("999999", "cambiar_limites")
+        clock.advance(timedelta(minutes=3))
+    assert svc.hard_locked is True
+    clock.advance(timedelta(hours=30))  # ni el tiempo lo levanta: solo reiniciar la app
+    with pytest.raises(ConfirmationHardLockedError):
+        svc.request("cambiar_limites")
+    assert svc.verify("123456", "cambiar_limites") is False
+    assert alerts and "BLOQUEADOS" in alerts[-1]  # aviso en la consola
+    assert all("999999" not in a for a in alerts)  # el aviso no lleva códigos
+
+
+def test_F03_aviso_desde_el_tercer_fallo_y_un_reinicio_desbloquea() -> None:
+    clock, sink = FixedClock(START), []
+    alerts: list[str] = []
+    svc = ConfirmationService(clock, lambda a, c, t: sink.append((a, c)), alert=alerts.append)
+    svc.verify("1", "cambiar_limites")
+    svc.verify("2", "cambiar_limites")
+    assert alerts == []
+    svc.verify("3", "cambiar_limites")
+    assert len(alerts) == 1
+    fresh = ConfirmationService(clock, lambda a, c, t: sink.append((a, c)))  # reinicio del lanzador
+    fresh.request("cambiar_limites")
+    assert fresh.verify(sink[-1][1], "cambiar_limites") is True
+
+
+def test_F08_codigo_de_otra_sesion_rechazado() -> None:
+    sink: Sink = []
+    svc = _service(FixedClock(START), sink)
+    svc.request("cambiar_limites", session_ref="sesion-A")
+    code = sink[0][1]
+    assert svc.verify(code, "cambiar_limites", session_ref="sesion-B") is False
+    assert svc.verify(code, "cambiar_limites", session_ref="sesion-A") is True
+
+
+def test_F10_credenciales_y_cuentas_exigen_codigo(
+    clock: FixedClock, client: TestClient, csrf_headers: dict[str, str], codes: Sink
+) -> None:
+    key = {"api_key": "prueba-" + "x" * 12}
+    google = {"client_id": "i" * 12 + ".apps.googleusercontent.com", "client_secret": "s" * 20}
+    accounts = {"facebook": {"connected_account_id": "ca_abc", "target_id": "12345"}}
+    calls = (
+        ("POST", "/api/composio/credentials", key, "guardar_credenciales"),
+        ("POST", "/api/oauth/google/credentials", google, "guardar_credenciales"),
+        ("PUT", "/api/composio/accounts", accounts, "cambiar_cuenta_publicacion"),
+    )
+    for method, path, body, action in calls:
+        assert client.request(method, path, json=body, headers=csrf_headers).status_code == 428
+        wrong = {**body, "codigo": "000000"}
+        assert client.request(method, path, json=wrong, headers=csrf_headers).status_code == 428
+        clock.advance(timedelta(minutes=11))  # fuera de la ventana de bloqueo corto
+        code = _code(client, csrf_headers, codes, action)
+        ok = client.request(method, path, json={**body, "codigo": code}, headers=csrf_headers)
+        assert ok.status_code != 428, (path, ok.text)
+        replay = client.request(method, path, json={**body, "codigo": code}, headers=csrf_headers)
+        assert replay.status_code == 428  # un solo uso

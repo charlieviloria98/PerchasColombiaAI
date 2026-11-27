@@ -111,6 +111,7 @@ def _platform_of(account: ConnectedAccount) -> Platform | None:
 @router.post("/credentials", response_model=CredentialsOut)
 def save_credentials(body: CredentialsIn, request: Request, runtime: RuntimeDep) -> CredentialsOut:
     """Guarda la clave SOLO en el Administrador de credenciales. Nunca se devuelve."""
+    require_code(request, "guardar_credenciales", body.codigo)  # F-10 / F7-04
     key = body.api_key.get_secret_value().strip()
     if len(key) < 8 or any(ch.isspace() for ch in key):
         raise ValidationAppError("La clave de Composio no tiene un formato válido.")
@@ -265,6 +266,7 @@ async def list_accounts(runtime: RuntimeDep) -> AccountsOut:
 @router.put("/accounts", response_model=StatusOut)
 async def choose_accounts(body: AccountsPutIn, request: Request, runtime: RuntimeDep) -> StatusOut:
     """Guarda la cuenta elegida por red (debe existir y estar ACTIVE en Composio)."""
+    require_code(request, "cambiar_cuenta_publicacion", body.codigo)  # F-10 / F7-04
     if not runtime.configured:
         raise NoApiKeyError()
     choices: dict[Platform, AccountChoiceIn] = {}

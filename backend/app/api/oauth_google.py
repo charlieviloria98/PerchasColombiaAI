@@ -66,6 +66,7 @@ def save_credentials(
     body: GoogleCredentialsIn, request: Request, runtime: RuntimeDep
 ) -> GoogleCredentialsOut:
     """Guarda el ID y el secreto del cliente en el SecretStore. Nunca se devuelven."""
+    require_code(request, "guardar_credenciales", body.codigo)  # F-10 / F7-04
     GoogleOAuthService(runtime).save_credentials(
         body.client_id,
         body.client_secret.get_secret_value(),

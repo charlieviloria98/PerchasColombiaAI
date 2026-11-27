@@ -15,6 +15,9 @@ class GoogleCredentialsIn(BaseModel):
     client_id: str = Field(min_length=10, max_length=200)
     client_secret: SecretStr = Field(min_length=10, max_length=200)
 
+    #: F-10: código de confirmación F7-04 (también se acepta en ``X-Confirm-Code``).
+    codigo: str | None = Field(default=None, max_length=16)
+
 
 class GoogleCredentialsOut(BaseModel):
     configurada: bool
