@@ -92,6 +92,8 @@ class ConnectedAccount:
     toolkit: str
     status: str
     label: str = ""
+    #: Identificador del usuario dueño de la conexión; Composio lo exige al ejecutar (error 1811).
+    user_id: str = ""
 
     @property
     def active(self) -> bool:
@@ -169,6 +171,8 @@ class ComposioClient:
         self._version = toolkit_version
         self._sleep = sleep
         self._upload_http_factory = upload_http_factory
+        #: connected_account_id -> user_id (caché de esta operación).
+        self._user_ids: dict[str, str] = {}
 
     async def aclose(self) -> None:
         await self._http.aclose()
@@ -245,11 +249,14 @@ class ComposioClient:
         """Ejecuta una herramienta. ESCRITURA: un solo intento. LECTURA: con reintentos."""
         check_arguments(slug, arguments)
         is_write = slug in WRITE_TOOLS
-        body = {
+        body: dict[str, Any] = {
             "connected_account_id": connected_account_id,
             "arguments": dict(arguments),
-            "version": self._version,
+            "version": c.pinned_version_for(slug, self._version),
         }
+        user_id = await self._user_id_for(connected_account_id)
+        if user_id:
+            body["user_id"] = user_id
         attempts = 1 if is_write else c.READ_ATTEMPTS
         last: ComposioError | None = None
         for attempt in range(attempts):
@@ -279,6 +286,23 @@ class ComposioClient:
             data=data if isinstance(data, dict) else {},
             log_id=log_id if isinstance(log_id, str) else None,
         )
+
+    async def _user_id_for(self, connected_account_id: str) -> str:
+        """``user_id`` de la conexión (Composio lo exige junto a ``connected_account_id``).
+
+        Se lee una vez por operación de la lista de cuentas del proyecto. Si no se puede leer,
+        se envía sin él y Composio responde con su error habitual (no se inventa un valor).
+        """
+        if connected_account_id not in self._user_ids:
+            try:
+                accounts = await self.list_connected_accounts()
+            except ComposioError:
+                accounts = []
+            for account in accounts:
+                self._user_ids[account.id] = account.user_id
+            # Ausente o lectura fallida: se recuerda en esta operación para no repetir la consulta.
+            self._user_ids.setdefault(connected_account_id, "")
+        return self._user_ids[connected_account_id]
 
     # ------------------------------------------------------------------ lecturas auxiliares
     async def _read_json(
@@ -440,9 +464,11 @@ def _parse_account(raw: Any) -> ConnectedAccount | None:
     toolkit = raw.get("toolkit")
     slug = toolkit.get("slug") if isinstance(toolkit, dict) else raw.get("toolkit_slug")
     label = raw.get("alias") or raw.get("word_id") or raw.get("user_id") or ""
+    user_id = raw.get("user_id")
     return ConnectedAccount(
         id=raw["id"],
         toolkit=str(slug or "").lower(),
         status=str(raw.get("status", "")).upper(),
         label=str(label)[:100],
+        user_id=user_id[:200] if isinstance(user_id, str) else "",
     )

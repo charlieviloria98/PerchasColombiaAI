@@ -49,20 +49,38 @@ def test_execute_envia_clave_version_y_cuenta_explicita(
 ) -> None:
     result = run(rt, WRITE, ARGS_WRITE)
     assert result.log_id and result.data["post_id"]
-    request = fake.composio_requests()[0]
+    request = _execute_requests(fake)[0]
     assert request.url.path == f"/api/v3.1/tools/execute/{WRITE}"
     assert request.headers["x-api-key"] == API_KEY
     body = json.loads(request.content)
     assert body["connected_account_id"] == FB_ACCOUNT
-    assert body["version"] == c.DEFAULT_TOOLKIT_VERSION  # versión FIJADA, nunca "latest"
+    # Versión FIJADA por toolkit (2026-11-28), nunca "latest".
+    assert body["version"] == c.TOOLKIT_VERSIONS["FACEBOOK_"]
     assert body["version"] != "latest"
-    assert "user_id" not in body
+    # Composio exige el user_id de la conexión (error 1811 sin él).
+    assert body["user_id"] == "perchas-user"
+
+
+def _execute_requests(fake: FakeComposio) -> list[httpx.Request]:
+    return [r for r in fake.composio_requests() if "/tools/execute/" in r.url.path]
+
+
+def test_version_fijada_por_toolkit() -> None:
+    assert (
+        c.pinned_version_for("INSTAGRAM_GET_IG_MEDIA", c.DEFAULT_TOOLKIT_VERSION)
+        == (c.TOOLKIT_VERSIONS["INSTAGRAM_"])
+    )
+    assert (
+        c.pinned_version_for("FACEBOOK_GET_POST", c.DEFAULT_TOOLKIT_VERSION)
+        == (c.TOOLKIT_VERSIONS["FACEBOOK_"])
+    )
+    assert c.pinned_version_for("FACEBOOK_GET_POST", "20260101_01") == "20260101_01"
 
 
 def test_version_del_toolkit_configurable(rt: ComposioRuntime, fake: FakeComposio) -> None:
     rt.settings.set_toolkit_version("20260101_01")
     run(rt, WRITE, ARGS_WRITE)
-    assert json.loads(fake.composio_requests()[0].content)["version"] == "20260101_01"
+    assert json.loads(_execute_requests(fake)[0].content)["version"] == "20260101_01"
     with pytest.raises(ValueError):
         rt.settings.set_toolkit_version("latest")
 
@@ -108,7 +126,7 @@ def test_429_respeta_retry_after(rt: ComposioRuntime, fake: FakeComposio) -> Non
     with pytest.raises(ComposioRateLimitedError) as info:
         run(rt, WRITE, ARGS_WRITE)
     assert info.value.retry_after_seconds == 37
-    assert len(fake.composio_requests()) == 1  # una escritura NUNCA se reintenta
+    assert len(_execute_requests(fake)) == 1  # una escritura NUNCA se reintenta
 
 
 @pytest.mark.parametrize("status", [408, 500, 502, 503])
@@ -118,7 +136,7 @@ def test_408_y_5xx_en_escritura_son_ambiguos_sin_reintento(
     fake.fault(WRITE, "status_after", status=status)
     with pytest.raises(ComposioAmbiguousError):
         run(rt, WRITE, ARGS_WRITE)
-    assert len(fake.composio_requests()) == 1
+    assert len(_execute_requests(fake)) == 1
     assert fake.count(WRITE) == 1
 
 

@@ -48,6 +48,26 @@ def is_allowed_storage_host(host: str) -> bool:
 #: toolkits de Instagram y Facebook: el dueño/soporte puede ajustarla sin tocar código.
 DEFAULT_TOOLKIT_VERSION: Final[str] = "20250909_00"
 
+#: Versión fijada POR TOOLKIT, comprobada contra Composio el 2026-11-28: todas las herramientas
+#: que usa la app existen en estas versiones. ``20250909_00`` ya no las tiene (404
+#: ``Tool_ToolNotFound``). Se usa cuando el dueño no configuró otra versión en ``settings``.
+TOOLKIT_VERSIONS: Final[dict[str, str]] = {
+    "FACEBOOK_": "20261116_01",
+    "INSTAGRAM_": "20261125_00",
+}
+
+
+def pinned_version_for(slug: str, configured: str) -> str:
+    """Versión a enviar para ``slug``: la configurada por el dueño o, si es la de fábrica, la fijada
+    para su toolkit."""
+    if configured != DEFAULT_TOOLKIT_VERSION:
+        return configured
+    for prefix, version in TOOLKIT_VERSIONS.items():
+        if slug.startswith(prefix):
+            return version
+    return configured
+
+
 # --- Secretos y claves de ``settings`` ----------------------------------------------------------
 SECRET_API_KEY: Final[str] = "composio.api_key"  # noqa: S105 - nombre, no valor
 KEY_ACCOUNTS: Final[str] = "composio.accounts"
