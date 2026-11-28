@@ -12,7 +12,7 @@ Fuentes para revisar: Condiciones de Uso de Instagram, Normas Comunitarias, Tér
 - [ ] Contenido de marca/patrocinado: si hay una relación comercial con un tercero (cliente que paga o regala), usar la herramienta de "colaboración pagada" de Meta y la divulgación exigida; cumplir las guías de la SIC sobre influenciadores y publicidad (verificar vigencia).
 - [ ] Prohibido: spam, engaño, cuentas o "me gusta" comprados, publicar el mismo contenido en exceso, enlaces engañosos, desnudez, productos restringidos.
 - [ ] Publicaciones automatizadas: las herramientas de terceros son admitidas, pero la cuenta debe seguir siendo operada de forma legítima; no crear comportamiento automatizado de interacción (seguir, dar "me gusta", comentar) y no evadir los límites de la plataforma.
-- [ ] Límites: Instagram limita publicaciones por API por día (la herramienta consulta la cuota antes de publicar) y la herramienta limita a 4 contenidos/día y 3 por red. Verificar vigencia del límite vigente.
+- [ ] Límites: Instagram limita publicaciones por API por día (la herramienta consulta la cuota antes de publicar) y la herramienta limita a 8 contenidos/día y 8 por red. Verificar vigencia del límite vigente.
 - [ ] Las métricas de Meta se usan solo para los informes del negocio; no se revenden ni se combinan con datos de clientes.
 - [ ] Meta puede suspender accesos si una aplicación no se usa por un tiempo (por ejemplo 28 días en los términos de la plataforma). Como el acceso va por Composio, verificar si le aplica.
 - [ ] Si más adelante se usa una app propia de Meta (no Composio): URL pública de política de privacidad (esta política publicada), instrucciones de eliminación de datos y revisión de la app.

@@ -41,24 +41,25 @@ def step(engine: AutomationEngine, clock: FixedClock, minutes: int = 61) -> list
 
 
 # ================================================================== F2-02 límites
-def test_F2_02_maximo_3_por_plataforma_en_24h(
+def test_F2_02_maximo_8_por_plataforma_en_24h(
     engine: AutomationEngine,
     session_factory: sessionmaker[Session],
     clock: FixedClock,
     sim: SimulatorPublisher,
 ) -> None:
-    jobs = [enqueue(engine, session_factory, FB)[0] for _ in range(4)]
-    for _ in range(3):
+    jobs = [enqueue(engine, session_factory, FB)[0] for _ in range(9)]
+    for _ in range(8):
         step(engine, clock)
-    assert sim.remote_count(FB) == 3
-    step(engine, clock)  # cuarta: debe aplazarse
-    assert sim.remote_count(FB) == 3
+    assert sim.remote_count(FB) == 8
+    step(engine, clock)  # novena: debe aplazarse
+    assert sim.remote_count(FB) == 8
     fourth = [
         engine.queue.get(j.id) for j in jobs if engine.queue.get(j.id).status is not S.PUBLICADO
     ]
     assert len(fourth) == 1
     assert fourth[0].status is S.REPROGRAMADO
-    assert fourth[0].run_at >= START + timedelta(hours=24)  # al liberarse la ventana móvil
+    # Con ambos topes en 8 coincide con el límite diario: pasa a la franja del día siguiente.
+    assert fourth[0].run_at >= START.replace(day=11, hour=13, minute=30)
 
 
 def test_F2_02_separacion_minima_de_60_min_en_la_misma_plataforma(
@@ -76,7 +77,7 @@ def test_F2_02_separacion_minima_de_60_min_en_la_misma_plataforma(
     assert pending[0].run_at == START + timedelta(minutes=60)
 
 
-def test_F2_02_maximo_4_contenidos_por_dia(
+def test_F2_02_maximo_8_contenidos_por_dia(
     engine: AutomationEngine,
     session_factory: sessionmaker[Session],
     clock: FixedClock,
@@ -87,10 +88,15 @@ def test_F2_02_maximo_4_contenidos_por_dia(
     engine.worker.run_pending()
     assert sim.remote_count() == 4
     clock.advance(timedelta(minutes=61))
-    fifth, _ = enqueue(engine, session_factory, FB, run_at=clock.now())
+    for platform in (FB, IG, TT, WA):
+        enqueue(engine, session_factory, platform, run_at=clock.now())
     engine.worker.run_pending()
-    assert sim.remote_count() == 4
-    deferred = engine.queue.get(fifth.id)
+    assert sim.remote_count() == 8
+    clock.advance(timedelta(minutes=61))
+    ninth, _ = enqueue(engine, session_factory, FB, run_at=clock.now())
+    engine.worker.run_pending()
+    assert sim.remote_count() == 8
+    deferred = engine.queue.get(ninth.id)
     assert deferred.status is S.REPROGRAMADO
     # siguiente franja local (mañana 08:30 Bogotá = 13:30 UTC del día siguiente)
     assert deferred.run_at == START.replace(day=11, hour=13, minute=30)
@@ -128,7 +134,7 @@ def test_F2_02_configuracion_manipulada_en_la_bd_se_acota_y_se_audita(
         {"max_contenidos_dia": 50, "max_por_red_dia": 99, "max_atrasados_al_arrancar": 7},
     )
     limits = engine.config.limits()
-    assert (limits.max_contenidos_dia, limits.max_por_red_dia) == (4, 3)
+    assert (limits.max_contenidos_dia, limits.max_por_red_dia) == (8, 8)
     assert limits.max_atrasados_al_arrancar == 1
     assert limits.clamped
     engine.config.limits()  # no duplica la auditoría
@@ -144,7 +150,7 @@ def test_F2_02_limites_basura_vuelven_al_tope_duro(
 ) -> None:
     set_setting(session_factory, "limites", {"max_contenidos_dia": "mucho", "max_por_red_dia": -3})
     limits = engine.config.limits()
-    assert limits.max_contenidos_dia == 4
+    assert limits.max_contenidos_dia == 8
     assert limits.max_por_red_dia == 0
 
 

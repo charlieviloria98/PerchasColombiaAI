@@ -13,7 +13,7 @@ from app.services.settings_service import SettingsService
 
 DEFAULTS: dict[str, Any] = {
     "modo_real": False,
-    "limites": {"max_contenidos_dia": 4, "max_por_red_dia": 3, "max_atrasados_al_arrancar": 1},
+    "limites": {"max_contenidos_dia": 8, "max_por_red_dia": 8, "max_atrasados_al_arrancar": 1},
     "horarios": {"horas": ["08:30", "17:30"], "zona_horaria": "America/Bogota"},
     "ia": {
         "proveedor": "claude",
@@ -53,8 +53,8 @@ def test_horarios_se_ordenan_y_validan(session: Session) -> None:
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("limites", {"max_contenidos_dia": 5}),  # supera el límite duro de 4
-        ("limites", {"max_por_red_dia": 4}),
+        ("limites", {"max_contenidos_dia": 9}),  # supera el límite duro de 8
+        ("limites", {"max_por_red_dia": 9}),
         ("limites", {"max_atrasados_al_arrancar": 2}),
         ("limites", {"max_contenidos_dia": -1}),
         ("limites", {"max_contenidos_dia": "3"}),  # tipo estricto
@@ -148,7 +148,7 @@ def test_put_settings_actualiza_y_persiste(
     assert response.status_code == 200
     assert response.json()["valor"] == {
         "max_contenidos_dia": 2,
-        "max_por_red_dia": 3,
+        "max_por_red_dia": 8,
         "max_atrasados_al_arrancar": 1,
     }
     assert client.get("/api/settings").json()["settings"]["limites"]["max_contenidos_dia"] == 2
@@ -162,7 +162,7 @@ def test_put_settings_valida(client: TestClient, csrf_headers: dict[str, str]) -
     error = response.json()["error"]
     assert error["code"] == "validacion"
     assert "max_contenidos_dia" in error["message"]
-    assert client.get("/api/settings").json()["settings"]["limites"]["max_contenidos_dia"] == 4
+    assert client.get("/api/settings").json()["settings"]["limites"]["max_contenidos_dia"] == 8
 
 
 def test_put_clave_desconocida_da_404(client: TestClient, csrf_headers: dict[str, str]) -> None:

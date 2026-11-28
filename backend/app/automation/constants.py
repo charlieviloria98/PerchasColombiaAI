@@ -10,8 +10,8 @@ from datetime import timedelta
 from typing import Final
 
 # --- Límites duros (F2-02) ---------------------------------------------------------------
-HARD_MAX_CONTENTS_PER_DAY: Final[int] = 4  # contenidos originales por día local (Bogotá)
-HARD_MAX_PER_PLATFORM_24H: Final[int] = 3  # publicaciones por plataforma en 24 h móviles
+HARD_MAX_CONTENTS_PER_DAY: Final[int] = 8  # contenidos originales por día local (Bogotá)
+HARD_MAX_PER_PLATFORM_24H: Final[int] = 8  # publicaciones por plataforma en 24 h móviles
 HARD_MIN_SEPARATION: Final[timedelta] = timedelta(minutes=60)  # misma plataforma
 HARD_MAX_OVERDUE_AT_START: Final[int] = 1  # atrasadas por plataforma al arrancar
 

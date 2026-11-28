@@ -1,8 +1,9 @@
 """Límites duros de publicación, verificados JUSTO antes de publicar y contando en la BD.
 
-* Contenidos originales por día local (Bogotá): ``<= max_contenidos_dia`` (tope duro 4).
-* Publicaciones por plataforma en 24 h móviles: ``<= max_por_red_dia`` (tope duro 3).
+* Contenidos originales por día local (Bogotá): ``<= max_contenidos_dia`` (tope duro 8).
+* Publicaciones por plataforma en 24 h móviles: ``<= max_por_red_dia`` (tope duro 8).
 * Separación mínima de 60 min entre publicaciones de la misma plataforma.
+* Topes subidos de 4 y 3 a 8 por decisión del dueño (2026-11-28).
 
 Nada se cuenta en memoria: se consulta ``post_targets`` en cada decisión (las publicaciones en
 curso, ``PROCESANDO``, también cuentan para no pasarse por una carrera entre workers).
@@ -88,7 +89,7 @@ class LimitChecker:
         Es el mayor entre el reloj, la marca de agua persistida por el latido del motor y la
         última publicación conocida. Un reloj retrasado (NTP, zona, manipulación, saltos
         sucesivos pequeños) no puede dejar "en el futuro" las publicaciones recientes y así
-        saltarse la separación de 60 min ni el tope de 3 en 24 h.
+        saltarse la separación de 60 min ni el tope de 8 en 24 h.
         """
         effective = now
         row = session.get(Setting, KEY_HEARTBEAT)
@@ -108,7 +109,7 @@ class LimitChecker:
 
         Es ``effective_now`` (nunca menor que la marca de agua): así una publicación hecha con
         el reloj corregido tras un salto hacia adelante sigue contando como "reciente" para la
-        separación de 60 min y el tope de 3 en 24 h, hasta que el reloj real supere la marca.
+        separación de 60 min y el tope de 8 en 24 h, hasta que el reloj real supere la marca.
         """
         with read_session(self._factory) as session:
             return self.effective_now(session, self._clock.now())

@@ -315,6 +315,6 @@ borra de este computador.
 - Cambios en reglas del filtro (`backend\app\ai\`), límites duros (`backend\app\automation\constants.py`),
   permisos de Google o el flujo de aprobación: pasar siempre por revisión de seguridad y por
   `verificar.ps1` antes de usar la versión nueva.
-- Los límites duros (4 al día, 3 por red, 60 minutos de separación) **no se cambian desde el panel**; el
+- Los límites duros (8 al día, 8 por red, 60 minutos de separación) **no se cambian desde el panel**; el
   panel solo permite bajarlos.
 - Las migraciones de la base de datos se aplican solas al arrancar y con `install.ps1`.

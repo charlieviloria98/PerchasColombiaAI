@@ -18,12 +18,12 @@ interface SettingsMap {
   settings: { limites?: Partial<Limites> } & Record<string, unknown>;
 }
 
-const DEFAULTS: Limites = { max_contenidos_dia: 4, max_por_red_dia: 3, max_atrasados_al_arrancar: 1 };
+const DEFAULTS: Limites = { max_contenidos_dia: 8, max_por_red_dia: 8, max_atrasados_al_arrancar: 1 };
 /** Límites duros del programa (F2-02): la configuración solo puede bajarlos. */
-const HARD: Limites = { max_contenidos_dia: 4, max_por_red_dia: 3, max_atrasados_al_arrancar: 1 };
+const HARD: Limites = { max_contenidos_dia: 8, max_por_red_dia: 8, max_atrasados_al_arrancar: 1 };
 const ROWS: { key: keyof Limites; label: string; hint: string }[] = [
-  { key: 'max_contenidos_dia', label: 'Máximo de publicaciones por día', hint: 'Entre 0 y 4 en total, sumando todas las redes.' },
-  { key: 'max_por_red_dia', label: 'Máximo por red cada día', hint: 'Entre 0 y 3 en cada red.' },
+  { key: 'max_contenidos_dia', label: 'Máximo de publicaciones por día', hint: 'Entre 0 y 8 en total, sumando todas las redes.' },
+  { key: 'max_por_red_dia', label: 'Máximo por red cada día', hint: 'Entre 0 y 8 en cada red.' },
   { key: 'max_atrasados_al_arrancar', label: 'Publicaciones atrasadas que se recuperan al encender', hint: '0 o 1. Evita que se acumulen publicaciones si el computador estuvo apagado.' },
 ];
 

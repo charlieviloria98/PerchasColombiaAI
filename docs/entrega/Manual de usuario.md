@@ -350,8 +350,8 @@ topes del programa son fijos:
 
 | Límite | Valor |
 |---|---|
-| Publicaciones por día (todas las redes) | máximo 4 |
-| Publicaciones por red cada día | máximo 3 |
+| Publicaciones por día (todas las redes) | máximo 8 |
+| Publicaciones por red cada día | máximo 8 |
 | Separación entre publicaciones de una misma red | 60 minutos |
 | Publicaciones atrasadas que se recuperan al encender | máximo 1 por red |
 

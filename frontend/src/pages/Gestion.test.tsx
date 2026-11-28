@@ -238,9 +238,9 @@ describe('Prioridades y reglas', () => {
     expect(await screen.findByRole('heading', { name: 'Prioridades y reglas' })).toBeInTheDocument();
     const field = await screen.findByLabelText('Máximo de publicaciones por día');
     await user.clear(field);
-    await user.type(field, '9');
+    await user.type(field, '10');
     await user.click(screen.getByRole('button', { name: 'Guardar reglas' }));
-    expect(await screen.findByText(/no puede pasar de 4/)).toBeInTheDocument();
+    expect(await screen.findByText(/no puede pasar de 8/)).toBeInTheDocument();
     await user.clear(field);
     await user.type(field, '2');
     await user.click(screen.getByRole('button', { name: 'Guardar reglas' }));

@@ -31,8 +31,8 @@ class Limites(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    max_contenidos_dia: StrictInt = Field(default=4, ge=0, le=4)
-    max_por_red_dia: StrictInt = Field(default=3, ge=0, le=3)
+    max_contenidos_dia: StrictInt = Field(default=8, ge=0, le=8)
+    max_por_red_dia: StrictInt = Field(default=8, ge=0, le=8)
     max_atrasados_al_arrancar: StrictInt = Field(default=1, ge=0, le=1)
 
 

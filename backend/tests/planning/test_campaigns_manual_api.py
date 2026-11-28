@@ -334,7 +334,7 @@ def test_manual_tiktok_con_imagen_se_omite(
 def test_manual_respeta_los_limites_diarios(
     client: TestClient, csrf_headers: dict[str, str], stocked: sessionmaker[Session]
 ) -> None:
-    hours = ["08:00", "10:00", "12:00", "14:00"]
+    hours = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"]
     for i, hour in enumerate(hours):
         res = client.post(
             "/api/posts/manual",
@@ -346,56 +346,46 @@ def test_manual_respeta_los_limites_diarios(
             headers=csrf_headers,
         )
         assert res.status_code == 201, res.text
-    fifth = client.post(
+    ninth = client.post(
         "/api/posts/manual",
-        json=_manual(programada_para="2027-02-16T16:00:00-05:00", redes=["instagram"]),
+        json=_manual(programada_para="2027-02-16T22:00:00-05:00", redes=["instagram"]),
         headers=csrf_headers,
     )
-    assert fifth.status_code == 409 and "límite" in fifth.json()["error"]["message"]
+    assert ninth.status_code == 409 and "límite" in ninth.json()["error"]["message"]
 
 
 def test_manual_limite_por_red_en_24_horas(
     client: TestClient, csrf_headers: dict[str, str], stocked: sessionmaker[Session]
 ) -> None:
-    for i, hour in enumerate(["08:00", "09:00"]):
-        assert (
-            client.post(
-                "/api/posts/manual",
-                json=_manual(
-                    drive_file_id=f"bordados-{i:02d}",
-                    redes=["instagram"],
-                    programada_para=f"2027-02-16T{hour}:00-05:00",
-                ),
-                headers=csrf_headers,
-            ).status_code
-            == 201
-        )
     with stocked() as s:
         from app.models.content import MediaFile
 
-        for n in range(3):
+        for n in range(9):
             s.add(MediaFile(drive_file_id=f"extra-{n}", name="e", media_type=MediaType.IMAGEN))
         s.commit()
-    third = client.post(
+    # 8 en Instagram el 16 (cabe en el límite diario de 8) ...
+    for n, hour in enumerate(["15", "16", "17", "18", "19", "20", "21", "22"]):
+        res = client.post(
+            "/api/posts/manual",
+            json=_manual(
+                drive_file_id=f"extra-{n}",
+                redes=["instagram"],
+                programada_para=f"2027-02-16T{hour}:00:00-05:00",
+            ),
+            headers=csrf_headers,
+        )
+        assert res.status_code == 201, res.text
+    # ... y la novena, otro día pero dentro de las mismas 24 horas, supera el tope por red.
+    ninth = client.post(
         "/api/posts/manual",
         json=_manual(
-            drive_file_id="extra-0",
+            drive_file_id="extra-8",
             redes=["instagram"],
-            programada_para="2027-02-16T11:00:00-05:00",
+            programada_para="2027-02-17T08:00:00-05:00",
         ),
         headers=csrf_headers,
     )
-    assert third.status_code == 201
-    fourth = client.post(
-        "/api/posts/manual",
-        json=_manual(
-            drive_file_id="extra-1",
-            redes=["instagram"],
-            programada_para="2027-02-16T22:00:00-05:00",
-        ),
-        headers=csrf_headers,
-    )
-    assert fourth.status_code == 409 and "Instagram" in fourth.json()["error"]["message"]
+    assert ninth.status_code == 409 and "Instagram" in ninth.json()["error"]["message"]
 
 
 # ------------------------------------------------------------------ seguridad

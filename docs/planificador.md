@@ -48,7 +48,7 @@ gana estampados", R8 desempate por semilla `47997ebc`.
 ## Preparación por franja
 
 1. Idempotencia: si la franja ya tiene su post (`posts.extra.franja`) se devuelve el mismo.
-2. Límite diario: no se planifica por encima de `max_contenidos_dia` (tope duro 4).
+2. Límite diario: no se planifica por encima de `max_contenidos_dia` (tope duro 8).
 3. Reglas R0..R8 -> UN archivo (no se multiplica por redes).
 4. Por red (campaña con `platforms` restringe): `MediaAdapter.adapt`; no adaptable -> red OMITIDA con
    motivo. Luego `CopyService.generate` en una sola llamada; descartado -> OMITIDA con motivo.
