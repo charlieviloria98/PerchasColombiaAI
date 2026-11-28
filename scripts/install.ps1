@@ -17,7 +17,8 @@
 .NOTES
   Ademas compila el panel (frontend\dist, que el backend sirve en "/"), verifica FFmpeg y FFprobe
   (PATH, WinGet o PERCHAS_FFMPEG_DIR) y crea en el Escritorio los accesos "Perchas Colombia AI"
-  y "Pausar Perchas" (se recrean en cada ejecucion; PERCHAS_DESKTOP_DIR cambia la carpeta).
+  (se recrea en cada ejecucion; PERCHAS_DESKTOP_DIR cambia la carpeta). El antiguo acceso
+  "Pausar Perchas" se elimina: la pausa se hace con el boton del panel.
 #>
 [CmdletBinding()]
 param(
@@ -125,7 +126,11 @@ $Frontend = Join-Path $Root 'frontend'
 $PanelIndex = Join-Path $Frontend 'dist\index.html'
 $DesktopDir = [Environment]::GetFolderPath('Desktop')
 if ($env:PERCHAS_DESKTOP_DIR) { $DesktopDir = $env:PERCHAS_DESKTOP_DIR }
-$ShortcutNames = @('Perchas Colombia AI', 'Pausar Perchas')
+# "Pausar Perchas" ya no se crea en el Escritorio (2026-11-28, decision del dueño): se abria por
+# error y dejaba la automatizacion en pausa. Se pausa con el boton del panel; el script de
+# emergencia sigue en scripts\Pausar-Perchas.ps1 por si el panel no responde.
+$ShortcutNames = @('Perchas Colombia AI')
+$RetiredShortcutNames = @('Pausar Perchas')
 $FirewallScript = Join-Path $PSScriptRoot 'Configurar-Firewall-FFmpeg.ps1'
 
 # Vite 7 exige Node 20.19+ o 22.12+. Devuelve $null si no hay Node o la version no sirve.
@@ -343,7 +348,10 @@ if ($ffmpegDir) {
 
 # 11. Accesos directos en el Escritorio (se recrean: idempotente).
 New-PerchasShortcut -Name 'Perchas Colombia AI' -Script (Join-Path $PSScriptRoot 'Iniciar-Perchas.ps1')
-New-PerchasShortcut -Name 'Pausar Perchas' -Script (Join-Path $PSScriptRoot 'Pausar-Perchas.ps1')
+foreach ($old in $RetiredShortcutNames) {
+    $oldLnk = Join-Path $DesktopDir "$old.lnk"
+    if (Test-Path -LiteralPath $oldLnk) { Remove-Item -LiteralPath $oldLnk -Force }
+}
 Write-Ok "Accesos directos en $DesktopDir"
 
 if ($script:Warnings.Count -gt 0) {
