@@ -56,6 +56,7 @@ export default function Publicar() {
   });
 
   const fileItems = files.data?.items ?? [];
+  const selectedFile = fileItems.find((f) => f.id === archivo);
 
   return (
     <>
@@ -161,7 +162,12 @@ export default function Publicar() {
         </form>
 
         <Card title="Vista previa">
-          <PostPreview text={texto} simulated={simulator} />
+          <PostPreview
+            text={texto}
+            simulated={simulator}
+            imageUrl={selectedFile?.miniatura_url ?? null}
+            imageAlt={selectedFile ? `Vista previa de ${selectedFile.nombre}` : undefined}
+          />
         </Card>
       </div>
     </>
