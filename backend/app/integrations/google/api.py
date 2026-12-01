@@ -258,6 +258,10 @@ class GoogleApi:
         if reason == "exportsizelimitexceeded":
             raise ExportTooLargeError()
         if status == 403:
+            # El motivo (p. ej. ``accessnotconfigured`` = API sin habilitar en Google Cloud,
+            # ``insufficientpermissions`` = alcance no concedido) es un código corto de Google, sin
+            # datos del usuario; registrarlo evita tener que adivinar la causa del 403.
+            logger.warning("Google: HTTP 403 (%s)", reason[:64] or "-")
             raise GooglePermissionError()
         logger.warning("Google: HTTP %s (%s)", status, reason or "-")
         raise GoogleApiError()
