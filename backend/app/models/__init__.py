@@ -15,6 +15,7 @@ from app.models.base import Base
 from app.models.campaigns import Campaign, CampaignProduct, PriorityRule, Promotion
 from app.models.config_models import PlatformAccount, SecretRef, Setting
 from app.models.content import ContentCategory, MasterDocVersion, MediaFile
+from app.models.fuentes import FuenteAutorizada, FuenteLectura, FuentePublicacion
 from app.models.publishing import Job, JobEvent, Post, PostTarget, ScheduleSlot
 
 __all__ = [
@@ -30,6 +31,9 @@ __all__ = [
     "Competitor",
     "ContentCategory",
     "ErrorLog",
+    "FuenteAutorizada",
+    "FuenteLectura",
+    "FuentePublicacion",
     "Job",
     "JobEvent",
     "MasterDocVersion",

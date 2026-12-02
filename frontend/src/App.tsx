@@ -24,6 +24,7 @@ const Configuracion = lazy(() => import('./pages/Configuracion'));
 const Conexiones = lazy(() => import('./pages/Conexiones'));
 const Analitica = lazy(() => import('./pages/Analitica'));
 const Competidores = lazy(() => import('./pages/Competidores'));
+const FuentesAutorizadas = lazy(() => import('./pages/FuentesAutorizadas'));
 const Notificaciones = lazy(() => import('./pages/Notificaciones'));
 const Respaldos = lazy(() => import('./pages/Respaldos'));
 const Privacidad = lazy(() => import('./pages/Privacidad'));
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="conexiones" element={<Lazy><Conexiones /></Lazy>} />
         <Route path="analitica/*" element={<Lazy><Analitica /></Lazy>} />
         <Route path="competidores" element={<Lazy><Competidores /></Lazy>} />
+        <Route path="fuentes" element={<Lazy><FuentesAutorizadas /></Lazy>} />
         <Route path="notificaciones" element={<Lazy><Notificaciones /></Lazy>} />
         <Route path="respaldos" element={<Lazy><Respaldos /></Lazy>} />
         <Route path="privacidad" element={<Lazy><Privacidad /></Lazy>} />

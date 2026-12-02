@@ -37,6 +37,10 @@ EXPECTED_TABLES = {
     "backups",
     "ad_budget_weeks",
     "commercial_calendar",
+    # ADR-025: Fuentes autorizadas (migración 0009).
+    "fuentes_autorizadas",
+    "fuentes_publicaciones",
+    "fuentes_lecturas",
 }
 
 

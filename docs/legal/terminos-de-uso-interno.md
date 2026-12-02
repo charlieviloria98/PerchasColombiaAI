@@ -1,7 +1,7 @@
 # Condiciones de uso interno de Perchas Colombia AI
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.1 — 2026-11-26. Referencias normativas: verificar vigencia.
+> Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
 
 Este documento es para el propietario de Perchas Colombia y los empleados o colaboradores autorizados por él. No es para clientes.
 
@@ -45,6 +45,14 @@ Conforme al Estatuto del Consumidor (Ley 1480 de 2011) y las guías de la SIC so
 - No usar música comercial en videos sin licencia (las redes pueden bajar el contenido o suspender la cuenta).
 - Conserve los permisos y licencias en un lugar seguro.
 - Los derechos sobre las imágenes y videos generados por el negocio son del negocio o de quien los creó, según los acuerdos con fotógrafos o diseñadores. [PENDIENTE: abogado, acuerdos con colaboradores externos.] La titularidad de contenido creado con IA puede ser incierta en Colombia; verificar con el abogado.
+
+## 8A. Fuentes autorizadas (contenido de terceros)
+Agregado en la versión 0.2 — 2026-12-01.
+- Solo registre cuentas cuyo titular le dio **permiso por escrito**, explicándole que el contenido se publicará sin mencionarlo (ver el modelo de mensaje en `avisos-en-la-app.md` §8.4). Guarde ese mensaje.
+- El permiso del titular de la cuenta no cubre lo que no es suyo: fotos de otros fotógrafos, música, diseños o logos ajenos, ni a las personas que aparecen. Revíselo en cada pieza antes de aprobar.
+- No apruebe piezas con menores de edad sin permiso de sus padres, ni piezas con marca de agua de otra red o con el nombre o la cara de alguien que no autorizó.
+- Si el titular retira el permiso, quite la fuente, borre las copias de Drive y, si lo pide, elimine lo ya publicado.
+- Publicar contenido ajeno sin crédito puede infringir las normas de Meta y TikTok y los derechos de autor (Ley 23 de 1982, verificar vigencia), aunque haya permiso. El propietario asume ese riesgo (ver `cumplimiento-plataformas.md` §8).
 
 ## 9. Credenciales y respaldos
 - La clave de Composio y los accesos a Google se escriben solo en el panel. Nunca en chats, correos ni documentos.

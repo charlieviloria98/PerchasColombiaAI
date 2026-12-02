@@ -34,4 +34,8 @@ export const AVISO_PRIVACIDAD_PIE =
 export const AVISO_DRIVE =
   'No suba a la carpeta de contenido datos de clientes (nombres, teléfonos, cédulas, direcciones, chats). Evite fotos de personas sin su autorización.';
 
+/** Aviso fijo de la página «Fuentes autorizadas» (ADR-025). Fuente: docs/legal/avisos-en-la-app.md §8. */
+export const AVISO_FUENTES =
+  'Use solo cuentas cuyo titular le dio permiso por escrito. Perchas lee una vez al día sus fotos y videos públicos por medio de un servicio externo (ScrapeCreators, a través de Composio), guarda una copia en su Google Drive y escribe un texto propio. Perchas no da crédito a la fuente en las publicaciones, y nada sale solo: todo lo que se trae pasa primero por «Por aprobar». Antes de aprobar, revise que las personas que aparecen estén de acuerdo y que no haya menores de edad sin permiso de sus padres. Si el titular retira el permiso, quite la fuente, borre las copias de la carpeta «Fuentes autorizadas» de Drive y elimine de las redes lo que ya se publicó.';
+
 export const RUTA_PRIVACIDAD = '/privacidad';

@@ -71,6 +71,9 @@ ACTIONS: Final[dict[str, str]] = {
     "guardar_credenciales": "guardar, cambiar o borrar una clave o credencial",
     "cambiar_cuenta_publicacion": "cambiar las cuentas o páginas de destino",
     "respaldo_destino_externo": "crear un respaldo en un destino externo",
+    # ADR-025: Fuentes autorizadas (alta de una cuenta de origen y subir el presupuesto de lectura).
+    "registrar_fuente": "registrar una fuente autorizada",
+    "subir_presupuesto_fuentes": "subir el presupuesto de lectura de fuentes autorizadas",
 }
 
 CodeSink = Callable[[str, str, int], None]

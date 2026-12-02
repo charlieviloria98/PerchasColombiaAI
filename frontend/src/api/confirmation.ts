@@ -23,7 +23,9 @@ export type CriticalAction =
   | 'desconectar_cuenta'
   | 'guardar_credenciales'
   | 'cambiar_cuenta_publicacion'
-  | 'respaldo_destino_externo';
+  | 'respaldo_destino_externo'
+  | 'registrar_fuente'
+  | 'subir_presupuesto_fuentes';
 
 /** Texto para el título del diálogo ("¿Confirmar: reanudar la automatización?"). */
 export const ACTION_LABELS: Record<CriticalAction, string> = {
@@ -38,6 +40,8 @@ export const ACTION_LABELS: Record<CriticalAction, string> = {
   guardar_credenciales: 'guardar una clave o credencial',
   cambiar_cuenta_publicacion: 'cambiar la cuenta donde se publica',
   respaldo_destino_externo: 'guardar el respaldo fuera de la carpeta de Perchas',
+  registrar_fuente: 'registrar una fuente autorizada',
+  subir_presupuesto_fuentes: 'subir el presupuesto de lectura de fuentes',
 };
 
 export interface CodeRequestResult {

@@ -36,6 +36,10 @@ ALLOWED_ARGS: Final[dict[str, frozenset[str]]] = {
     c.IG_LIMIT: frozenset({"ig_user_id", "fields"}),
     c.IG_INSIGHTS: frozenset({"ig_media_id", "metric", "period"}),
     c.IG_USER_INFO: frozenset({"ig_user_id", "fields"}),
+    # Lecturas de ScrapeCreators (ADR-025): sin cursores; nunca van en ``WRITE_TOOLS``.
+    c.SC_IG_POSTS: frozenset({"handle", "trim"}),
+    c.SC_FB_POSTS: frozenset({"url"}),
+    c.SC_TT_VIDEOS: frozenset({"handle", "trim", "region", "sort_by"}),
 }
 
 #: Herramientas que ESCRIBEN (no se reintentan nunca).

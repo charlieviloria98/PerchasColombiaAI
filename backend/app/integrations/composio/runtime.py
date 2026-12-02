@@ -104,13 +104,21 @@ class ComposioRuntime:
 
     # -- cliente ---------------------------------------------------------------------------
     @asynccontextmanager
-    async def open_client(self, timeout: float = c.READ_TIMEOUT) -> AsyncIterator[ComposioClient]:
+    async def open_client(
+        self,
+        timeout: float = c.READ_TIMEOUT,
+        *,
+        max_response_bytes: int = c.MAX_RESPONSE_BYTES,
+        read_attempts: int = c.READ_ATTEMPTS,
+    ) -> AsyncIterator[ComposioClient]:
         client = ComposioClient(
             self.http_factory(timeout),
             self.api_key,
             toolkit_version=self.settings.toolkit_version(),
             sleep=self.sleep,
             upload_http_factory=self.upload_http_factory,
+            max_response_bytes=max_response_bytes,
+            read_attempts=read_attempts,
         )
         try:
             yield client

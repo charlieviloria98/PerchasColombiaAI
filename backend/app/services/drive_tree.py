@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.approvals.ports import ASSISTED_FOLDERS
+from app.fuentes.constants import FUENTES_FOLDER
 from app.integrations.google.constants import (
     KEY_DRIVE_FILE_INDEX,
     KEY_DRIVE_FOLDERS,
@@ -21,7 +22,10 @@ from app.integrations.google.errors import OutsideRootError, RootNotConfiguredEr
 from app.repositories.google_state_repository import GoogleStateRepository
 
 #: P-22: carpetas donde la app deja los paquetes de WhatsApp y TikTok; NO son contenido.
-ASSISTED_FOLDER_NAMES: frozenset[str] = frozenset(n.casefold() for n in ASSISTED_FOLDERS.values())
+#: ADR-025: «Fuentes autorizadas» tampoco es contenido (el planificador volvería a publicarlo).
+ASSISTED_FOLDER_NAMES: frozenset[str] = frozenset(
+    n.casefold() for n in (*ASSISTED_FOLDERS.values(), FUENTES_FOLDER)
+)
 
 
 def is_assisted_folder(name: str, directly_under_root: bool) -> bool:

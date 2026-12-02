@@ -1,7 +1,7 @@
 # Avisos para mostrar en el panel
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.1 — 2026-11-26. Textos cortos para que el agente de desarrollo los inserte; trato de usted.
+> Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). Textos cortos para que el agente de desarrollo los inserte; trato de usted.
 
 ## 1. Al conectar Composio
 **Título:** Antes de conectar Composio
@@ -36,3 +36,42 @@ Perchas no recoge datos de clientes. Tratamiento de datos conforme a la Ley 1581
 
 ## 7. Contenido de Drive
 No suba a la carpeta de contenido datos de clientes (nombres, teléfonos, cédulas, direcciones, chats). Evite fotos de personas sin su autorización.
+
+## 8. Fuentes autorizadas (ADR-025)
+
+### 8.1 Casilla obligatoria al registrar una fuente (declaración v1)
+En código: `PERMISO_TEXTO` en `frontend/src/api/fuentes.ts`; versión `DECLARACION_VERSION = 'v1'`.
+
+[Casilla] Declaro que el titular de esta cuenta me dio permiso por escrito (guardo el mensaje) para que Perchas copie sus fotos y videos públicos, los guarde en mi Google Drive y los publique en las redes de Perchas con texto propio y sin mencionarlo. Sé que puede retirar ese permiso cuando quiera y que entonces debo quitar la fuente y lo que ya se publicó.
+
+Se mantiene «v1» porque el texto se fijó antes de registrar fuentes reales. Si se cambia después de que exista alguna fuente, hay que pasar a «v2» (frontend y backend) para saber qué texto aceptó el dueño en cada alta.
+
+Campo «¿Quién le dio el permiso?», ayuda: «Nombre de la persona o negocio titular de la cuenta. Guarde el mensaje en que le dio el permiso.»
+
+### 8.2 Aviso fijo de la página
+En código: `AVISO_FUENTES` en `frontend/src/legal/avisos.ts`.
+
+Use solo cuentas cuyo titular le dio permiso por escrito. Perchas lee una vez al día sus fotos y videos públicos por medio de un servicio externo (ScrapeCreators, a través de Composio), guarda una copia en su Google Drive y escribe un texto propio. Perchas no da crédito a la fuente en las publicaciones, y nada sale solo: todo lo que se trae pasa primero por «Por aprobar». Antes de aprobar, revise que las personas que aparecen estén de acuerdo y que no haya menores de edad sin permiso de sus padres. Si el titular retira el permiso, quite la fuente, borre las copias de la carpeta «Fuentes autorizadas» de Drive y elimine de las redes lo que ya se publicó.
+
+### 8.3 Estados de la conexión de lectura
+| Estado | Texto |
+|---|---|
+| SALDO_AGOTADO | Se acabó el saldo de ScrapeCreators: Perchas dejó de leer las fuentes por el resto del mes. Recargue el saldo en ScrapeCreators antes de que empiece el próximo |
+| FALTA_DRIVE | Falta conectar Google Drive o elegir la carpeta raíz, donde se guardan las copias. Hágalo en «Conexiones» |
+| OK | Conexión lista: Perchas leerá las fuentes una vez al día |
+| NO_VERIFICADO | Todavía no se ha comprobado la conexión. Perchas la revisará antes de la próxima lectura |
+
+### 8.4 Modelo de mensaje para pedir el permiso (lo envía el dueño; la respuesta se guarda)
+> Hola, [nombre]. Te pido permiso para usar las fotos y videos que publiques en tu cuenta [@cuenta / enlace] de [Instagram / Facebook / TikTok] en las redes de Perchas Colombia. Funciona así: un programa revisa una vez al día lo que publicas en esa cuenta por medio de un servicio externo, guarda una copia en mi Google Drive y yo lo publico en las redes de Perchas con un texto mío, **sin mencionarte ni etiquetarte**. Yo reviso y apruebo cada publicación. Solo uso lo que publiques desde [fecha] en adelante. Si en tus fotos o videos aparecen otras personas, confírmame que están de acuerdo; no publicaré fotos de menores sin permiso de sus padres. Puedes retirar este permiso cuando quieras escribiéndome por aquí: dejo de usar tu cuenta, borro las copias y, si me lo pides, quito lo que ya se publicó. ¿Me autorizas? Responde «Sí, autorizo».
+
+Recomendaciones:
+- Pedirlo **por escrito** (WhatsApp o correo) y guardar la respuesta (captura o exportación del chat) fuera de la herramienta, en un lugar seguro. Es la prueba de la autorización (Ley 1581, art. 9; verificar vigencia del deber de conservar la prueba).
+- El nombre escrito en «¿Quién le dio el permiso?» debe coincidir con quien respondió.
+- Si la cuenta es de un negocio, el permiso debe darlo su representante o dueño.
+- Si la cuenta publica contenido hecho por otras personas (fotógrafos, música, diseños ajenos), el titular de la cuenta no puede autorizar eso por ellas.
+
+### 8.5 Cómo actuar si el titular retira el permiso
+1. En «Fuentes autorizadas», pulse «Quitar» y deje marcada «Retirar también las piezas de esta fuente que esperan aprobación».
+2. Borre la carpeta de esa cuenta dentro de «Fuentes autorizadas» en Google Drive.
+3. Si el titular lo pide, elimine de Instagram, Facebook y TikTok las publicaciones ya hechas con su contenido.
+4. Respóndale por el mismo medio confirmando lo que hizo.

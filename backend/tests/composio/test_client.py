@@ -266,3 +266,33 @@ def test_httpx_error_generico_es_ambiguo(
     monkeypatch.setattr(fake, "handle", boom)
     with pytest.raises(ComposioAmbiguousError):
         run(rt, WRITE, ARGS_WRITE)
+
+
+def test_topes_opcionales_del_cliente_por_defecto_conservan_lo_actual(
+    rt: ComposioRuntime, fake: FakeComposio, sleeps: list[float]
+) -> None:
+    """Sin argumentos nuevos, una lectura con fallo transitorio se reintenta 3 veces."""
+    fake.fault(READ, "status_before", status=503, times=2)
+    fake.posts["1_2"] = {"id": "1_2", "permalink_url": "https://www.facebook.com/1_2"}
+
+    async def go() -> Any:
+        async with rt.open_client() as client:
+            return await client.execute(READ, {"post_id": "1_2"}, connected_account_id=FB_ACCOUNT)
+
+    assert asyncio.run(go()).data["id"] == "1_2"
+    assert len(sleeps) == 2
+
+
+def test_read_attempts_uno_no_reintenta_la_lectura(
+    rt: ComposioRuntime, fake: FakeComposio, sleeps: list[float]
+) -> None:
+    fake.fault(READ, "status_before", status=503, times=2)
+
+    async def go() -> Any:
+        async with rt.open_client(read_attempts=1) as client:
+            return await client.execute(READ, {"post_id": "1_2"}, connected_account_id=FB_ACCOUNT)
+
+    with pytest.raises(ComposioUnavailableError):
+        asyncio.run(go())
+    assert sleeps == []
+    assert len(_execute_requests(fake)) == 1

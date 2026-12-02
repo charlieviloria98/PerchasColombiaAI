@@ -165,8 +165,12 @@ class ComposioClient:
         toolkit_version: str,
         sleep: Sleep,
         upload_http_factory: Callable[[], SafeHttpClient] | None = None,
+        max_response_bytes: int = c.MAX_RESPONSE_BYTES,
+        read_attempts: int = c.READ_ATTEMPTS,
     ) -> None:
         self._http = http
+        self._max_response_bytes = max_response_bytes
+        self._read_attempts = max(1, read_attempts)
         self._key_provider = key_provider
         self._version = toolkit_version
         self._sleep = sleep
@@ -201,7 +205,7 @@ class ComposioClient:
                 headers=headers,
                 params=params,
                 json=json_body,
-                max_bytes=c.MAX_RESPONSE_BYTES,
+                max_bytes=self._max_response_bytes,
             )
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
             raise ComposioNotSentError("No se pudo conectar con Composio.") from exc
@@ -257,7 +261,7 @@ class ComposioClient:
         user_id = await self._user_id_for(connected_account_id)
         if user_id:
             body["user_id"] = user_id
-        attempts = 1 if is_write else c.READ_ATTEMPTS
+        attempts = 1 if is_write else self._read_attempts
         last: ComposioError | None = None
         for attempt in range(attempts):
             try:

@@ -15,6 +15,7 @@ import {
   Bell,
   DatabaseBackup,
   Eye,
+  UserCheck,
   Plug,
   TrendingUp,
   Clock,
@@ -50,6 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Campañas', path: '/campanas', icon: Megaphone },
       { label: 'Prioridades y reglas', path: '/prioridades', icon: ListOrdered },
       { label: 'Competidores', path: '/competidores', icon: Eye },
+      { label: 'Fuentes autorizadas', path: '/fuentes', icon: UserCheck },
     ],
   },
   {

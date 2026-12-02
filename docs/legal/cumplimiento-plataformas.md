@@ -1,7 +1,7 @@
 # Cumplimiento con plataformas y proveedores
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.1 — 2026-11-26. No se pudo consultar las fuentes oficiales al redactar: **verificar vigencia de todo lo siguiente** en los enlaces oficiales antes de activar el modo real. Las políticas cambian con frecuencia.
+> Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). No se pudo consultar las fuentes oficiales al redactar: **verificar vigencia de todo lo siguiente** en los enlaces oficiales antes de activar el modo real. Las políticas cambian con frecuencia.
 
 ## 1. Meta (Instagram y Facebook)
 Fuentes para revisar: Condiciones de Uso de Instagram, Normas Comunitarias, Términos de la Plataforma de Meta, Política de Contenido de Marca (Branded Content), Pautas de Publicidad.
@@ -22,7 +22,7 @@ La herramienta **no publica** en TikTok (modo asistido): prepara el video y el t
 - [ ] Cumplir las Normas de la Comunidad y los Términos de Servicio de TikTok.
 - [ ] Marcar el contenido comercial con el interruptor de "divulgación de contenido" cuando corresponda.
 - [ ] Música: usar la Biblioteca de Música Comercial para cuentas de negocio.
-- [ ] Si en el futuro se automatiza con la API (anuncios u otro), revisar los Términos para Desarrolladores y la auditoría de aplicaciones; no se automatiza ni se usa scraping.
+- [ ] Si en el futuro se automatiza con la API (anuncios u otro), revisar los Términos para Desarrolladores y la auditoría de aplicaciones. La publicación no se automatiza. **Desde ADR-025 sí se leen cuentas públicas de TikTok por medio de un tercero (ScrapeCreators): ver §8.**
 
 ## 3. WhatsApp / WhatsApp Business
 La herramienta **no envía** mensajes ni Estados (modo asistido; el módulo de Cloud API está apagado).
@@ -65,3 +65,16 @@ Fuentes: Términos Comerciales, Política de Uso Aceptable (Usage Policy), polí
 7. [ ] Equipo con contraseña de Windows y BitLocker.
 8. [ ] Revisión de políticas de Meta, TikTok, WhatsApp, Composio y Anthropic con fecha de la última revisión: [PENDIENTE: fecha].
 9. [ ] Decidir si se requiere inscripción en el RNBD o cualquier otra obligación de la SIC.
+10. [ ] Antes de registrar la primera fuente autorizada: permisos escritos guardados y riesgos del §8 aceptados por el dueño.
+
+## 8. Fuentes autorizadas (ADR-025): riesgos ante Meta y TikTok
+Nota breve; verificar vigencia de cada política. Ninguna de estas medidas garantiza que las redes no actúen.
+
+1. **Lectura automatizada vía un tercero (scraping).** Los términos de Meta (Instagram y Facebook) y de TikTok prohíben recolectar datos o contenido por medios automatizados sin su permiso, también a través de terceros. ScrapeCreators no es una API oficial. El riesgo recae sobre todo en el proveedor, pero Meta o TikTok pueden considerar responsable a quien lo encarga y tomar medidas sobre las cuentas de Perchas (avisos, menor alcance, bloqueo de funciones o cierre). El permiso del familiar **no** sustituye el permiso de la plataforma.
+2. **Contenido de terceros sin crédito.** Meta y TikTok premian el contenido original y reducen la distribución del contenido «no original» (reposts sin cambios sustanciales). Contenido repetido puede quitar el acceso a monetización o a recomendaciones. Si el titular u otra persona denuncia la publicación por propiedad intelectual, la red la retira y suma faltas a la cuenta; varias faltas pueden cerrar la cuenta. Tener el permiso escrito permite responder a una reclamación, pero la red decide.
+3. **Marca de agua y metadatos.** Los videos de TikTok con su marca de agua publicados en Instagram o Facebook suelen recibir menos alcance; quitar la marca de agua de otro creador puede considerarse una infracción de los términos de TikTok. Revise cada pieza en la vista previa.
+4. **Personas e imágenes.** Las normas de ambas redes permiten denunciar el uso de la imagen de una persona sin su consentimiento. El permiso del titular de la cuenta no cubre a otras personas que aparezcan ni a menores.
+5. **Derechos de autor (Ley 23 de 1982, verificar vigencia).** En Colombia el derecho moral del autor a ser reconocido (paternidad) es irrenunciable; el autor puede elegir no exigir el crédito, pero puede cambiar de opinión. Publicar sin crédito es la parte más delicada: el permiso escrito debe decirlo de forma expresa y el abogado debe validarlo. La música incluida en videos ajenos no queda cubierta por el permiso del familiar.
+6. **Contenido de marca.** Si el titular de la fuente recibe algo a cambio (pago, descuento, producto), puede tratarse de una relación comercial que las redes y la SIC piden divulgar.
+
+Medidas que ya reducen el riesgo: permiso escrito y revocable; casilla v1 con nombre y fecha; aprobación del dueño en cada pieza; texto propio con el guardián anticopia; tope de 2 piezas por día y presupuesto mensual; piloto con pocas cuentas. Recomendado: empezar con 1 o 2 cuentas de familiares, vigilar avisos de las redes y pausar el módulo ante cualquier advertencia.

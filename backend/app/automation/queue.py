@@ -159,6 +159,7 @@ class JobQueue:
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
         pending: bool = False,
         actor: str = ACTOR_ENGINE,
+        force_approval: bool = False,
     ) -> tuple[JobSnapshot, bool]:
         """Encola un trabajo. Si la clave ya existe devuelve el existente (``created=False``)."""
         if not idempotency_key or len(idempotency_key) > 200:
@@ -182,7 +183,11 @@ class JobQueue:
                 target = session.get(PostTarget, post_target_id)
                 if target is not None and _is_published(target):
                     raise ConflictError("El destino de publicación ya fue publicado.")
-            needs_approval = job_type is JobType.PUBLICAR and self._approval_required()
+            # ``force_approval`` (ADR-025): las piezas de fuentes ajenas SIEMPRE esperan al dueño,
+            # aunque la aprobación global esté desactivada.
+            needs_approval = job_type is JobType.PUBLICAR and (
+                force_approval or self._approval_required()
+            )
             if needs_approval:
                 status = S.PENDIENTE_APROBACION
             else:

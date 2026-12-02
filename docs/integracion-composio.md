@@ -296,3 +296,12 @@ Todo está centralizado para ajustarlo fácil: argumentos en `tools.py`, respues
 2. Pruebe una lectura: `GET /api/composio/accounts` confirma la forma de `connected_accounts`.
 3. Con el modo real encendido solo para Facebook (`GET /api/real-mode` lo muestra por red) y una publicación aprobada, revise en el registro de
    Composio los argumentos y la respuesta reales y corrija `tools.py` y el falso de pruebas si difieren.
+
+## ScrapeCreators (Fuentes autorizadas, ADR-025)
+
+Tres herramientas de **lectura** (`SCRAPECREATORS_LIST_INSTAGRAM_USER_POSTS`,
+`..._LIST_FACEBOOK_PROFILE_POSTS`, `..._LIST_TIKTOK_PROFILE_VIDEOS`) con versión fija
+`20261113_00` (`LOCKED_TOOLKIT_PREFIXES`: no se sustituye por la de `composio.config`). Requieren
+una conexión `scrapecreators` en el proyecto Perchas. Detalle en `docs/fuentes-autorizadas.md`.
+Lo no confirmado: la forma exacta de `data` de cada respuesta (parsers tolerantes en
+`app/fuentes/parsers.py`) y la forma de los hosts de CDN (`app/fuentes/media_hosts.py`).

@@ -42,6 +42,7 @@ from app.automation.engine import AutomationEngine
 from app.confirmation.service import CodeSink, ConfirmationService, console_sink
 from app.core.http import SafeHttpClient
 from app.core.secrets import SecretStore
+from app.fuentes.runtime import FuentesRuntime, install_fuentes, register_fuentes_jobs
 from app.integrations.base import PublisherPort
 from app.integrations.composio.metrics import ComposioMetricsSource
 from app.integrations.composio.publisher import build_composio_publishers
@@ -111,6 +112,7 @@ class Wiring:
         self.composio: ComposioRuntime
         self.google: GoogleRuntime
         self.package_service: AssistedPackageService
+        self.fuentes: FuentesRuntime | None = None
         self.scheduler: BackgroundScheduler | None = None
         self._remove_integrity_listener: Callable[[], None] | None = None
         self._sources: WorkDir | None = None
@@ -211,6 +213,18 @@ class Wiring:
             ),
         )
 
+        # ADR-025: Fuentes autorizadas (lectura diaria vía ScrapeCreators en Composio).
+        self.fuentes = install_fuentes(
+            app,
+            FuentesRuntime(
+                google=self.google,
+                composio=self.composio,
+                adapter=app.state.planning.adapter,
+                media_store=self.media_store,
+                workdir=WorkDir(settings.tmp_dir / "fuentes" / "autorizadas"),
+            ),
+        )
+
         # P-26: analítica con métricas de Composio (solo en modo real) y restauración con código.
         def real_mode(platform: Platform | None) -> bool:
             engine: AutomationEngine = app.state.automation
@@ -249,6 +263,8 @@ class Wiring:
             coalesce=True,
             replace_existing=True,
         )
+        if self.fuentes is not None:
+            register_fuentes_jobs(scheduler, self.fuentes)  # ADR-025
         scheduler.start()
         self.scheduler = scheduler
         analytics: AnalyticsRuntime = self.app.state.analytics
@@ -320,4 +336,6 @@ class Wiring:
         if self._sources is not None:
             sweep_orphans(self._sources.root, max_age=SOURCES_MAX_AGE)
         sweep_orphans(self.media_store.root, max_age=timedelta(hours=24))
+        if self.fuentes is not None:
+            sweep_orphans(self.fuentes.workdir.root, max_age=SOURCES_MAX_AGE)
         sweep_orphans(Path(self.google.work_base), max_age=SOURCES_MAX_AGE)

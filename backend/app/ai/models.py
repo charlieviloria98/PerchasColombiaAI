@@ -57,6 +57,8 @@ class FileMetadata:
 
     name: str
     description: str = ""
+    #: ADR-025: la descripción viaja al modelo pero NO se guarda en ``ai_generations.prompt``.
+    omit_in_record: bool = False
 
 
 @dataclass(frozen=True)

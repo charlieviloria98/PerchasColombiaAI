@@ -81,3 +81,26 @@ def test_la_version_por_defecto_tiene_forma_de_fecha_y_no_es_latest() -> None:
     from app.integrations.composio.accounts import VERSION
 
     assert VERSION.match(c.DEFAULT_TOOLKIT_VERSION)
+
+
+def test_herramientas_de_lectura_de_scrapecreators_estan_permitidas_y_no_escriben() -> None:
+    """ADR-025: lista blanca de argumentos (sin cursores) y ninguna va en ``WRITE_TOOLS``."""
+    t.check_arguments(c.SC_IG_POSTS, {"handle": "ana", "trim": True})
+    t.check_arguments(c.SC_FB_POSTS, {"url": "https://www.facebook.com/ana"})
+    t.check_arguments(
+        c.SC_TT_VIDEOS, {"handle": "ana", "trim": True, "region": "CO", "sort_by": "latest"}
+    )
+    for slug in (c.SC_IG_POSTS, c.SC_FB_POSTS, c.SC_TT_VIDEOS):
+        assert slug not in t.WRITE_TOOLS
+        with pytest.raises(UnsafeArgumentsError):
+            t.check_arguments(slug, {"next_cursor": "abc"})
+    with pytest.raises(UnsafeArgumentsError):
+        t.check_arguments(c.SC_FB_POSTS, {"page_id": "1"})
+
+
+def test_version_de_scrapecreators_se_fija_aunque_haya_otra_configurada() -> None:
+    fixed = c.TOOLKIT_VERSIONS["SCRAPECREATORS_"]
+    assert c.pinned_version_for(c.SC_IG_POSTS, c.DEFAULT_TOOLKIT_VERSION) == fixed
+    assert c.pinned_version_for(c.SC_TT_VIDEOS, "20260101_01") == fixed
+    # Facebook e Instagram no cambian.
+    assert c.pinned_version_for(c.FB_GET_POST, "20260101_01") == "20260101_01"

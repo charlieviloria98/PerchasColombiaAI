@@ -30,6 +30,9 @@ ActionName = Literal[
     "guardar_credenciales",
     "cambiar_cuenta_publicacion",
     "respaldo_destino_externo",
+    # ADR-025: Fuentes autorizadas.
+    "registrar_fuente",
+    "subir_presupuesto_fuentes",
 ]
 
 

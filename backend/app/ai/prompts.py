@@ -247,17 +247,26 @@ class BuiltPrompt:
     user: str
     version: str
     sha256: str
+    #: Si existe, es lo que se guarda en lugar de ``user`` (p. ej. sin el texto de referencia).
+    record_user: str | None = None
 
     @property
     def record_text(self) -> str:
         """Texto que se guarda en ``ai_generations.prompt`` (ya redactado; sin el system)."""
-        return f"[{self.version}]\n{self.user}"
+        shown = self.record_user if self.record_user is not None else self.user
+        return f"[{self.version}]\n{shown}"
 
 
-def _finalize(system: str, user: str, version: str) -> BuiltPrompt:
+def _finalize(system: str, user: str, version: str, record_user: str | None = None) -> BuiltPrompt:
     user = redact_bounded(user)
     digest = hashlib.sha256(f"{version}\n{system}\n---\n{user}".encode()).hexdigest()
-    return BuiltPrompt(system=system, user=user, version=version, sha256=digest)
+    return BuiltPrompt(
+        system=system,
+        user=user,
+        version=version,
+        sha256=digest,
+        record_user=redact_bounded(record_user) if record_user is not None else None,
+    )
 
 
 def build_copy_prompt(context: CopyContext) -> BuiltPrompt:
@@ -270,13 +279,22 @@ def build_copy_prompt(context: CopyContext) -> BuiltPrompt:
         parts.append(_campaign_block(context.campaign, facts))
     if context.master_doc:
         parts.append(_doc_block(context.master_doc, facts))
+    record_files: str | None = None
     if context.file_metadata:
         parts.append(_files_block(context.file_metadata, facts))
+        if any(f.omit_in_record for f in context.file_metadata):
+            hidden = tuple(
+                FileMetadata(f.name, "[referencia omitida del registro]") if f.omit_in_record else f
+                for f in context.file_metadata
+            )
+            record_files = _files_block(hidden, facts)
     platforms = ", ".join(p.value for p in context.platforms)
-    parts.append(
-        f"TAREA\nGenera una variante de texto para cada una de estas redes: {platforms}.\n"
-    )
-    return _finalize(COPY_SYSTEM_PROMPT, "\n".join(parts), COPY_PROMPT_VERSION)
+    task = f"TAREA\nGenera una variante de texto para cada una de estas redes: {platforms}.\n"
+    parts.append(task)
+    record_user = None
+    if record_files is not None:
+        record_user = "\n".join([*parts[:-2], record_files, task])
+    return _finalize(COPY_SYSTEM_PROMPT, "\n".join(parts), COPY_PROMPT_VERSION, record_user)
 
 
 def build_analysis_prompt(data: AnalysisInput) -> BuiltPrompt:

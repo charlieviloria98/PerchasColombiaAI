@@ -54,12 +54,21 @@ DEFAULT_TOOLKIT_VERSION: Final[str] = "20250909_00"
 TOOLKIT_VERSIONS: Final[dict[str, str]] = {
     "FACEBOOK_": "20261116_01",
     "INSTAGRAM_": "20261125_00",
+    # ScrapeCreators (módulo Fuentes autorizadas, ADR-025): versión confirmada el 2026-12-01.
+    "SCRAPECREATORS_": "20261113_00",
 }
+
+#: Prefijos cuya versión SIEMPRE es la fijada: la versión configurada en ``composio.config`` es de
+#: Facebook/Instagram y daría 404 en ScrapeCreators.
+LOCKED_TOOLKIT_PREFIXES: Final[tuple[str, ...]] = ("SCRAPECREATORS_",)
 
 
 def pinned_version_for(slug: str, configured: str) -> str:
     """Versión a enviar para ``slug``: la configurada por el dueño o, si es la de fábrica, la fijada
     para su toolkit."""
+    for locked in LOCKED_TOOLKIT_PREFIXES:
+        if slug.startswith(locked):
+            return TOOLKIT_VERSIONS[locked]
     if configured != DEFAULT_TOOLKIT_VERSION:
         return configured
     for prefix, version in TOOLKIT_VERSIONS.items():
@@ -90,6 +99,10 @@ IG_USER_MEDIA: Final[str] = "INSTAGRAM_GET_IG_USER_MEDIA"
 IG_LIMIT: Final[str] = "INSTAGRAM_GET_IG_USER_CONTENT_PUBLISHING_LIMIT"
 IG_INSIGHTS: Final[str] = "INSTAGRAM_GET_IG_MEDIA_INSIGHTS"
 IG_USER_INFO: Final[str] = "INSTAGRAM_GET_USER_INFO"
+#: Lecturas de ScrapeCreators (Fuentes autorizadas, ADR-025): solo lectura de datos públicos.
+SC_IG_POSTS: Final[str] = "SCRAPECREATORS_LIST_INSTAGRAM_USER_POSTS"
+SC_FB_POSTS: Final[str] = "SCRAPECREATORS_LIST_FACEBOOK_PROFILE_POSTS"
+SC_TT_VIDEOS: Final[str] = "SCRAPECREATORS_LIST_TIKTOK_PROFILE_VIDEOS"
 
 #: Herramientas obsoletas según el informe: no se usan nunca.
 DEPRECATED_TOOLS: Final[frozenset[str]] = frozenset(
