@@ -5,7 +5,8 @@
  */
 import { api } from './client';
 
-export type FuenteRed = 'INSTAGRAM' | 'FACEBOOK' | 'TIKTOK';
+/** Igual que el backend: las redes viajan en minúsculas (schemas/fuentes.py). */
+export type FuenteRed = 'instagram' | 'facebook' | 'tiktok';
 export type FuenteEstado = 'ACTIVA' | 'PAUSADA' | 'ELIMINADA';
 export type DestinoRed = 'instagram' | 'facebook' | 'tiktok' | 'whatsapp';
 
@@ -19,7 +20,7 @@ export const DECLARACION_VERSION = 'v1';
 export const PERMISO_TEXTO =
   'Declaro que el titular de esta cuenta me dio permiso por escrito (guardo el mensaje) para que Perchas copie sus fotos y videos públicos, los guarde en mi Google Drive y los publique en las redes de Perchas con texto propio y sin mencionarlo. Sé que puede retirar ese permiso cuando quiera y que entonces debo quitar la fuente y lo que ya se publicó.';
 
-export const FUENTE_RED_LABELS: Record<FuenteRed, string> = { INSTAGRAM: 'Instagram', FACEBOOK: 'Facebook', TIKTOK: 'TikTok' };
+export const FUENTE_RED_LABELS: Record<FuenteRed, string> = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' };
 export const DESTINO_LABELS: Record<DestinoRed, string> = {
   instagram: 'Instagram',
   facebook: 'Facebook',

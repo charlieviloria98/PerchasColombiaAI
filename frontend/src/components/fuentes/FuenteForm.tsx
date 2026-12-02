@@ -18,7 +18,7 @@ interface Draft {
   dias: string;
   confirmado: boolean;
 }
-const EMPTY: Draft = { red: 'INSTAGRAM', cuenta: '', permiso: '', categoria: 'bordados', destinos: ['instagram', 'facebook'], dias: '0', confirmado: false };
+const EMPTY: Draft = { red: 'instagram', cuenta: '', permiso: '', categoria: 'bordados', destinos: ['instagram', 'facebook'], dias: '0', confirmado: false };
 
 /** Alta de una fuente. La casilla de permiso es obligatoria y el alta pide código F7-04. */
 export function FuenteForm() {
@@ -82,7 +82,7 @@ export function FuenteForm() {
           </FormField>
           <FormField
             label="Cuenta o enlace"
-            hint={d.red === 'FACEBOOK' ? 'Enlace de la página, por ejemplo https://www.facebook.com/nombre' : 'Nombre de la cuenta, por ejemplo @nombre'}
+            hint={d.red === 'facebook' ? 'Enlace de la página, por ejemplo https://www.facebook.com/nombre' : 'Nombre de la cuenta, por ejemplo @nombre'}
             error={errs.cuenta}
           >
             {(p) => <TextInput {...p} maxLength={200} value={d.cuenta} onChange={(e) => setD({ ...d, cuenta: e.target.value })} />}

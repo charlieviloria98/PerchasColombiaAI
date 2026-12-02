@@ -13,7 +13,7 @@ const PERMISO =
 
 const FUENTE = {
   id: 7,
-  red: 'INSTAGRAM',
+  red: 'instagram',
   cuenta: 'tienda_aliada',
   etiqueta: null,
   estado: 'ACTIVA',
@@ -75,7 +75,7 @@ describe('Fuentes autorizadas', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/api/fuentes')).toHaveLength(2));
     const body = calls.filter((c) => c.path === '/api/fuentes' && c.method === 'POST').pop()?.body;
     expect(body).toMatchObject({
-      red: 'INSTAGRAM',
+      red: 'instagram',
       cuenta: '@tienda_aliada',
       permiso_otorgado_por: 'Ana Pérez',
       permiso_confirmado: true,
