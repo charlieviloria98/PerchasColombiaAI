@@ -62,6 +62,18 @@ gana estampados", R8 desempate por semilla `47997ebc`.
 `post.caption` es el texto de la red MÁS restrictiva aprobada (cumple los límites de todas); las
 variantes por red están en `posts.extra.variantes`.
 
+### Aviso de franja vacía (2026-12-10)
+
+Si una franja queda sin contenido (`planner.no_content` o `planner.exhausted`), además de la
+auditoría se crea UNA notificación `ADVERTENCIA` por franja (`entity_type = planificador_franja`,
+`entity_id = clave de la franja`; no se repite aunque se reintente la franja o se marque como
+leída). El texto da el motivo más probable, en este orden: Google desconectado o con el permiso
+caducado; sin archivos elegibles en el inventario; todas las categorías con peso 0 en Prioridades
+y reglas; o, si se probaron archivos, que ninguno pudo prepararse para ninguna red. Lo hace
+`planning/empty_slot_notice.py` (`EmptySlotNotifier`), enchufado como gancho opcional
+`on_empty_slot` del `DeterministicContentPlanner`; un fallo del aviso nunca interrumpe el plan. El
+Dashboard muestra estos avisos sin leer en «Avisos que requieren atención».
+
 ## Campañas y promociones
 
 `/api/campaigns` (CRUD) y `/api/campaigns/{id}/promotions`. Estados del contrato:

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useResource } from '../api/hooks';
 import type { DashboardSummary } from '../api/types';
 import { PostCard } from '../components/PostParts';
+import { DashboardAvisos } from '../components/dashboard/DashboardAvisos';
 import { WeeklyBars } from '../components/charts/LazyCharts';
 import { Button } from '../components/ui/Button';
 import { KpiCard } from '../components/ui/KpiCard';
@@ -20,6 +21,8 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" description="Lo que pasa hoy con sus publicaciones, de un vistazo." />
+
+      <DashboardAvisos />
 
       <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
         <KpiCard label="Publicaciones de hoy" value={d ? d.publicaciones_hoy : null} loading={q.isLoading} context={nothing} />

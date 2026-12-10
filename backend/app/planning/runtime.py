@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated
@@ -42,6 +43,8 @@ class PlanningRuntime:
     media_source: MediaSourcePort = field(default_factory=NullMediaSource)
     adapter: MediaAdapterPort = field(default_factory=UnconfiguredAdapter)
     facts_provider: FactsProvider = no_facts
+    #: ``True`` si Google pide reconexión; lo usa el aviso de franja vacía (por omisión, no).
+    google_needs_reconnect: Callable[[], bool] = lambda: False
 
 
 def get_runtime(request: Request) -> PlanningRuntime:

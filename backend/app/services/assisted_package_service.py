@@ -39,7 +39,13 @@ from app.integrations.google.constants import (
     SCOPE_DRIVE_FILE,
     SCOPE_DRIVE_READONLY,
 )
-from app.integrations.google.errors import DriveNotFoundError, GoogleApiError
+from app.integrations.google.errors import (
+    DriveNotFoundError,
+    GoogleApiError,
+    GoogleNotConnectedError,
+    GoogleReauthRequiredError,
+    GoogleScopeMissingError,
+)
 from app.integrations.google.runtime import GoogleRuntime
 from app.models.enums import NotificationLevel, Platform, PublishStatus
 from app.models.publishing import Job
@@ -144,6 +150,24 @@ class AssistedPackageService:
             return 0
         with _PROCESS_LOCK:
             return run_sync(self._retire_stale_async(jobs))
+
+    def retire_all_stale_if_connected(self) -> int:
+        """Como ``retire_all_stale``, pero sin Google utilizable se omite con un aviso de una línea.
+
+        Lo usa el mantenimiento periódico: un token caducado o una conexión ausente no es un fallo
+        del mantenimiento (no se registra con traza); el aviso al dueño va por notificación.
+        """
+        try:
+            return self.retire_all_stale()
+        except (
+            GoogleReauthRequiredError,
+            GoogleNotConnectedError,
+            GoogleScopeMissingError,
+        ) as exc:
+            logger.warning(
+                "Mantenimiento: se omiten los paquetes asistidos obsoletos (%s)", exc.code
+            )
+            return 0
 
     def delivered_for(self, job_id: str, huella: str) -> bool:
         """``True`` si el paquete listo en Drive es el de ESA huella aprobada (F-01 / F-12)."""

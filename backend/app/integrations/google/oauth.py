@@ -253,7 +253,9 @@ class GoogleAuth:
                     self._clock,
                     level=NotificationLevel.CRITICA,
                     title="Vuelva a conectar Google Drive",
-                    message=REAUTH_MESSAGE + " Entre a Configuración y pulse Conectar Google.",
+                    message=REAUTH_MESSAGE
+                    + " Entre a Conexiones y, en la tarjeta «Google Drive y Calendar», pulse"
+                    + " «Volver a conectar con Google».",
                     entity_type=REAUTH_ENTITY,
                     entity_id="drive",
                 )

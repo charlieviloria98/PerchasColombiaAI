@@ -28,6 +28,12 @@ Drive, IA Claude, Facebook, Instagram (Composio), TikTok, WhatsApp y motor (de `
 botón de pausa/reanudación, cinta amarilla SIMULADOR (el amarillo se usa solo ahí), contador
 «Por aprobar» (`/api/approvals/count`) y campana de notificaciones.
 
+## Avisos del Dashboard (2026-12-10)
+`components/dashboard/DashboardAvisos.tsx` lee `GET /api/notifications?solo_no_leidas=true` (sin
+endpoint nuevo) y destaca los avisos sin leer con `entidad` `google_reauth` (Google pide
+reconexión; enlaza a Conexiones) y `planificador_franja` (franja sin publicación con su motivo).
+Si no hay ninguno, no ocupa espacio. Se marcan como leídos desde Notificaciones.
+
 ## Código de confirmación (F7-04 / P-31)
 - `frontend/src/api/confirmation.ts`: único módulo que conoce `POST /api/confirmation/request {accion}`
   -> `{expira_en_segundos, donde}`. El código se lee en la ventana del lanzador, no en el navegador.

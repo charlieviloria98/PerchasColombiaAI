@@ -59,6 +59,10 @@ from app.services.assisted_approvals_adapter import ApprovalsAssistedAdapter, jo
 from app.services.assisted_package_service import AssistedPackageService
 from app.services.campaign_service import CampaignService
 from app.services.drive_poller import register_google_jobs
+from app.services.google_reauth_notice import (
+    google_needs_reconnect,
+    notify_if_google_needs_reconnect,
+)
 from app.services.notification_service import create_notification_once
 from app.services.priority_adjustment import PriorityAdjuster
 from app.wiring.adapters import (
@@ -200,6 +204,7 @@ class Wiring:
                 media_source=DriveMediaSource(self.google, self._sources),
                 adapter=RegisteringAdapter(inner, self.media_store),
                 facts_provider=facts,
+                google_needs_reconnect=lambda: google_needs_reconnect(self.google.auth),
             ),
         )
 
@@ -308,14 +313,21 @@ class Wiring:
             ("reglas de prioridad", self._ensure_rules),
             ("campañas vencidas", self._finalize_campaigns),
             ("copias adaptadas caducadas", self.media_store.sweep),
-            ("paquetes asistidos obsoletos", self.package_service.retire_all_stale),
+            ("paquetes asistidos obsoletos", self.package_service.retire_all_stale_if_connected),
             ("temporales", self._sweep_temp),
+            ("aviso de reconexión de Google", self._notify_google_reauth),
         )
         for name, step in steps:
             try:
                 step()
             except Exception:
                 logger.exception("Mantenimiento: falló el paso «%s»", name)
+
+    def _notify_google_reauth(self) -> None:
+        app = self.app
+        notify_if_google_needs_reconnect(
+            self.google.auth, app.state.session_factory, app.state.clock
+        )
 
     def _ensure_rules(self) -> None:
         app = self.app

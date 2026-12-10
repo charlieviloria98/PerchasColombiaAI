@@ -1,7 +1,9 @@
 # Política de tratamiento de datos personales — Perchas Colombia
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+> Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+>
+> **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan.
 
 ## 1. Responsable del tratamiento
 
@@ -10,7 +12,7 @@
 | Razón social / nombre | Perchas Colombia [PENDIENTE: razón social o nombre completo del titular] |
 | NIT / documento | [PENDIENTE: NIT] |
 | Dirección | [PENDIENTE: dirección en Barranquilla, Atlántico, Colombia] |
-| Correo para consultas y reclamos | [PENDIENTE: correo] |
+| Correo para consultas y reclamos | charlieviloria80@gmail.com (publicado en la versión pública con aprobación del dueño) |
 | Teléfono | [PENDIENTE: teléfono, opcional] |
 | Persona o área que atiende solicitudes | [PENDIENTE: nombre o cargo] |
 
@@ -36,7 +38,8 @@ Esta política explica cómo se tratan los pocos datos personales que sí pueden
 
 | Dato | De quién | Dónde queda | Para qué |
 |---|---|---|---|
-| Datos de la cuenta del propietario en Google (correo, permisos concedidos y el acceso para leer Drive y escribir Calendar) | Propietario | Credenciales cifradas en el Administrador de credenciales de Windows, en el equipo del propietario | Leer fotos y videos de la carpeta de contenido y sincronizar un calendario de publicaciones |
+| Datos de la cuenta del propietario en Google: permisos concedidos, el acceso (token) para Drive y Calendar y el identificador interno de la cuenta (`permissionId`, leído en Drive `about`). **No se pide el correo ni el perfil de la cuenta** (no se usan los alcances `email`, `openid` ni `profile`) | Propietario | Token cifrado en el Administrador de credenciales de Windows; identificador en la base local | Leer fotos y videos de la carpeta de contenido, crear carpetas propias y sincronizar un calendario de publicaciones |
+| Documento maestro (Google Docs elegido por el propietario): texto exportado, versiones, y **nombre y correo de la última persona que lo modificó y correos de quienes tienen permiso de edición** | Propietario y personas a las que él compartió el documento | Base de datos local (versiones, estado y registro de auditoría) | Usar solo precios y promociones aprobados y avisar al propietario si alguien cambió el documento o sus permisos. Esos nombres y correos no se envían a la IA ni a otros proveedores |
 | Acceso a cuentas de Instagram y Facebook del negocio (guardado en Composio) y la clave de API de Composio | Propietario | Clave: equipo del propietario; acceso a redes: nube de Composio | Publicar contenido aprobado |
 | Contenido del negocio: fotos, videos, textos, precios, promociones, nombres de categorías | Negocio | Google Drive del propietario y base de datos local | Preparar y publicar publicaciones |
 | Métricas agregadas de las redes (alcance, interacciones, clics, reproducciones) | Audiencia, solo en forma de cifras agregadas, sin identificar personas | Base de datos local | Informes y recomendaciones |
@@ -49,11 +52,36 @@ Esta política explica cómo se tratan los pocos datos personales que sí pueden
 
 **Aviso sobre imágenes de personas:** si una foto o video de contenido muestra a una persona identificable (modelo, empleado, cliente con su dotación), la imagen es un dato personal. El negocio solo debe usar imágenes con autorización escrita de la persona (y, si es menor de edad, de sus representantes legales). Ver los Términos de uso internos.
 
+## 4A. Uso de datos de Google (Uso Limitado)
+
+Esta sección corresponde a la sección 4 de la versión pública y debe mantenerse igual en el fondo.
+
+**Alcances que pide el código** (`backend/app/integrations/google/constants.py`; lista blanca, nunca `drive` ni `calendar` completos):
+
+| Alcance | Se pide | Qué permite | Uso |
+|---|---|---|---|
+| `drive.readonly` (restringido) | Siempre | Leer archivos y metadatos de Drive, miniaturas, exportar el documento maestro y ver sus permisos y último modificador | Mostrar y preparar el contenido; leer precios y promociones aprobados; alertar cambios de acceso. No modifica ni borra archivos |
+| `drive.file` | Siempre | Solo archivos y carpetas creados por la herramienta | Carpetas de campaña, paquetes para publicar a mano y carpeta «Fuentes autorizadas» con sus copias |
+| `calendar.app.created` | Opcional | Solo calendarios creados por la herramienta | Calendario «Perchas – Publicaciones»; no lee ni cambia otros calendarios |
+
+**Qué datos de Google salen del equipo:**
+- **A Anthropic (Claude):** solo texto: precios, promociones, condiciones, afirmaciones aprobadas, materiales, teléfonos y dominios oficiales tomados de la versión **aprobada** del documento maestro, más el nombre de la categoría. No se envían fotos, videos ni archivos de Drive, ni nombres o correos de editores. Antes del envío se eliminan teléfonos y contactos no oficiales. (Hoy las secciones de texto libre del documento no se envían; si eso cambia, actualizar esta sección y la página pública.)
+- **A Composio y Meta:** al aprobar una publicación, la foto o video elegido de Drive y el texto aprobado, para publicar en Instagram o Facebook.
+- **A Google:** lo que se crea queda en la cuenta del propietario.
+
+**Compromisos (Uso Limitado):** los datos de Google no se venden ni se ceden; no se usan para publicidad, perfiles ni anuncios personalizados; no se usan para entrenar, mejorar ni ajustar modelos de IA generalizados ni se permite ese uso; solo los ven el propietario y quienes él autorice, o cuando lo exijan la seguridad o la ley; solo se usan para las funciones descritas.
+
+Frase obligatoria publicada: «El uso que Perchas Colombia AI hace de la información recibida de las API de Google se ajusta a la Política de Datos de Usuario de los Servicios de API de Google, incluidos los requisitos de Uso Limitado.» (https://developers.google.com/terms/api-services-user-data-policy).
+
+**Revocar el acceso:** desde la herramienta (desconectar Google revoca el token ante Google y lo borra del equipo) o en https://myaccount.google.com/permissions. Al desconectar, el código **no** borra el índice local de Drive, las miniaturas, las versiones del documento maestro ni los correos de editores; las carpetas, copias y el calendario creados siguen en la cuenta de Google. La versión pública lo dice así y ofrece borrar los datos locales a pedido por correo. [PENDIENTE desarrollo: opción «borrar también los datos de Google guardados en este equipo» al desconectar.]
+
+[PENDIENTE: confirmar que las condiciones comerciales vigentes de Anthropic y Composio respaldan el compromiso de no entrenar modelos (verificar vigencia).]
+
 ## 5. Finalidades
 
 1. Preparar, programar, aprobar y publicar contenido del negocio en Facebook e Instagram (por medio de Composio) y preparar paquetes para publicar a mano en WhatsApp y TikTok.
 2. Leer contenido del Drive del propietario y, opcionalmente, anotar publicaciones en un calendario dedicado.
-3. Generar y mejorar textos con inteligencia artificial (Claude, de Anthropic), recibiendo solo texto del negocio y promedios; no se envían datos de clientes.
+3. Generar y mejorar textos con inteligencia artificial (Claude, de Anthropic), recibiendo solo texto del negocio (ver 4A) y promedios; no se envían datos de clientes.
 4. Medir resultados con cifras agregadas y generar informes.
 5. Seguridad, auditoría y copias de respaldo cifradas.
 6. Cumplir obligaciones legales.
@@ -71,8 +99,8 @@ La herramienta utiliza proveedores que pueden tratar datos **fuera de Colombia**
 
 | Proveedor | Qué recibe | Notas |
 |---|---|---|
-| Google (Drive, Calendar) | Archivos de contenido del negocio, eventos del calendario dedicado, datos de la cuenta y las copias de las fuentes autorizadas en la carpeta «Fuentes autorizadas» | Acceso con OAuth directo desde el equipo del propietario; permisos mínimos: leer Drive, crear carpetas propias y escribir solo en el calendario "Perchas – Publicaciones" |
-| Anthropic (API de Claude) | Textos del negocio y promedios de métricas necesarios para redactar o recomendar. En fuentes autorizadas, hasta 500 caracteres del texto original de la publicación, solo como referencia para no copiarlo | Sin datos de clientes. No recibe el nombre de la cuenta ni el de quien dio el permiso. Verificar vigencia de sus condiciones de retención y uso de datos |
+| Google (Drive, Calendar) | Archivos de contenido del negocio, eventos del calendario dedicado, datos de la cuenta y las copias de las fuentes autorizadas en la carpeta «Fuentes autorizadas» | Acceso con OAuth directo desde el equipo del propietario; alcances `drive.readonly`, `drive.file` y, opcional, `calendar.app.created` (ver 4A): leer Drive, crear y editar solo sus propias carpetas y archivos, y escribir solo en el calendario "Perchas – Publicaciones" |
+| Anthropic (API de Claude) | Textos del negocio (incluidos los datos aprobados del documento maestro, ver 4A) y promedios de métricas necesarios para redactar o recomendar. Nunca archivos de Drive ni correos de editores. En fuentes autorizadas, hasta 500 caracteres del texto original de la publicación, solo como referencia para no copiarlo | Sin datos de clientes. No recibe el nombre de la cuenta ni el de quien dio el permiso. Verificar vigencia de sus condiciones de retención y uso de datos |
 | Composio (EE. UU.) | Texto de la publicación, nombre del archivo, la foto o video (almacenamiento temporal de unas 24 horas), y el acceso a Instagram y Facebook. En fuentes autorizadas, el nombre de la cuenta o el enlace de la página que se va a leer, y la respuesta con las publicaciones públicas | Guarda registros de cada acción por hasta 1 año, incluido el texto enviado; esos registros pueden incluir el nombre de la cuenta leída y lo que devolvió. Informó un incidente de seguridad en mayo de 2026; se usa un proyecto exclusivo y una clave de alcance mínimo, revocables |
 | ScrapeCreators (servicio externo, por medio de Composio) | El nombre de la cuenta o el enlace de la página que se va a leer | Lee las publicaciones públicas de esa cuenta y devuelve los enlaces a las fotos y videos. [PENDIENTE: verificar país, términos, retención de datos y si actúa como encargado] |
 | Meta (Instagram y Facebook) | Las publicaciones que se hacen y las métricas que devuelve. La herramienta descarga desde los servidores públicos de Meta las fotos y videos de las fuentes autorizadas | Sujeto a los términos y políticas de Meta |
@@ -90,7 +118,7 @@ Toda persona cuyos datos se traten tiene derecho a (Ley 1581, art. 8):
 - Revocar la autorización y/o solicitar la supresión del dato, cuando no se respeten los principios y garantías.
 - Acceder gratuitamente a sus datos.
 
-**Cómo ejercerlos:** escriba a [PENDIENTE: correo] o a [PENDIENTE: dirección física], indicando nombre, documento, descripción clara de lo que pide y un medio para responderle.
+**Cómo ejercerlos:** escriba a charlieviloria80@gmail.com o a [PENDIENTE: dirección física], indicando nombre, documento, descripción clara de lo que pide y un medio para responderle.
 
 **Plazos legales (verificar vigencia):** las consultas se responden en máximo 10 días hábiles (prorrogables 5 más, con aviso); los reclamos en máximo 15 días hábiles (prorrogables 8 más). Si el reclamo está incompleto, se le pide completarlo en 5 días. Antes de acudir a la SIC debe agotar este trámite.
 
@@ -134,4 +162,4 @@ La herramienta no recoge datos de menores ni está dirigida a ellos. No deben us
 
 ## 13. Vigencia y cambios
 
-Esta política rige desde [PENDIENTE: fecha de publicación]. Los cambios sustanciales se informarán por el mismo medio por el que se publica esta política. Versión anterior: 0.1 (2026-11-26).
+La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Versiones anteriores de este borrador: 0.2 (2026-12-01), 0.1 (2026-11-26).

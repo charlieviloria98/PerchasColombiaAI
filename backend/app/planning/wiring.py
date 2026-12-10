@@ -21,6 +21,7 @@ from app.ai.models import AuthorizedFacts
 from app.api import budget, calendar, campaigns, manual_posts, priorities
 from app.automation.engine import AutomationEngine
 from app.media.results import AdaptationResult
+from app.planning.empty_slot_notice import EmptySlotNotifier
 from app.planning.planner import DeterministicContentPlanner
 from app.planning.ports import CopyPort
 from app.planning.runtime import PlanningRuntime
@@ -91,6 +92,11 @@ def build_planner(app: FastAPI, runtime: PlanningRuntime) -> DeterministicConten
         max_per_day=lambda: engine.config.limits().max_contenidos_dia,
         real_mode=engine.config.real_mode,
         audit_key_provider=lambda: getattr(app.state, "audit_key", None),
+        on_empty_slot=EmptySlotNotifier(
+            app.state.session_factory,
+            app.state.clock,
+            google_needs_reconnect=lambda: runtime.google_needs_reconnect(),
+        ),
     )
 
 

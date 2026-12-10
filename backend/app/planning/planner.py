@@ -57,6 +57,7 @@ from app.planning.adaptation import PLATFORM_LABELS, AdaptOutcome, adapt_for_pla
 from app.planning.config import load_planner_config
 from app.planning.context import build_slot_input, day_bounds_utc
 from app.planning.domain import CampaignCandidate, Decision, SlotInput
+from app.planning.empty_slot_notice import EmptySlotHook, EmptySlotKind
 from app.planning.ports import (
     CopyFactory,
     FactsProvider,
@@ -135,6 +136,7 @@ class DeterministicContentPlanner:
         real_mode: RealModeFn = lambda _platform: False,
         audit_key_provider: Callable[[], bytes | None] = lambda: None,
         timezone: str = TIMEZONE,
+        on_empty_slot: EmptySlotHook | None = None,
     ) -> None:
         self._factory = factory
         self._clock = clock
@@ -148,6 +150,7 @@ class DeterministicContentPlanner:
         self._real_mode = real_mode
         self._audit_key = audit_key_provider
         self._tz = ZoneInfo(timezone)
+        self._on_empty_slot = on_empty_slot
 
     # ================================================================== puerto del motor
     def plan_for_slot(self, slot: datetime) -> Sequence[PlannedItem]:
@@ -192,6 +195,7 @@ class DeterministicContentPlanner:
                         "sustituciones": substitutions,
                     },
                 )
+                self._notify_empty(ctx, "sin_contenido" if not substitutions else "sin_red_viable")
                 return ()
             results = self._prepare_networks(ctx, decision)
             if any(r.ok for r in results):
@@ -212,7 +216,17 @@ class DeterministicContentPlanner:
                 "sustituciones": substitutions,
             },
         )
+        self._notify_empty(ctx, "sin_red_viable")
         return ()
+
+    def _notify_empty(self, ctx: SlotInput, kind: EmptySlotKind) -> None:
+        """Avisa al dueño de la franja vacía (gancho opcional; nunca interrumpe el plan)."""
+        if self._on_empty_slot is None:
+            return
+        try:
+            self._on_empty_slot(ctx, kind)
+        except Exception:
+            logger.exception("No se pudo avisar de la franja vacía")
 
     # ------------------------------------------------------------------ redes
     def _platforms_for(self, ctx: SlotInput, decision: Decision) -> tuple[Platform, ...]:

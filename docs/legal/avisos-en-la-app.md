@@ -32,7 +32,7 @@ Al aprobar confirma que el contenido es veraz, que tiene derecho a usar las imá
 El respaldo queda cifrado con su frase de paso. La app no la guarda: si la olvida, no se podrá recuperar. El respaldo **no** incluye claves ni permisos de conexión (Claude, Composio, Google); tras restaurar deberá volver a conectarlos. Guarde el archivo en un lugar seguro.
 
 ## 6. Aviso general de privacidad (pie del panel)
-Perchas no recoge datos de clientes. Tratamiento de datos conforme a la Ley 1581 de 2012. [Ver política de privacidad] [PENDIENTE: URL pública]
+Perchas no recoge datos de clientes. Tratamiento de datos conforme a la Ley 1581 de 2012. [Ver política de privacidad] → https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html (condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html)
 
 ## 7. Contenido de Drive
 No suba a la carpeta de contenido datos de clientes (nombres, teléfonos, cédulas, direcciones, chats). Evite fotos de personas sin su autorización.

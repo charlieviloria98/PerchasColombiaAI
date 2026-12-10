@@ -72,6 +72,8 @@ Por defecto Google deja la aplicación en modo **Pruebas** (*Testing*). **En ese
 
 **Si algún día aparece «Vuelva a conectar Google Drive»:** Google revocó o venció el permiso (por ejemplo, cambió la contraseña de la cuenta). Repita solo el paso 3.
 
+Mientras Google siga pidiendo reconexión, el Dashboard muestra el aviso «Google se desconectó o el permiso caducó. Ve a Conexiones → Google y vuelve a conectar; mientras tanto no se publica desde Drive ni se guardan piezas de Fuentes.» El mantenimiento (cada 30 minutos) lo recuerda sin llenar el panel: nunca hay dos avisos sin leer a la vez y, si lo marca como leído, vuelve como mucho una vez al día (`services/google_reauth_notice.py`, misma entidad `google_reauth` que el aviso de `mark_reauth`). En ese estado el paso de mantenimiento «paquetes asistidos obsoletos» se omite con un WARNING de una línea en el log, sin traza (`AssistedPackageService.retire_all_stale_if_connected`).
+
 **Para desconectar:** Conexiones → Google → **Desconectar Google**. Perchas revoca el permiso en Google y borra la llave de este equipo. También puede revocar desde <https://myaccount.google.com/permissions>.
 
 ## A.4 Elegir la carpeta de contenido
