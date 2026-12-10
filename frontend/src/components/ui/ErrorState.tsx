@@ -18,7 +18,9 @@ export function ErrorState({ message, error, onRetry, retrying }: ErrorStateProp
   const code = error instanceof ApiError ? `${error.code} (HTTP ${error.status})` : error instanceof Error ? error.name : 'desconocido';
   return (
     <div role="alert" className="flex flex-col items-center px-4 py-10 text-center">
-      <CircleX size={40} aria-hidden="true" className="text-sem-error-fg" />
+      <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-sem-error-bg">
+        <CircleX size={28} aria-hidden="true" className="text-sem-error-fg" />
+      </span>
       <h2 className="mt-3 text-h3 font-semibold text-ink">No pudimos cargar esta información</h2>
       <p className="mt-1 max-w-prose text-base text-ink-2">{text}</p>
       <p className="mt-1 max-w-prose text-small text-ink-muted">Sus datos están a salvo.</p>
@@ -44,7 +46,7 @@ export function ErrorState({ message, error, onRetry, retrying }: ErrorStateProp
 /** Banner de "sin conexión con el servidor local" (DISENO.md 6.12). */
 export function ServerOfflineBanner() {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-lg border-2 border-sem-error-fg bg-sem-error-bg p-4 text-sem-error-fg">
+    <div role="alert" className="flex items-start gap-3 rounded-lg border border-[color-mix(in_srgb,var(--sem-error-fg)_35%,transparent)] bg-sem-error-bg p-4 text-sem-error-fg">
       <CircleX size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
       <p className="text-base font-semibold">
         No puedo hablar con el programa de Perchas en este computador. Revise que esté encendido (ventana negra abierta).

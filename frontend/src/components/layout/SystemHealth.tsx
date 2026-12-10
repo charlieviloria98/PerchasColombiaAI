@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Activity } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { isNotConnected } from '../../api/client';
 import { useSystemStatus } from '../../api/hooks';
 import type { ServiceId, ServiceStatus } from '../../api/types';
-import { formatDateTime } from '../../lib/format';
+import { cn, formatDateTime } from '../../lib/format';
 import { HealthIndicator } from '../ui/HealthIndicator';
 
 export const SERVICE_ORDER: ServiceId[] = ['drive', 'claude', 'facebook', 'instagram', 'tiktok', 'whatsapp', 'motor'];
@@ -41,6 +41,22 @@ export function serviceDetail(s: ServiceStatus): string | null {
   return s.detalle ?? null;
 }
 
+/** Resumen de una línea para la barra superior: color del peor estado + texto (nunca solo color). */
+export function summarizeHealth(services: ServiceStatus[]): { text: string; dot: string } {
+  const total = services.length;
+  const ok = services.filter((s) => s.estado === 'funcionando').length;
+  const has = (e: ServiceStatus['estado']) => services.some((s) => s.estado === e);
+  if (total === 0 || has('verificando')) return { text: 'Verificando…', dot: 'bg-sem-info-fg' };
+  const dot = has('sin_conexion')
+    ? 'bg-sem-error-fg'
+    : has('avisos')
+      ? 'bg-sem-aviso-fg'
+      : ok === total
+        ? 'bg-sem-exito-fg'
+        : 'bg-ink-muted';
+  return { text: `${ok} de ${total} en marcha`, dot };
+}
+
 /** Lista completa de salud (Dashboard y panel de la barra superior). */
 export function HealthList() {
   const { services, note } = useServiceList();
@@ -57,10 +73,12 @@ export function HealthList() {
 }
 
 /**
- * Mini-versión de la barra superior: iconos compactos (servicio + estado) que abren un panel con el detalle.
+ * Mini-versión de la barra superior: una píldora con el resumen ("Sistema: 1 de 7 en marcha")
+ * que abre un panel con el detalle de cada servicio.
  */
 export function SystemHealthMenu() {
   const { services } = useServiceList();
+  const summary = summarizeHealth(services);
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -88,24 +106,28 @@ export function SystemHealthMenu() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-touch items-center gap-1.5 rounded-md px-2 hover:bg-surface-3"
+        className="inline-flex min-h-touch items-center gap-2 rounded-full px-3 text-small font-semibold text-ink-2 transition-colors duration-fast hover:bg-surface-3 hover:text-ink"
       >
-        <Activity size={20} aria-hidden="true" className="xl:hidden" />
-        <span className="sr-only xl:hidden">Estado del sistema</span>
-        <span className="hidden items-center gap-1 xl:flex">
-          {services.map((s) => (
-            <HealthIndicator key={s.id} compact service={s.id} state={s.estado} simulated={s.simulado} />
-          ))}
+        <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', summary.dot)} />
+        <span className="sr-only">Estado del sistema: {summary.text}</span>
+        <span aria-hidden="true" className="hidden whitespace-nowrap xl:inline">
+          Sistema: {summary.text}
         </span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={cn('transition-transform duration-fast', open && 'rotate-180')}
+        />
       </button>
       {open ? (
         <div
           id={panelId}
           role="region"
           aria-label="Estado del sistema"
-          className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,26rem)] rounded-lg border border-line bg-surface p-4 shadow-pop"
+          className="fade-in absolute right-0 top-full z-50 mt-2 w-[min(92vw,28rem)] rounded-xl border border-line bg-surface p-5 shadow-pop"
         >
           <h2 className="text-h3 font-semibold text-ink">Estado del sistema</h2>
+          <p className="mt-0.5 text-small text-ink-2">{summary.text}</p>
           <HealthList />
         </div>
       ) : null}

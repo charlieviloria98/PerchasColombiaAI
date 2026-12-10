@@ -1,4 +1,4 @@
-/* Tokens del sistema de diseño "Puntada" (DISENO.md, sección 13.1).
+/* Tokens del sistema de diseño "Puntada" v2 — lino delicado (DISENO.md, sección 13.1 y anexo v2).
    Los componentes usan roles (--color-surface), nunca hex directos.
    Tema: sin atributo data-theme se sigue prefers-color-scheme; con
    data-theme="light" o "dark" manda la elección manual del usuario. */
@@ -7,10 +7,11 @@
 [data-theme='light'] {
   color-scheme: light;
   --color-bg: #f6f3ed;
+  --color-sidebar: #f0ebe2;
   --color-surface: #ffffff;
-  --color-surface-2: #fbf9f5;
-  --color-surface-3: #efebe3;
-  --color-border: #ddd6c9;
+  --color-surface-2: #faf8f4;
+  --color-surface-3: #f0ece4;
+  --color-border: #e7e1d6;
   --color-border-strong: #8a8174;
   --color-text: #1c1b19;
   --color-text-2: #55504a;
@@ -18,170 +19,189 @@
   --color-primary: #1f3a5f;
   --color-primary-hover: #172c49;
   --color-on-primary: #ffffff;
-  --color-primary-soft: #e3edf9;
+  --color-primary-soft: #e9edf3;
   --color-accent: #9d2c6b;
-  --color-accent-soft: #f7e4ee;
+  --color-accent-soft: #f7e6ef;
   --color-focus: #1f3a5f;
   --color-danger: #a11d2e;
   --color-on-danger: #ffffff;
-  --color-sim-bg: #f5c518;
+  --color-sim-bg: #f6d04d;
   --color-sim-fg: #1f1500;
+  --color-sim-soft: #fff3c4;
+  --color-sim-line: #9a7300;
+  --color-sim-soft-fg: #1f1500;
 
   --st-pendiente-fg: #4a4f57;
-  --st-pendiente-bg: #eceef0;
+  --st-pendiente-bg: #eeeff1;
   --st-aprobar-fg: #8a1f5a;
-  --st-aprobar-bg: #f7e4ee;
+  --st-aprobar-bg: #f7e6ef;
   --st-programado-fg: #1d4f91;
-  --st-programado-bg: #e3edf9;
+  --st-programado-bg: #e9eef5;
   --st-procesando-fg: #8a4b00;
-  --st-procesando-bg: #fcefd2;
+  --st-procesando-bg: #fbf0d9;
   --st-publicado-fg: #1b6b3a;
-  --st-publicado-bg: #dff1e5;
+  --st-publicado-bg: #e3f2e8;
   --st-fallido-fg: #a11d2e;
-  --st-fallido-bg: #fbe3e5;
+  --st-fallido-bg: #fbe6e8;
   --st-reprogramado-fg: #0f6b73;
-  --st-reprogramado-bg: #dcf0f1;
+  --st-reprogramado-bg: #e0f1f2;
   --st-omitido-fg: #5e5547;
-  --st-omitido-bg: #efe9dd;
+  --st-omitido-bg: #f1ece2;
 
   --sem-exito-fg: #1b6b3a;
-  --sem-exito-bg: #dff1e5;
-  --sem-aviso-fg: #8a4b00;
-  --sem-aviso-bg: #fcefd2;
+  --sem-exito-bg: #e6f3ea;
+  --sem-aviso-fg: #7f4500;
+  --sem-aviso-bg: #fcf2dd;
   --sem-error-fg: #a11d2e;
-  --sem-error-bg: #fbe3e5;
+  --sem-error-bg: #fbe8ea;
   --sem-info-fg: #1d4f91;
-  --sem-info-bg: #e3edf9;
+  --sem-info-bg: #ecf0f5;
 
   --chart-instagram: #9d2c6b;
   --chart-facebook: #1f3a5f;
   --chart-tiktok: #0f6b73;
   --chart-whatsapp: #8a4b00;
 
-  --shadow-card: 0 1px 2px rgba(60, 45, 20, 0.06);
-  --shadow-pop: 0 8px 24px rgba(40, 30, 10, 0.14), 0 2px 6px rgba(40, 30, 10, 0.08);
-  --shadow-modal: 0 24px 64px rgba(30, 20, 5, 0.28);
-  --scrim: rgba(20, 15, 5, 0.6);
+  --shadow-card: 0 1px 2px rgba(60, 45, 20, 0.04), 0 2px 8px -2px rgba(60, 45, 20, 0.06);
+  --shadow-card-hover: 0 2px 4px rgba(60, 45, 20, 0.05), 0 8px 24px -6px rgba(60, 45, 20, 0.12);
+  --shadow-soft: 0 1px 2px rgba(60, 45, 20, 0.06);
+  --shadow-pop: 0 12px 32px -8px rgba(40, 30, 10, 0.18), 0 2px 6px rgba(40, 30, 10, 0.06);
+  --shadow-modal: 0 24px 64px -12px rgba(30, 20, 5, 0.3);
+  --scrim: rgba(28, 22, 12, 0.5);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --color-bg: #15161a;
-  --color-surface: #1d1f24;
-  --color-surface-2: #25282e;
-  --color-surface-3: #2e3238;
-  --color-border: #343841;
-  --color-border-strong: #767b84;
+  --color-bg: #141311;
+  --color-sidebar: #181715;
+  --color-surface: #1c1a17;
+  --color-surface-2: #24211d;
+  --color-surface-3: #2d2a25;
+  --color-border: #36322c;
+  --color-border-strong: #7a7368;
   --color-text: #eeeae2;
-  --color-text-2: #b8b3a8;
-  --color-text-muted: #a8a398;
-  --color-primary: #8db4e8;
-  --color-primary-hover: #a8c6f0;
+  --color-text-2: #bdb7ab;
+  --color-text-muted: #aaa498;
+  --color-primary: #93b6e6;
+  --color-primary-hover: #aac6ee;
   --color-on-primary: #0e1a2b;
-  --color-primary-soft: #1e3250;
-  --color-accent: #e57fb0;
-  --color-accent-soft: #40202f;
-  --color-focus: #8db4e8;
+  --color-primary-soft: #1f2a38;
+  --color-accent: #e58ab6;
+  --color-accent-soft: #3a2230;
+  --color-focus: #93b6e6;
   --color-danger: #ffa3a8;
   --color-on-danger: #2a0a0e;
-  --color-sim-bg: #f5c518;
+  --color-sim-bg: #f6d04d;
   --color-sim-fg: #1f1500;
+  --color-sim-soft: #3a3115;
+  --color-sim-line: #d9b237;
+  --color-sim-soft-fg: #f3d57a;
 
-  --st-pendiente-fg: #c4c9d1;
-  --st-pendiente-bg: #2b2f36;
-  --st-aprobar-fg: #f0a3c8;
-  --st-aprobar-bg: #40202f;
-  --st-programado-fg: #9cc2f5;
-  --st-programado-bg: #1e3250;
+  --st-pendiente-fg: #c9c4ba;
+  --st-pendiente-bg: #2c2925;
+  --st-aprobar-fg: #f0a8ca;
+  --st-aprobar-bg: #3a2230;
+  --st-programado-fg: #a3c3ef;
+  --st-programado-bg: #1f2a38;
   --st-procesando-fg: #f0c066;
-  --st-procesando-bg: #3a2c10;
-  --st-publicado-fg: #86d9a0;
-  --st-publicado-bg: #14361f;
+  --st-procesando-bg: #382c14;
+  --st-publicado-fg: #8fd9a6;
+  --st-publicado-bg: #17311f;
   --st-fallido-fg: #ffa3a8;
-  --st-fallido-bg: #4a1a20;
-  --st-reprogramado-fg: #7fd6dd;
-  --st-reprogramado-bg: #11393d;
+  --st-fallido-bg: #44191e;
+  --st-reprogramado-fg: #85d4da;
+  --st-reprogramado-bg: #13353a;
   --st-omitido-fg: #cfc6b2;
-  --st-omitido-bg: #35302a;
+  --st-omitido-bg: #322d26;
 
-  --sem-exito-fg: #86d9a0;
-  --sem-exito-bg: #14361f;
+  --sem-exito-fg: #8fd9a6;
+  --sem-exito-bg: #17311f;
   --sem-aviso-fg: #f0c066;
-  --sem-aviso-bg: #3a2c10;
+  --sem-aviso-bg: #382c14;
   --sem-error-fg: #ffa3a8;
-  --sem-error-bg: #4a1a20;
-  --sem-info-fg: #9cc2f5;
-  --sem-info-bg: #1e3250;
+  --sem-error-bg: #44191e;
+  --sem-info-fg: #a3c3ef;
+  --sem-info-bg: #1f2a38;
 
-  --chart-instagram: #e57fb0;
-  --chart-facebook: #8db4e8;
-  --chart-tiktok: #7fd6dd;
+  --chart-instagram: #e58ab6;
+  --chart-facebook: #93b6e6;
+  --chart-tiktok: #85d4da;
   --chart-whatsapp: #f0c066;
 
-  --shadow-card: none;
-  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
-  --scrim: rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.015);
+  --shadow-card-hover: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(0, 0, 0, 0.62);
 }
 
 /* Primera visita: respeta el esquema del sistema operativo si el usuario no eligió. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --color-bg: #15161a;
-    --color-surface: #1d1f24;
-    --color-surface-2: #25282e;
-    --color-surface-3: #2e3238;
-    --color-border: #343841;
-    --color-border-strong: #767b84;
+    --color-bg: #141311;
+    --color-sidebar: #181715;
+    --color-surface: #1c1a17;
+    --color-surface-2: #24211d;
+    --color-surface-3: #2d2a25;
+    --color-border: #36322c;
+    --color-border-strong: #7a7368;
     --color-text: #eeeae2;
-    --color-text-2: #b8b3a8;
-    --color-text-muted: #a8a398;
-    --color-primary: #8db4e8;
-    --color-primary-hover: #a8c6f0;
+    --color-text-2: #bdb7ab;
+    --color-text-muted: #aaa498;
+    --color-primary: #93b6e6;
+    --color-primary-hover: #aac6ee;
     --color-on-primary: #0e1a2b;
-    --color-primary-soft: #1e3250;
-    --color-accent: #e57fb0;
-    --color-accent-soft: #40202f;
-    --color-focus: #8db4e8;
+    --color-primary-soft: #1f2a38;
+    --color-accent: #e58ab6;
+    --color-accent-soft: #3a2230;
+    --color-focus: #93b6e6;
     --color-danger: #ffa3a8;
     --color-on-danger: #2a0a0e;
+    --color-sim-bg: #f6d04d;
+    --color-sim-fg: #1f1500;
+    --color-sim-soft: #3a3115;
+    --color-sim-line: #d9b237;
+    --color-sim-soft-fg: #f3d57a;
 
-    --st-pendiente-fg: #c4c9d1;
-    --st-pendiente-bg: #2b2f36;
-    --st-aprobar-fg: #f0a3c8;
-    --st-aprobar-bg: #40202f;
-    --st-programado-fg: #9cc2f5;
-    --st-programado-bg: #1e3250;
+    --st-pendiente-fg: #c9c4ba;
+    --st-pendiente-bg: #2c2925;
+    --st-aprobar-fg: #f0a8ca;
+    --st-aprobar-bg: #3a2230;
+    --st-programado-fg: #a3c3ef;
+    --st-programado-bg: #1f2a38;
     --st-procesando-fg: #f0c066;
-    --st-procesando-bg: #3a2c10;
-    --st-publicado-fg: #86d9a0;
-    --st-publicado-bg: #14361f;
+    --st-procesando-bg: #382c14;
+    --st-publicado-fg: #8fd9a6;
+    --st-publicado-bg: #17311f;
     --st-fallido-fg: #ffa3a8;
-    --st-fallido-bg: #4a1a20;
-    --st-reprogramado-fg: #7fd6dd;
-    --st-reprogramado-bg: #11393d;
+    --st-fallido-bg: #44191e;
+    --st-reprogramado-fg: #85d4da;
+    --st-reprogramado-bg: #13353a;
     --st-omitido-fg: #cfc6b2;
-    --st-omitido-bg: #35302a;
+    --st-omitido-bg: #322d26;
 
-    --sem-exito-fg: #86d9a0;
-    --sem-exito-bg: #14361f;
+    --sem-exito-fg: #8fd9a6;
+    --sem-exito-bg: #17311f;
     --sem-aviso-fg: #f0c066;
-    --sem-aviso-bg: #3a2c10;
+    --sem-aviso-bg: #382c14;
     --sem-error-fg: #ffa3a8;
-    --sem-error-bg: #4a1a20;
-    --sem-info-fg: #9cc2f5;
-    --sem-info-bg: #1e3250;
+    --sem-error-bg: #44191e;
+    --sem-info-fg: #a3c3ef;
+    --sem-info-bg: #1f2a38;
 
-    --chart-instagram: #e57fb0;
-    --chart-facebook: #8db4e8;
-    --chart-tiktok: #7fd6dd;
+    --chart-instagram: #e58ab6;
+    --chart-facebook: #93b6e6;
+    --chart-tiktok: #85d4da;
     --chart-whatsapp: #f0c066;
 
-    --shadow-card: none;
-    --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
-    --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
-    --scrim: rgba(0, 0, 0, 0.65);
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.015);
+    --shadow-card-hover: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-pop: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+    --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+    --scrim: rgba(0, 0, 0, 0.62);
   }
 }
 
@@ -190,6 +210,9 @@ html {
   font-family: 'IBM Plex Sans', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 .num {
@@ -206,10 +229,10 @@ input[type='month']:focus-within {
   outline-offset: 2px;
 }
 
-/* Puntada: separador y barra de carga */
+/* Puntada: separador fino (solo donde la costura aporta: textos largos, menú) */
 .stitch-line {
   height: 0;
-  border-top: 1.5px dashed var(--color-border-strong);
+  border-top: 1px dashed var(--color-border);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FolderOpen, RefreshCw } from 'lucide-react';
+import { FileImage, FolderOpen, RefreshCw } from 'lucide-react';
 import { api, userMessage } from '../api/client';
 import { useResource } from '../api/hooks';
 import type { DriveFile, DriveFolder, DriveStatus, Page } from '../api/types';
@@ -9,6 +9,13 @@ import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
 import { StitchProgress } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/Toast';
 import { cn, formatDateTime } from '../lib/format';
+
+/** Miniatura con respaldo: si la imagen no carga, se muestra un icono en lugar de la imagen rota. */
+function DriveThumb({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <FileImage size={36} aria-hidden="true" className="text-ink-muted" />;
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />;
+}
 
 export default function Drive() {
   const toast = useToast();
@@ -106,10 +113,10 @@ export default function Drive() {
             {(d) => (
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {d.items.map((f) => (
-                  <li key={f.id} className="overflow-hidden rounded-lg border border-line bg-surface-2">
+                  <li key={f.id} className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
                     <div className="flex aspect-video items-center justify-center bg-surface-3">
                       {f.miniatura_url ? (
-                        <img src={f.miniatura_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                        <DriveThumb key={f.miniatura_url} src={f.miniatura_url} />
                       ) : (
                         <FolderOpen size={40} aria-hidden="true" className="text-ink-muted" />
                       )}

@@ -4,6 +4,7 @@ import { userMessage } from '../../api/client';
 import { useAutomation, useAutomationToggle } from '../../api/hooks';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../ui/Button';
+import { cn } from '../../lib/format';
 import { useCodeGate } from '../ui/CodeGate';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useToast } from '../ui/Toast';
@@ -88,9 +89,20 @@ export function AutomationToggle({ large = false }: { large?: boolean }) {
           disabled={!known}
           onClick={() => setConfirm(active ? 'pause' : 'resume')}
           aria-label={known ? `Automatización: ${label}. ${actionText}` : `Automatización: ${label}`}
-          className="inline-flex min-h-touch items-center gap-2 rounded-md border-[1.5px] border-line-strong px-3 text-small font-semibold text-ink hover:bg-surface-3 disabled:opacity-60"
+          className={cn(
+            'inline-flex min-h-touch items-center gap-2 rounded-full border px-3 text-small font-semibold transition-colors duration-fast ease-out sm:pl-3 sm:pr-4',
+            !known
+              ? 'border-line bg-surface-2 text-ink-muted'
+              : active
+                ? 'border-[color-mix(in_srgb,var(--sem-exito-fg)_25%,transparent)] bg-sem-exito-bg text-sem-exito-fg hover:brightness-[0.97]'
+                : 'border-[color-mix(in_srgb,var(--sem-aviso-fg)_25%,transparent)] bg-sem-aviso-bg text-sem-aviso-fg hover:brightness-[0.97]',
+            'disabled:cursor-not-allowed',
+          )}
         >
-          <Icon size={20} aria-hidden="true" />
+          <span aria-hidden="true" className="relative hidden h-2 w-2 sm:inline-flex">
+            <span className="relative h-2 w-2 rounded-full bg-current" />
+          </span>
+          <Icon size={18} aria-hidden="true" className="sm:hidden" />
           <span className="hidden sm:inline">Automatización: {label}</span>
         </button>
       )}

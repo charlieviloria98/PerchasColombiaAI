@@ -116,7 +116,7 @@ export default function Notificaciones() {
                 {d.items.map((n) => {
                   const { Icon, label, cls } = LEVEL[n.nivel];
                   return (
-                    <li key={n.id} className={cn('card flex flex-wrap items-start gap-3', !n.leida && 'border-l-4 border-l-accent')}>
+                    <li key={n.id} className={cn('card flex flex-wrap items-start gap-3', !n.leida && 'border-[color-mix(in_srgb,var(--color-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-accent-soft)_35%,var(--color-surface))]')}>
                       <Icon size={20} aria-hidden="true" className={cn('mt-0.5 shrink-0', cls)} />
                       <div className="min-w-0 flex-1">
                         <p className="text-base font-semibold text-ink">

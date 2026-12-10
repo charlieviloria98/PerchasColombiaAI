@@ -16,11 +16,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-on hover:bg-primary-hover',
-  secondary: 'border-[1.5px] border-line-strong bg-transparent text-ink hover:bg-surface-3',
-  tertiary: 'bg-transparent text-primary hover:underline',
-  danger: 'bg-danger text-danger-on hover:opacity-90',
+  primary:
+    'bg-primary text-primary-on shadow-soft hover:bg-primary-hover hover:shadow-card-hover enabled:active:shadow-soft',
+  secondary: 'border border-line bg-surface text-ink shadow-soft hover:border-line-strong hover:bg-surface-2',
+  tertiary: 'bg-transparent text-primary underline-offset-4 hover:bg-primary-soft hover:underline',
+  danger: 'bg-danger text-danger-on shadow-soft hover:brightness-95',
 };
+
+/** Deshabilitado sin opacidad (no "ensucia" el color): superficie hundida y texto tenue. */
+const DISABLED =
+  'disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-surface-3 disabled:text-ink-muted disabled:shadow-none disabled:hover:bg-surface-3';
 
 /**
  * Botón del sistema de diseño. Una sola acción primaria por vista.
@@ -38,10 +43,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-4 text-base font-semibold',
-        'transition-colors duration-fast ease-out active:translate-y-px',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-5 text-base font-semibold tracking-[0.005em]',
+        'transition-[background-color,box-shadow,border-color,color,filter] duration-fast ease-out enabled:active:translate-y-px',
         VARIANTS[variant],
+        variant === 'tertiary' ? 'disabled:cursor-not-allowed disabled:text-ink-muted disabled:no-underline' : DISABLED,
         className,
       )}
       {...rest}
@@ -70,8 +75,8 @@ export function IconButton({ label, children, className, type = 'button', ...res
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex h-11 w-11 items-center justify-center rounded-md text-ink transition-colors duration-fast ease-out',
-        'hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast ease-out',
+        'hover:bg-surface-3 hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent',
         className,
       )}
       {...rest}

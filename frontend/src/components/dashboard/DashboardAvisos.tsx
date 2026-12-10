@@ -3,7 +3,6 @@ import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import { useResource } from '../../api/hooks';
 import type { AppNotification } from '../../api/panel';
 import type { Page } from '../../api/types';
-import { Card } from '../ui/PageParts';
 
 /** Entidades de los avisos que el Dashboard destaca (las crea el backend). */
 export const ENTIDAD_GOOGLE = 'google_reauth';
@@ -27,31 +26,39 @@ export function DashboardAvisos() {
   const google = avisos.some((n) => n.entidad === ENTIDAD_GOOGLE);
 
   return (
-    <Card title="Avisos que requieren atención" className="mb-6">
+    <section
+      aria-labelledby="avisos-titulo"
+      className="mb-8 rounded-lg border border-[color-mix(in_srgb,var(--sem-aviso-fg)_22%,transparent)] bg-sem-aviso-bg p-4 sm:p-5"
+    >
+      <h2 id="avisos-titulo" className="eyebrow mb-3 text-sem-aviso-fg">
+        Avisos que requieren atención
+      </h2>
       <ul className="space-y-3">
         {avisos.map((n) => {
           const Icon = n.nivel === 'critica' || n.nivel === 'error' ? OctagonAlert : TriangleAlert;
           return (
-            <li key={n.id} className="flex gap-3 rounded-md bg-sem-aviso-bg p-3 text-sem-aviso-fg">
-              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <p className="font-semibold">{n.titulo}</p>
-                <p className="text-small">{n.mensaje}</p>
+            <li key={n.id} className="flex gap-3">
+              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-sem-aviso-fg shadow-soft">
+                <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-ink">{n.titulo}</p>
+                <p className="mt-0.5 text-small text-ink-2">{n.mensaje}</p>
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 flex flex-wrap gap-4 text-small">
+      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 pl-11 text-small">
         {google ? (
-          <Link to="/conexiones" className="font-semibold text-primary underline underline-offset-2">
+          <Link to="/conexiones" className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
             Ir a Conexiones
           </Link>
         ) : null}
-        <Link to="/notificaciones" className="font-semibold text-primary underline underline-offset-2">
+        <Link to="/notificaciones" className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
           Ver todas las notificaciones
         </Link>
       </p>
-    </Card>
+    </section>
   );
 }

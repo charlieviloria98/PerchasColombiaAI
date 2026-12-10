@@ -73,10 +73,10 @@ export function DataTable<T>({
     <div>
       {summary ? <p className="mb-2 text-small text-ink-2">{summary}</p> : null}
 
-      <div className="hidden overflow-hidden rounded-lg border border-line bg-surface md:block">
+      <div className="hidden overflow-hidden rounded-lg border border-line bg-surface shadow-card md:block">
         <table className="w-full border-collapse text-left text-table">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-surface-2">
+          <thead className="border-b border-line bg-surface-2">
             <tr>
               {columns.map((c) => {
                 const active = sort?.key === c.key;
@@ -86,7 +86,7 @@ export function DataTable<T>({
                     key={c.key}
                     scope="col"
                     aria-sort={ariaSort}
-                    className={cn('px-4 py-3 text-small font-semibold text-ink-2', c.align === 'right' && 'text-right', c.className)}
+                    className={cn('px-5 py-3 text-eyebrow font-semibold uppercase text-ink-muted', c.align === 'right' && 'text-right', c.className)}
                   >
                     {c.sortable ? (
                       <button
@@ -111,9 +111,9 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={getRowKey(row)} className="h-14 border-t border-line hover:bg-surface-3">
+              <tr key={getRowKey(row)} className="h-14 border-t border-line transition-colors duration-fast first:border-t-0 hover:bg-surface-2">
                 {columns.map((c) => (
-                  <td key={c.key} className={cn('px-4 py-2 align-middle text-ink', c.align === 'right' && 'num text-right', c.className)}>
+                  <td key={c.key} className={cn('px-5 py-2.5 align-middle text-ink', c.align === 'right' && 'num text-right', c.className)}>
                     {c.cell(row)}
                   </td>
                 ))}
@@ -125,7 +125,7 @@ export function DataTable<T>({
 
       <ul className="space-y-3 md:hidden" aria-label={caption}>
         {rows.map((row) => (
-          <li key={getRowKey(row)} className="rounded-lg border border-line bg-surface p-4">
+          <li key={getRowKey(row)} className="rounded-lg border border-line bg-surface p-4 shadow-card">
             {renderCard(row)}
           </li>
         ))}

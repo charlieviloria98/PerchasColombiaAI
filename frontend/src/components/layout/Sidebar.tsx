@@ -18,16 +18,15 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pending = usePendingApprovalCount();
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-line px-4 pb-3 pt-4">
+    <div className="flex h-full flex-col bg-sidebar">
+      <div className="px-5 pb-4 pt-5">
         <Logo />
-        <div className="stitch-line mt-3" aria-hidden="true" />
       </div>
 
-      <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 py-3">
+      <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 pb-3">
         {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="mb-4">
-            <p className="px-3 pb-1 text-small font-semibold text-ink-muted" id={`nav-${group.label}`}>
+          <div key={group.label} className="mb-3 last:mb-0">
+            <p className="eyebrow px-3 pb-1.5 pt-3" id={`nav-${group.label}`}>
               {group.label}
             </p>
             <ul aria-labelledby={`nav-${group.label}`} className="space-y-0.5">
@@ -39,18 +38,20 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        'relative flex min-h-touch items-center gap-3 rounded-md px-3 text-base font-medium',
-                        'transition-colors duration-fast ease-out',
-                        isActive ? 'bg-primary-soft text-primary' : 'text-ink hover:bg-surface-3',
+                        'relative flex min-h-touch items-center gap-3 rounded-md px-3 text-[0.96875rem] font-medium',
+                        'transition-[background-color,color,box-shadow] duration-fast ease-out',
+                        isActive
+                          ? 'bg-surface font-semibold text-primary shadow-card'
+                          : 'text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-surface)_60%,transparent)] hover:text-ink',
                       )
                     }
                   >
                     {({ isActive }) => (
                       <>
                         {isActive ? (
-                          <span aria-hidden="true" className="absolute inset-y-1 left-0 w-[3px] rounded-full bg-primary" />
+                          <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-primary" />
                         ) : null}
-                        <Icon size={20} aria-hidden="true" className="shrink-0" />
+                        <Icon size={19} strokeWidth={isActive ? 2.1 : 1.8} aria-hidden="true" className="shrink-0" />
                         <span>{label}</span>
                         {path === '/aprobaciones' && pending > 0 ? (
                           <>
@@ -76,7 +77,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="border-t border-line px-4 py-3 text-small text-ink-muted">
+      <div className="mx-3 mb-3 rounded-md border border-line bg-[color-mix(in_srgb,var(--color-surface)_55%,transparent)] px-3 py-2.5 text-small leading-5 text-ink-muted">
         <p>Versión {version ?? 'sin datos'}</p>
         <p>Último respaldo: {backup ? formatDateTime(backup) : 'sin información'}</p>
       </div>

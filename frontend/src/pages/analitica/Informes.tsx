@@ -116,7 +116,7 @@ export function Informes() {
                     <a
                       href={`/api/reports/${r.id}/export.csv`}
                       download
-                      className="inline-flex min-h-touch items-center justify-center gap-2 rounded-md border-[1.5px] border-line-strong px-4 text-base font-semibold text-ink hover:bg-surface-3"
+                      className="inline-flex min-h-touch items-center justify-center gap-2 rounded-md border border-line bg-surface px-5 shadow-soft transition-colors duration-fast hover:border-line-strong text-base font-semibold text-ink hover:bg-surface-3"
                     >
                       <Download size={16} aria-hidden="true" />
                       Exportar CSV{' '}<span className="sr-only">{r.tipo} {r.periodo}</span>

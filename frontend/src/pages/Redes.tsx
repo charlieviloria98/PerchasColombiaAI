@@ -34,7 +34,7 @@ export default function Redes() {
         actions={
           <Link
             to="/conexiones"
-            className="inline-flex min-h-touch items-center rounded-md border-[1.5px] border-line-strong px-4 text-base font-semibold text-ink hover:bg-surface-3"
+            className="inline-flex min-h-touch items-center rounded-md border border-line bg-surface px-5 text-base font-semibold text-ink shadow-soft transition-colors duration-fast hover:border-line-strong hover:bg-surface-2"
           >
             Conectar o cambiar cuentas
           </Link>

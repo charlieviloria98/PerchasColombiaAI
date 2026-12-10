@@ -112,7 +112,7 @@ export function GoogleSection() {
 
   return (
     <Card title="Google Drive y Calendar">
-      <div className="mb-4 rounded-md border-l-4 border-primary bg-primary-soft p-3 text-small text-ink">
+      <div className="mb-4 rounded-md border border-[color-mix(in_srgb,var(--color-primary)_14%,transparent)] bg-primary-soft px-4 py-3 text-small text-ink">
         <p className="font-semibold">{AVISO_GOOGLE.title}</p>
         <p className="mt-1">{AVISO_GOOGLE.text}</p>
         <p className="mt-1">

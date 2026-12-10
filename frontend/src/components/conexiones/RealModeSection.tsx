@@ -80,7 +80,7 @@ export function RealModeSection() {
           )}
         </ResourceView>
 
-        <div className="rounded-md border-l-4 border-primary bg-primary-soft p-3 text-small text-ink">
+        <div className="rounded-md border border-[color-mix(in_srgb,var(--color-primary)_14%,transparent)] bg-primary-soft px-4 py-3 text-small text-ink">
           <p className="font-semibold">Cómo activar la publicación real</p>
           <p className="mt-1">
             Por seguridad, el panel no puede activarla. Hágalo usted mismo en este computador, una red a la vez (se recomienda empezar solo con

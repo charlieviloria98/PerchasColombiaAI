@@ -126,7 +126,7 @@ export default function Publicar() {
                 return (
                   <label
                     key={n}
-                    className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-md border-[1.5px] border-line-strong px-3 text-base has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+                    className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-base transition-colors duration-fast hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-semibold has-[:checked]:text-primary"
                   >
                     <input
                       type="checkbox"

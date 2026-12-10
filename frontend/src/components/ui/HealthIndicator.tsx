@@ -74,9 +74,11 @@ export function HealthIndicator({ service, state, simulated, detail, compact }: 
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-      <ServiceIcon size={20} aria-hidden="true" className="shrink-0 text-ink-2" />
-      <span className="min-w-[9rem] text-base font-semibold text-ink">{name}</span>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 first:pt-1 last:pb-1">
+      <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-2 ring-1 ring-line">
+        <ServiceIcon size={17} />
+      </span>
+      <span className="min-w-[8.5rem] flex-1 text-base font-medium text-ink sm:min-w-[10.5rem] sm:flex-none">{name}</span>
       {simulated ? <SimulatorBadge /> : null}
       <span className={cn('inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-chip font-semibold', cls)}>
         <Icon size={16} aria-hidden="true" className={state === 'verificando' ? 'spin-motion' : undefined} />

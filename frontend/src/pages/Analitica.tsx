@@ -24,15 +24,15 @@ export default function Analitica() {
         description="Qué funciona y qué no, con cifras reales o marcadas como simuladas. Las recomendaciones son ideas para probar, no órdenes."
       />
       <nav aria-label="Secciones de analítica" className="mb-6">
-        <ul className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:border-b sm:border-line">
+        <ul className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-6 sm:border-b sm:border-line">
           {TABS.map((t) => (
             <li key={t.path}>
               <NavLink
                 to={`/analitica/${t.path}`}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-touch items-center rounded-md px-4 text-base font-semibold sm:rounded-b-none sm:border-b-[3px]',
-                    isActive ? 'bg-primary-soft text-primary sm:border-primary' : 'text-ink-2 hover:bg-surface-3 sm:border-transparent',
+                    '-mb-px flex min-h-touch items-center rounded-md px-4 text-base font-semibold transition-colors duration-fast sm:rounded-none sm:border-b-2 sm:px-0.5',
+                    isActive ? 'bg-primary-soft text-primary sm:border-primary sm:bg-transparent' : 'text-ink-2 hover:bg-surface-3 hover:text-ink sm:border-transparent sm:hover:bg-transparent',
                   )
                 }
               >

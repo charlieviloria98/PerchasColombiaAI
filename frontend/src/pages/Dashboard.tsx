@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CalendarClock, CircleAlert, Megaphone, Send, Sparkles } from 'lucide-react';
 import { useResource } from '../api/hooks';
 import type { DashboardSummary } from '../api/types';
 import { PostCard } from '../components/PostParts';
@@ -24,9 +25,21 @@ export default function Dashboard() {
 
       <DashboardAvisos />
 
-      <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-        <KpiCard label="Publicaciones de hoy" value={d ? d.publicaciones_hoy : null} loading={q.isLoading} context={nothing} />
-        <KpiCard label="Programadas esta semana" value={d ? d.programadas_semana : null} loading={q.isLoading} context={nothing} />
+      <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+        <KpiCard
+          label="Publicaciones de hoy"
+          value={d ? d.publicaciones_hoy : null}
+          loading={q.isLoading}
+          context={nothing}
+          icon={<Send size={17} />}
+        />
+        <KpiCard
+          label="Programadas esta semana"
+          value={d ? d.programadas_semana : null}
+          loading={q.isLoading}
+          context={nothing}
+          icon={<CalendarClock size={17} />}
+        />
         <KpiCard
           label="Fallidas por revisar"
           value={d ? failed : null}
@@ -34,22 +47,27 @@ export default function Dashboard() {
           href="/errores"
           alert={failed > 0}
           context={failed > 0 ? 'Requieren revisión' : nothing}
+          icon={<CircleAlert size={17} />}
         />
         <KpiCard
           label="Consumo de IA del mes"
           value={d ? formatCOP(d.consumo_ia_mes_cop) : null}
           loading={q.isLoading}
           context={nothing}
+          icon={<Sparkles size={17} />}
         />
-        <KpiCard
-          label="Presupuesto de publicidad usado (semanal)"
-          value={d ? formatCOP(d.presupuesto_publicidad_usado_cop) : null}
-          loading={q.isLoading}
-          context={d ? `de ${formatCOP(d.presupuesto_publicidad_semanal_cop)}` : nothing}
-        />
+        <div className="col-span-2 lg:col-span-1">
+          <KpiCard
+            label="Publicidad usada (semana)"
+            value={d ? formatCOP(d.presupuesto_publicidad_usado_cop) : null}
+            loading={q.isLoading}
+            context={d ? `de ${formatCOP(d.presupuesto_publicidad_semanal_cop)}` : nothing}
+            icon={<Megaphone size={17} />}
+          />
+        </div>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card title="Estado del sistema">
           <HealthList />
         </Card>
@@ -95,7 +113,7 @@ export default function Dashboard() {
             fallback="cards"
             notConnected={{ title: 'Gráfica sin datos', description: 'Falta conectar el resumen del Dashboard con el programa.', motif: 'bastidor' }}
             empty={{ title: 'Sin publicaciones esta semana', description: 'Cuando se publique algo, verá aquí cuántas salieron por día.', motif: 'bastidor' }}
-            isEmpty={(s) => s.por_dia.length === 0}
+            isEmpty={(s) => s.por_dia.length === 0 || s.por_dia.every((x) => x.publicadas === 0)}
           >
             {(s) => <WeeklyBars data={s.por_dia} />}
           </ResourceView>
@@ -104,7 +122,7 @@ export default function Dashboard() {
         <Card title="Informes semanal y mensual" className="lg:col-span-2">
           <p className="text-base text-ink-2">
             Los informes se generan y se leen solo en este panel. Revíselos o genere uno nuevo en{' '}
-            <Link to="/configuracion/informes" className="font-semibold text-primary underline underline-offset-2">
+            <Link to="/configuracion/informes" className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
               Configuración, Informes
             </Link>
             .

@@ -389,7 +389,7 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
         </div>
       </header>
 
-      <div role="tablist" aria-label={`Redes de ${title}`} className="flex flex-wrap gap-1">
+      <div role="tablist" aria-label={`Redes de ${title}`} className="flex flex-wrap gap-1 rounded-lg bg-surface-3 p-1">
         {items.map((i) => (
           <button
             key={i.id}
@@ -402,8 +402,8 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
             onClick={() => setActiveId(i.id)}
             onKeyDown={move}
             className={cn(
-              'min-h-touch rounded-md px-3 text-small font-semibold',
-              active.id === i.id ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-surface-3',
+              'min-h-touch whitespace-nowrap rounded-md px-3 text-small font-semibold transition-[background-color,color,box-shadow] duration-fast',
+              active.id === i.id ? 'bg-surface text-primary shadow-soft' : 'text-ink-2 hover:text-ink',
             )}
           >
             {networkName(i)}

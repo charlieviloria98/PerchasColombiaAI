@@ -69,6 +69,11 @@ const pairs = (t) => {
   txt('color-focus', 'color-surface-3', 3);
   txt('color-focus', 'color-primary-soft', 3);
   txt('color-border-strong', 'color-surface-2', 3); // contorno de campos sobre tarjetas
+  // Puntada v2: menú lateral en lino oscuro y distintivo SIMULADOR suave.
+  for (const fg of ['color-text', 'color-text-2', 'color-text-muted', 'color-primary', 'color-accent']) txt(fg, 'color-sidebar');
+  txt('color-focus', 'color-sidebar', 3);
+  txt('color-sim-soft-fg', 'color-sim-soft');
+  txt('color-sim-line', 'color-sim-soft', 3);
   return p.filter(([a, b]) => t[a] && t[b]);
 };
 

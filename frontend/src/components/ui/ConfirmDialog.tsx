@@ -69,10 +69,12 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-modal"
+        className="fade-in relative w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-modal sm:p-7"
       >
         <div className="flex items-start gap-3">
-          <TriangleAlert size={24} aria-hidden="true" className="mt-0.5 shrink-0 text-sem-aviso-fg" />
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sem-aviso-bg">
+            <TriangleAlert size={20} aria-hidden="true" className="text-sem-aviso-fg" />
+          </span>
           <div>
             <h2 id={titleId} className="text-h2 font-semibold text-ink">
               {title}

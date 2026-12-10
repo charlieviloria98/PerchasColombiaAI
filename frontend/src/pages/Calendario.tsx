@@ -94,11 +94,11 @@ export default function Calendario() {
           <Button variant="secondary" aria-label="Siguiente" onClick={() => move(1)} icon={<ChevronRight size={20} aria-hidden="true" />}>
             <span className="sr-only">Siguiente</span>
           </Button>
-          <p className="ml-2 text-h3 font-semibold capitalize text-ink" aria-live="polite">
+          <p className="ml-2 font-display text-h2 font-semibold text-ink first-letter:uppercase" aria-live="polite">
             {rangeLabel(view === 'lista' ? 'mes' : view, anchor)}
           </p>
         </div>
-        <div role="group" aria-label="Vista del calendario" className="flex gap-1">
+        <div role="group" aria-label="Vista del calendario" className="inline-flex gap-1 rounded-full bg-surface-3 p-1">
           {VIEWS.map((v) => (
             <button
               key={v.id}
@@ -106,8 +106,8 @@ export default function Calendario() {
               aria-pressed={view === v.id}
               onClick={() => setViewChoice(v.id)}
               className={cn(
-                'min-h-touch rounded-md border-[1.5px] px-4 text-base font-semibold',
-                view === v.id ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong text-ink hover:bg-surface-3',
+                'min-h-touch rounded-full px-4 text-small font-semibold transition-[background-color,color,box-shadow] duration-fast',
+                view === v.id ? 'bg-surface text-primary shadow-soft' : 'text-ink-2 hover:text-ink',
               )}
             >
               {v.label}
@@ -148,7 +148,7 @@ export default function Calendario() {
                       .map((d) => (
                         <li key={d} className="relative border-l-2 border-dashed border-line-strong pb-5 pl-5">
                           <span aria-hidden="true" className="absolute -left-[7px] top-1 h-3 w-3 rounded-full bg-primary" />
-                          <h3 className="text-base font-semibold capitalize text-ink">{longDay(d)}</h3>
+                          <h3 className="text-base font-semibold text-ink first-letter:uppercase">{longDay(d)}</h3>
                           <ul className="mt-2 space-y-2">
                             {(byDay.get(d) ?? []).map((p) => (
                               <li key={p.id} className="rounded-lg border border-line bg-surface p-3">
@@ -187,21 +187,27 @@ export default function Calendario() {
                             onClick={() => setSelected(d)}
                             className={cn(
                               'min-h-[5.5rem] border-l border-t border-line p-1.5 text-left align-top transition-colors duration-fast',
-                              isSel ? 'bg-primary-soft' : 'hover:bg-surface-3',
+                              isSel ? 'bg-primary-soft' : 'hover:bg-surface-2',
                               dim && 'text-ink-muted',
-                              fecha && 'border-t-2 border-t-accent',
                             )}
                           >
                             <span
                               className={cn(
                                 'inline-flex h-7 w-7 items-center justify-center rounded-full text-small',
-                                isToday ? 'border-2 border-primary font-bold' : 'font-medium',
+                                isToday ? 'bg-primary font-bold text-primary-on' : 'font-medium',
                               )}
                             >
                               <span className="sr-only">{longDay(d)}, </span>
                               {keyToDate(d).getDate()}
                             </span>
-                            {fecha ? <span className="block truncate text-chip font-semibold text-accent">{fecha}</span> : null}
+                            {fecha ? (
+                              <span
+                                title={fecha}
+                                className="mt-1 block truncate rounded-full bg-accent-soft px-2 py-0.5 text-[0.75rem] font-semibold text-accent"
+                              >
+                                {fecha}
+                              </span>
+                            ) : null}
                             {posts.slice(0, 3).map((p) => (
                               <span key={p.id} className="mt-0.5 block truncate text-chip text-ink-2">
                                 {timeOnly(p.programada_para ?? p.publicada_en)} · {p.estado === 'publicado' && isAssisted(p.external_id) ? 'listo a mano' : p.estado}

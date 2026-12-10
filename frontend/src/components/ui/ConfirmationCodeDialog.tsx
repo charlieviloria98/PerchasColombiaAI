@@ -149,7 +149,7 @@ export function ConfirmationCodeDialog({
             <div id={descId} className="mt-2 space-y-2 text-base text-ink-2">
               <div>{description}</div>
               {warning ? (
-                <div className="rounded-md border-l-4 border-sem-aviso-fg bg-sem-aviso-bg p-3 text-small font-semibold text-sem-aviso-fg">
+                <div className="rounded-md border border-[color-mix(in_srgb,var(--sem-aviso-fg)_25%,transparent)] bg-sem-aviso-bg px-4 py-3 text-small font-semibold text-sem-aviso-fg">
                   {warning}
                 </div>
               ) : null}

@@ -12,17 +12,53 @@
   h3 {
     @apply text-ink;
   }
+  ::selection {
+    background: var(--color-primary-soft);
+    color: var(--color-text);
+  }
+  /* Casillas y opciones nativas con el color de la marca (sin perder la accesibilidad nativa). */
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-primary);
+    width: 1.125rem;
+    height: 1.125rem;
+    cursor: pointer;
+  }
+  input[type='range'] {
+    accent-color: var(--color-primary);
+  }
+  /* Barras de desplazamiento discretas */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--color-border);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-border-strong);
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }
 
 @layer components {
-  /* Cinta de puntada (SIMULADOR) y barra de carga */
+  /* Cinta SIMULADOR: amarilla y fija, con un hilo de puntada fino en el borde inferior. */
   .stitch-band {
     background-image: repeating-linear-gradient(
       90deg,
-      var(--color-sim-fg) 0 8px,
-      transparent 8px 14px
+      color-mix(in srgb, var(--color-sim-fg) 45%, transparent) 0 6px,
+      transparent 6px 11px
     );
-    background-size: 100% 2px;
+    background-size: 100% 1px;
     background-repeat: no-repeat;
     background-position: left bottom;
   }
@@ -38,11 +74,59 @@
   .skeleton {
     @apply rounded-md bg-surface-3;
   }
+  /* Tarjeta: superficie blanca, borde casi invisible y sombra suave en dos capas. */
   .card {
-    @apply rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5;
+    @apply rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5 lg:p-6;
+  }
+  /* Tarjeta enlazada: se eleva suavemente al pasar el puntero. */
+  .card-link {
+    @apply transition-[box-shadow,transform,border-color] duration-base ease-out hover:-translate-y-px hover:border-line hover:shadow-card-hover;
+  }
+  /* Caja informativa dentro de una tarjeta (sin franja lateral gruesa). */
+  .note {
+    @apply rounded-md bg-surface-2 px-4 py-3 text-base text-ink-2;
   }
   .field-control {
-    @apply min-h-touch w-full rounded-md border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-muted;
+    @apply min-h-touch w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink shadow-soft placeholder:text-ink-muted;
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .field-control:hover:not(:disabled) {
+    border-color: var(--color-text-2);
+  }
+  .field-control:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  }
+  .field-control:disabled {
+    @apply cursor-not-allowed bg-surface-3 text-ink-muted shadow-none;
+  }
+  /* Listas desplegables con flecha propia (la nativa rompe la estética). */
+  select.field-control,
+  select.select-control {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355504a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px 16px;
+  }
+  [data-theme='dark'] select.field-control,
+  [data-theme='dark'] select.select-control {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdb7ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) select.field-control,
+    :root:not([data-theme]) select.select-control {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdb7ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+  }
+  /* Etiqueta pequeña en versalitas para encabezados de grupo. */
+  .eyebrow {
+    @apply text-eyebrow font-semibold uppercase text-ink-muted;
   }
 }
 
@@ -64,6 +148,20 @@
 @media (prefers-reduced-motion: no-preference) {
   .spin-motion {
     animation: spin-slow 1.2s linear infinite;
+  }
+  .fade-in {
+    animation: fade-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

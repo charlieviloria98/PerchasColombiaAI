@@ -2,7 +2,33 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import { NETWORK_LABELS, NETWORKS } from '../../api/types';
 import type { NetworkId } from '../../api/types';
 
-const AXIS = { stroke: 'var(--color-text-2)', fontSize: 13 } as const;
+/** Rótulos de los ejes: relleno (no trazo) para que se lean nítidos. */
+const AXIS = { fill: 'var(--color-text-2)', fontSize: 13 } as const;
+
+/** "2026-12-04" -> "jue 4"; cualquier otro texto se deja igual. */
+export function shortDay(value: unknown): string {
+  const text = String(value ?? '');
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!m) return text;
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const weekday = new Intl.DateTimeFormat('es-CO', { weekday: 'short' }).format(date).replace('.', '');
+  return `${weekday} ${date.getDate()}`;
+}
+
+const TOOLTIP = {
+  contentStyle: {
+    background: 'var(--color-surface)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 12,
+    boxShadow: 'var(--shadow-pop)',
+    color: 'var(--color-text)',
+    fontSize: 14,
+    padding: '8px 12px',
+  },
+  labelStyle: { color: 'var(--color-text-2)', fontWeight: 600, marginBottom: 4 },
+  cursor: { fill: 'var(--color-surface-3)', opacity: 0.6 },
+  labelFormatter: (label: unknown) => shortDay(label),
+} as const;
 
 /** Barras de publicaciones por día. Sin animación (DISENO.md 9). */
 export function WeeklyBars({ data }: { data: { dia: string; publicadas: number }[] }) {
@@ -10,11 +36,11 @@ export function WeeklyBars({ data }: { data: { dia: string; publicadas: number }
     <div role="img" aria-label="Gráfica de publicaciones por día. Los mismos datos están disponibles en la tabla." className="h-64 w-full">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-          <CartesianGrid stroke="var(--color-border)" strokeDasharray="4 3" vertical={false} />
-          <XAxis dataKey="dia" tick={AXIS} />
-          <YAxis allowDecimals={false} tick={AXIS} />
-          <Tooltip />
-          <Bar dataKey="publicadas" name="Publicadas" fill="var(--color-primary)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          <CartesianGrid stroke="var(--color-border)" vertical={false} />
+          <XAxis dataKey="dia" tick={AXIS} tickFormatter={shortDay} axisLine={false} tickLine={false} tickMargin={8} />
+          <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
+          <Tooltip {...TOOLTIP} />
+          <Bar dataKey="publicadas" name="Publicadas" fill="var(--color-primary)" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -58,11 +84,11 @@ export function NetworkLines({ data }: { data: Record<string, string | number | 
     <div role="img" aria-label="Gráfica de alcance por red. Los mismos datos están disponibles en la tabla." className="h-72 w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
-          <CartesianGrid stroke="var(--color-border)" strokeDasharray="4 3" vertical={false} />
-          <XAxis dataKey="dia" tick={AXIS} />
-          <YAxis tick={AXIS} />
-          <Tooltip />
-          <Legend />
+          <CartesianGrid stroke="var(--color-border)" vertical={false} />
+          <XAxis dataKey="dia" tick={AXIS} tickFormatter={shortDay} axisLine={false} tickLine={false} tickMargin={8} />
+          <YAxis tick={AXIS} axisLine={false} tickLine={false} />
+          <Tooltip {...TOOLTIP} cursor={{ stroke: 'var(--color-border-strong)', strokeWidth: 1 }} />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 14, color: 'var(--color-text-2)', paddingTop: 8 }} />
           {NETWORKS.map((n) => (
             <Line
               key={n}

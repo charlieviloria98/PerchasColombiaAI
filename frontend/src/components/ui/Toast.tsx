@@ -22,10 +22,10 @@ interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 const TONES: Record<ToastTone, { Icon: LucideIcon; cls: string }> = {
-  exito: { Icon: CircleCheck, cls: 'bg-sem-exito-bg text-sem-exito-fg border-sem-exito-fg' },
-  aviso: { Icon: TriangleAlert, cls: 'bg-sem-aviso-bg text-sem-aviso-fg border-sem-aviso-fg' },
-  error: { Icon: CircleX, cls: 'bg-sem-error-bg text-sem-error-fg border-sem-error-fg' },
-  info: { Icon: Info, cls: 'bg-sem-info-bg text-sem-info-fg border-sem-info-fg' },
+  exito: { Icon: CircleCheck, cls: 'bg-sem-exito-bg text-sem-exito-fg border-[color-mix(in_srgb,var(--sem-exito-fg)_30%,transparent)]' },
+  aviso: { Icon: TriangleAlert, cls: 'bg-sem-aviso-bg text-sem-aviso-fg border-[color-mix(in_srgb,var(--sem-aviso-fg)_30%,transparent)]' },
+  error: { Icon: CircleX, cls: 'bg-sem-error-bg text-sem-error-fg border-[color-mix(in_srgb,var(--sem-error-fg)_30%,transparent)]' },
+  info: { Icon: Info, cls: 'bg-sem-info-bg text-sem-info-fg border-[color-mix(in_srgb,var(--sem-info-fg)_30%,transparent)]' },
 };
 
 const MAX_TOASTS = 3;
@@ -81,7 +81,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
   }, [persistent, item.id, onDismiss]);
 
   return (
-    <div className={`pointer-events-auto flex gap-3 rounded-lg border-[1.5px] p-3 shadow-pop ${cls}`}>
+    <div className={`fade-in pointer-events-auto flex gap-3 rounded-lg border p-4 shadow-pop ${cls}`}>
       <Icon size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-base font-semibold">{item.title}</p>

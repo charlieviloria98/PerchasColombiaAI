@@ -25,7 +25,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Menú de navegación"
         tabIndex={-1}
-        className="drawer-in absolute inset-y-0 left-0 w-72 bg-surface shadow-modal"
+        className="drawer-in absolute inset-y-0 left-0 w-72 bg-sidebar shadow-modal"
       >
         <div className="absolute right-2 top-2 z-10">
           <IconButton label="Cerrar menú" onClick={onClose}>
@@ -84,7 +84,7 @@ export function AppShell() {
       {isDesktop ? (
         <aside
           aria-label="Menú lateral"
-          className={cn('fixed bottom-0 left-0 z-30 w-66 border-r border-line bg-surface', simulator ? 'top-9' : 'top-0')}
+          className={cn('fixed bottom-0 left-0 z-30 w-66 border-r border-line bg-sidebar', simulator ? 'top-9' : 'top-0')}
         >
           <SidebarContent />
         </aside>
@@ -96,14 +96,14 @@ export function AppShell() {
           id="contenido"
           ref={mainRef}
           tabIndex={-1}
-          className="mx-auto w-full max-w-page px-4 py-6 outline-none sm:px-6 lg:px-8"
+          className="fade-in mx-auto w-full max-w-page px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-10 lg:py-10"
         >
           <Outlet />
         </main>
-        <footer className="mx-auto w-full max-w-page border-t border-line px-4 py-4 text-small text-ink-2 sm:px-6 lg:px-8">
+        <footer className="mx-auto w-full max-w-page px-4 pb-8 pt-2 text-small text-ink-muted sm:px-6 lg:px-10">
           <p>
             {AVISO_PRIVACIDAD_PIE}{' '}
-            <Link to={RUTA_PRIVACIDAD} className="font-semibold text-primary underline">
+            <Link to={RUTA_PRIVACIDAD} className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
               Ver política de privacidad
             </Link>
           </p>

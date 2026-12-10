@@ -29,7 +29,7 @@ export function FormField({ label, hint, error, children, className }: FormField
   const describedBy = [hint ? hintId : null, error ? errId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className={cn('space-y-1', className)}>
-      <label htmlFor={id} className="block text-small font-semibold text-ink">
+      <label htmlFor={id} className="block text-small font-semibold text-ink-2">
         {label}
       </label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
@@ -55,7 +55,10 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
   return (
     <input
       ref={ref}
-      className={cn('field-control aria-[invalid=true]:border-2 aria-[invalid=true]:border-sem-error-fg', className)}
+      className={cn(
+        'field-control aria-[invalid=true]:border-sem-error-fg aria-[invalid=true]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--sem-error-fg)_18%,transparent)]',
+        className,
+      )}
       {...rest}
     />
   );
@@ -66,7 +69,7 @@ export const SelectInput = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HT
   ref,
 ) {
   return (
-    <select ref={ref} className={cn('field-control pr-8', className)} {...rest}>
+    <select ref={ref} className={cn('field-control', className)} {...rest}>
       {children}
     </select>
   );
@@ -92,19 +95,19 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex min-h-touch items-center gap-3 rounded-md disabled:opacity-50"
+      className="group inline-flex min-h-touch items-center gap-3 rounded-md disabled:cursor-not-allowed disabled:opacity-60"
     >
       <span
         aria-hidden="true"
         className={cn(
-          'relative h-7 w-12 rounded-full border-[1.5px] border-line-strong transition-colors duration-fast',
-          checked ? 'bg-primary' : 'bg-surface-3',
+          'relative h-7 w-12 rounded-full border transition-colors duration-base ease-out',
+          checked ? 'border-primary bg-primary' : 'border-line-strong bg-surface-3',
         )}
       >
         <span
           className={cn(
-            'absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-fast',
-            checked ? 'translate-x-6 bg-primary-on' : 'translate-x-0.5 bg-ink-2',
+            'absolute top-[3px] h-5 w-5 rounded-full shadow-soft transition-transform duration-base ease-out',
+            checked ? 'translate-x-[22px] bg-primary-on' : 'translate-x-[3px] bg-ink-muted',
           )}
         />
       </span>

@@ -35,15 +35,30 @@ export function ThemeToggle() {
 function NotificationBell() {
   const q = useResource<{ count: number }>('notifications', '/api/notifications/unread');
   const count = q.data?.count;
-  const text = count === undefined ? 'Notificaciones' : count === 0 ? 'Sin nuevas' : `${count} nuevas`;
+  const text = count === undefined ? 'Notificaciones' : count === 0 ? 'Sin nuevas' : count === 1 ? '1 nueva' : `${count} nuevas`;
   return (
     <Link
       to="/notificaciones"
-      className="inline-flex min-h-touch items-center gap-1.5 rounded-md px-2 text-small font-semibold text-ink hover:bg-surface-3"
+      className="relative inline-flex min-h-touch items-center gap-2 rounded-full px-3 text-small font-semibold text-ink-2 transition-colors duration-fast hover:bg-surface-3 hover:text-ink"
       aria-label={`Notificaciones: ${count === undefined ? 'sin datos' : text}`}
     >
-      <Bell size={20} aria-hidden="true" />
-      {count !== undefined ? <span className={cn('hidden md:inline', count > 0 && 'text-accent')}>{text}</span> : null}
+      <Bell size={19} aria-hidden="true" />
+      {count !== undefined && count > 0 ? (
+        <span
+          aria-hidden="true"
+          className="absolute left-[1.55rem] top-2.5 h-2 w-2 rounded-full bg-accent ring-2 ring-[var(--color-bg)] md:hidden"
+        />
+      ) : null}
+      {count !== undefined ? (
+        <span
+          className={cn(
+            'hidden md:inline-flex',
+            count > 0 && 'items-center rounded-full bg-accent-soft px-2 py-0.5 text-chip text-accent',
+          )}
+        >
+          {text}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -56,11 +71,11 @@ function PendingChip() {
       to="/aprobaciones"
       data-testid="header-pending"
       className={cn(
-        'inline-flex min-h-touch items-center gap-1.5 rounded-md px-2 text-small font-semibold hover:bg-surface-3',
-        pending > 0 ? 'text-accent' : 'text-ink-2',
+        'inline-flex min-h-touch items-center gap-2 rounded-full px-3 text-small font-semibold transition-colors duration-fast hover:bg-surface-3',
+        pending > 0 ? 'text-accent' : 'text-ink-2 hover:text-ink',
       )}
     >
-      <ClipboardCheck size={20} aria-hidden="true" />
+      <ClipboardCheck size={19} aria-hidden="true" />
       <span>
         <span className="max-sm:sr-only">Por aprobar: </span>
         {pending}
@@ -81,7 +96,7 @@ export function Topbar({ simulator, drawerOpen, onOpenMenu }: TopbarProps) {
   return (
     <header
       className={cn(
-        'sticky z-40 flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:px-4',
+        'sticky z-40 flex h-16 items-center gap-1 border-b border-line bg-[color-mix(in_srgb,var(--color-bg)_86%,transparent)] px-3 backdrop-blur-md sm:gap-1.5 sm:px-4 lg:px-8',
         simulator ? 'top-9' : 'top-0',
       )}
     >

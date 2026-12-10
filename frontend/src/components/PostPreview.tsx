@@ -36,7 +36,7 @@ export function PostPreview({
   const ratio = RATIO[net];
   return (
     <div>
-      <div role="tablist" aria-label="Vista previa por red" className="mb-3 flex flex-wrap gap-1">
+      <div role="tablist" aria-label="Vista previa por red" className="mb-4 flex flex-wrap gap-1 rounded-lg bg-surface-3 p-1">
         {NETWORKS.map((n) => (
           <button
             key={n}
@@ -52,8 +52,8 @@ export function PostPreview({
               if (e.key === 'ArrowLeft') setNet(NETWORKS[(i + NETWORKS.length - 1) % NETWORKS.length] as NetworkId);
             }}
             className={cn(
-              'min-h-touch rounded-md px-3 text-small font-semibold',
-              net === n ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-surface-3',
+              'min-h-touch flex-1 whitespace-nowrap rounded-md px-3 text-small font-semibold transition-[background-color,color,box-shadow] duration-fast',
+              net === n ? 'bg-surface text-primary shadow-soft' : 'text-ink-2 hover:text-ink',
             )}
           >
             {NETWORK_LABELS[n]}

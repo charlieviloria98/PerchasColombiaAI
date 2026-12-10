@@ -59,7 +59,7 @@ export function MarkdownLite({ source }: { source: string }) {
         i++;
       }
       blocks.push(
-        <blockquote key={key} className="rounded-md border-l-4 border-sem-aviso-fg bg-sem-aviso-bg p-3 text-small text-sem-aviso-fg">
+        <blockquote key={key} className="rounded-md border border-[color-mix(in_srgb,var(--sem-aviso-fg)_25%,transparent)] bg-sem-aviso-bg px-4 py-3 text-small text-sem-aviso-fg">
           {parts.map((p, k) => (
             <p key={k}>{inline(p, `${key}-${k}`)}</p>
           ))}
