@@ -1,3 +1,6 @@
 node_modules/
 dist/
 *.local
+
+# Caché de compilación incremental de TypeScript
+*.tsbuildinfo
