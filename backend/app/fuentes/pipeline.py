@@ -39,6 +39,11 @@ from app.fuentes.handles import display_account, folder_account
 from app.fuentes.parsers import SourcePost
 from app.fuentes.repository import FuentesConfig, FuentesRepository, load_config
 from app.fuentes.scheduling import find_free_time
+from app.integrations.google.errors import (
+    GoogleNotConnectedError,
+    GoogleReauthRequiredError,
+    GoogleScopeMissingError,
+)
 from app.media.errors import MediaRejectedError
 from app.media.inspector import MediaInfo
 from app.models.content import ContentCategory
@@ -51,6 +56,13 @@ from app.repositories.planning_repository import PlanningRepository
 from app.wiring.media_store import AdaptedMediaStore
 
 logger = logging.getLogger(__name__)
+
+#: Errores de conexión de Google: la pieza espera a la reconexión sin gastar intentos.
+_GOOGLE_UNUSABLE: Final = (
+    GoogleReauthRequiredError,
+    GoogleNotConnectedError,
+    GoogleScopeMissingError,
+)
 
 #: Del más restrictivo al menos (como el planificador): el texto común sale del primero aprobado.
 _RESTRICTIVE_FIRST: Final[tuple[Platform, ...]] = (
@@ -324,6 +336,11 @@ class PiecePipeline:
                 published_at=ctx.publicada or ctx.created_at,
                 path=stored.path,
             )
+        except _GOOGLE_UNUSABLE as exc:
+            # Sin Google utilizable no es un fallo de la pieza: queda como está (sin gastar un
+            # intento) y se reanuda en la próxima lectura, cuando el dueño vuelva a conectar.
+            logger.warning("Fuentes: Google no está conectado; la pieza espera (%s)", exc.code)
+            return ctx.estado
         except Exception:
             logger.warning("Fuentes: no se pudo guardar la pieza en Drive")
             return self._fail(ctx, k.PUB_DOWNLOADED, "drive", "No se pudo guardar en Drive.")

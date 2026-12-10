@@ -68,6 +68,7 @@ from app.planning.ports import (
     no_facts,
 )
 from app.planning.selector import ContentSelector
+from app.planning.style_key import style_key_for
 from app.repositories.planning_repository import PlanningRepository
 from app.services.commercial_calendar_service import CommercialCalendarService
 
@@ -274,7 +275,8 @@ class DeterministicContentPlanner:
         self, ctx: SlotInput, decision: Decision, platforms: Sequence[Platform]
     ) -> tuple[dict[Platform, PlatformCopy], dict[Platform, str]]:
         candidate = decision.candidate
-        key = _category_key(candidate.category_slug)
+        # Estilo deducido del nombre de la carpeta (la categoría no cambia).
+        key = style_key_for(candidate.category_slug)
         if key is None:
             reason = (
                 f"La categoría «{candidate.category_slug}» no tiene un estilo de texto definido; "
