@@ -136,7 +136,7 @@ export function MarkdownLite({ source }: { source: string }) {
     }
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 [overflow-wrap:anywhere]">
       {blocks.map((b, k) => (
         <Fragment key={k}>{b}</Fragment>
       ))}

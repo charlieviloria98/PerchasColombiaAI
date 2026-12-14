@@ -136,7 +136,9 @@ sesión, pulse **Continuar con Google**.
 Administración). Allí crea clientes, da acceso a sus correos, suspende un cliente y pulsa
 **Entrar al panel** para verlo; una franja arriba indica «Viendo como …». Un usuario cliente solo ve
 su propio panel: no ve Conexiones, Respaldos ni Clientes. Agregar o quitar un administrador pide el
-código de confirmación. El menú redondo con sus iniciales (arriba a la derecha) muestra quién está
+código de confirmación. **Cada cliente tiene sus propios datos**: al entrar a su panel verá sus propias
+publicaciones, conexiones y respaldos, vacíos al principio; conecte allí sus cuentas (Google, Composio). El
+número de cada cliente («Cliente n.º 2») se usa con `-Cliente` en los scripts de modo real. El menú redondo con sus iniciales (arriba a la derecha) muestra quién está
 dentro y tiene **Cerrar sesión**.
 
 Si el lanzador dice "Otro programa está usando el puerto", no abre el panel por seguridad: cierre

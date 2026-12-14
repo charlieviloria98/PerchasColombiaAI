@@ -130,6 +130,14 @@ def set_client_state(cliente_id: int, body: EstadoClienteIn, request: Request) -
     service.set_client_state(cliente_id, body.estado, actor=_actor(identity))
     if body.estado == "suspendido":
         _sessions(request).revoke_client(cliente_id)
+    # Etapa 2: un cliente suspendido no sigue publicando (su instancia se detiene ya) y al
+    # reactivarlo su motor vuelve a arrancar.
+    host = getattr(request.app.state, "tenant_host", None)
+    if host is not None:
+        if body.estado == "suspendido":
+            host.request_stop(cliente_id)
+        else:
+            host.request_start(cliente_id)
     found = next((c for c in service.list_clients() if c.id == cliente_id), None)
     if found is None:
         raise NotFoundError("No existe ese cliente.")

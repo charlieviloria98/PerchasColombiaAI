@@ -28,6 +28,8 @@ from app.core.config import get_settings
 from app.core.bootstrap_delivery import FileBootstrapSink
 from app.core.secrets import InMemorySecretStore
 from app.main import create_app
+from app.tenancy.build import build_tenant_host
+from app.tenancy.secrets import FallbackSecretStore
 from app.models.content import MediaFile
 from app.models.enums import MediaType
 from app.integrations.google.constants import KEY_DRIVE_ROOT
@@ -62,10 +64,11 @@ def _make_jpeg(path: Path) -> None:
 
 def main(dist: Path) -> None:
     settings = get_settings()
+    platform_store = InMemorySecretStore()
     app = create_app(
         settings,
         bootstrap_sink=FileBootstrapSink(settings.bootstrap_token_path),
-        secret_store=InMemorySecretStore(),
+        secret_store=platform_store,
         start_automation=True,
         integrations=WiringOptions(start_jobs=False),
     )
@@ -124,7 +127,14 @@ def main(dist: Path) -> None:
         app.add_api_route("/{path:path}", panel, methods=["GET"], include_in_schema=False)
 
     print(f"E2E_SERVIDOR_LISTO puerto={settings.port}", flush=True)
-    uvicorn.run(app, host=settings.host, port=settings.port, log_config=None, access_log=False)
+    # Etapa 2: igual que en producción, cada cliente tiene su propia instancia y base.
+    host = build_tenant_host(
+        app,
+        settings=settings,
+        secret_store_for=lambda _cid: FallbackSecretStore(InMemorySecretStore(), platform_store),
+        integrations=WiringOptions(start_jobs=False),
+    )
+    uvicorn.run(host, host=settings.host, port=settings.port, log_config=None, access_log=False)
 
 
 if __name__ == "__main__":

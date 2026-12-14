@@ -14,6 +14,7 @@ quede sin regla por olvido:
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Final
 
@@ -97,14 +98,22 @@ def needs_client(path: str) -> bool:
 
 
 def authorize(
-    identity: Identity, active_client_id: int | None, path: str, method: str
+    identity: Identity,
+    active_client_id: int | None,
+    path: str,
+    method: str,
+    operational: Collection[int] = OPERATIONAL_CLIENT_IDS,
 ) -> Denial | None:
-    """``None`` si se permite; si no, el rechazo que debe responder el middleware."""
+    """``None`` si se permite; si no, el rechazo que debe responder el middleware.
+
+    ``operational``: clientes cuyos datos sirve ESTA instancia (Etapa 2: cada cliente tiene su
+    propia instancia y su propia base; la de la plataforma sirve a Perchas, el cliente 1).
+    """
     if not identity.is_admin and admin_only(path, method):
         return Denial(403, "solo_administrador", ADMIN_ONLY_MESSAGE)
     if needs_client(path):
         if active_client_id is None:
             return Denial(409, "sin_cliente_activo", NO_CLIENT_MESSAGE)
-        if active_client_id not in OPERATIONAL_CLIENT_IDS:
+        if active_client_id not in operational:
             return Denial(403, "cliente_en_preparacion", PREPARING_MESSAGE)
     return None

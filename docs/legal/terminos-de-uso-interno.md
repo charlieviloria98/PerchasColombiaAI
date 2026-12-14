@@ -1,23 +1,31 @@
 # Condiciones de uso interno de Perchas Colombia AI
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
+> Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
 
-Este documento es para el propietario de Perchas Colombia y los empleados o colaboradores autorizados por él. No es para clientes.
+Este documento es para el propietario de Perchas Colombia (administrador de la plataforma), los empleados o colaboradores autorizados por él y las personas de los **negocios clientes** a los que el administrador dé acceso. No es para los compradores de ningún negocio. [PENDIENTE: el abogado debe redactar el contrato o las condiciones comerciales con cada negocio cliente; este documento no los reemplaza.]
 
 ## 1. Qué es la herramienta
-Una herramienta local que ayuda a preparar, programar y publicar contenido del negocio y a medir resultados. No es un servicio público ni se ofrece a terceros. Es una ayuda: **la responsabilidad por lo que se publica es del negocio**.
+Una herramienta que ayuda a preparar, programar y publicar contenido de un negocio y a medir resultados. Hoy funciona solo en el computador del propietario de Perchas (no es un servicio público abierto: nadie puede registrarse solo). El administrador puede ofrecerla a otros negocios, los «negocios clientes», cada uno con sus datos separados. Es una ayuda: **la responsabilidad por lo que se publica es de cada negocio**.
 
 ## 2. Quién la usa
-Solo el propietario y quienes él autorice por escrito. Quien use la herramienta no debe compartir el equipo, las claves ni la frase de paso de los respaldos.
+Solo las personas cuyo correo registró el administrador, que entran con su cuenta de Google. Quien use la herramienta no debe compartir su cuenta, el equipo, las claves ni la frase de paso de los respaldos.
+
+## 2A. Negocios clientes
+- Cada negocio cliente ve y maneja solo la información de su negocio: su propio contenido, su propia cuenta de Google Drive y su propia cuenta de Composio para Instagram y Facebook.
+- El administrador de la plataforma puede entrar al panel de cada negocio cliente para configurarlo, darle soporte y supervisarlo.
+- Salvo que el negocio registre su propia clave, los textos del negocio se redactan con la inteligencia artificial (Claude, de Anthropic) usando la cuenta de Perchas, y el negocio conecta su Google por medio de la aplicación de Google de Perchas (ver la política de privacidad, sección 4C).
+- Todo lo que dicen estas condiciones sobre aprobar, revisar y responder por el contenido aplica a cada negocio cliente respecto de lo que publica en sus propias redes.
+- El administrador puede suspender a un negocio cliente; mientras esté suspendido, sus personas no pueden entrar y sus datos se conservan. Para terminar y borrar sus datos, el negocio debe pedirlo por escrito (ver la política de privacidad, sección 4C).
+- El negocio cliente debe avisar al administrador cuando una de sus personas deje de trabajar allí, para que se borre su acceso.
 
 ## 3. Aprobación obligatoria
-- Ninguna publicación sale sin aprobación expresa del propietario en el panel. No se debe desactivar esta función; si el propietario la desactiva, asume toda la responsabilidad.
+- Ninguna publicación sale sin aprobación expresa en el panel del negocio (del propietario o, en un negocio cliente, de quien ese negocio autorice). No se debe desactivar esta función; quien la desactive asume toda la responsabilidad.
 - Antes de aprobar, lea la vista previa completa: texto, imagen o video, red y fecha.
 - Si algo cambia después (texto, archivo, promoción vencida), debe aprobarse de nuevo.
 
 ## 4. Responsabilidad sobre el contenido
-El propietario responde por todo lo que se publique con su aprobación, incluso si lo redactó la IA. Debe verificar que sea verdadero, legal y que no infrinja derechos de terceros.
+Cada negocio (Perchas o el negocio cliente) responde por todo lo que se publique en sus redes con su aprobación, incluso si lo redactó la IA. Debe verificar que sea verdadero, legal y que no infrinja derechos de terceros.
 
 ## 5. Publicidad veraz
 Conforme al Estatuto del Consumidor (Ley 1480 de 2011) y las guías de la SIC sobre publicidad (verificar vigencia):
@@ -35,7 +43,7 @@ Conforme al Estatuto del Consumidor (Ley 1480 de 2011) y las guías de la SIC so
 - Los recomendaciones de la IA son ideas, no garantías; correlación no es causalidad.
 
 ## 7. Datos personales: prohibiciones
-- **Prohibido subir a la carpeta de contenido de Drive (o escribir en la herramienta) datos de clientes:** nombres, cédulas, teléfonos, direcciones, pedidos, chats, capturas de pantalla con datos personales, listas de contactos.
+- **Prohibido subir a la carpeta de contenido de Drive (o escribir en la herramienta) datos de los compradores del negocio:** nombres, cédulas, teléfonos, direcciones, pedidos, chats, capturas de pantalla con datos personales, listas de contactos.
 - Antes de publicar una foto de una persona, tenga su autorización escrita (de sus representantes legales si es menor). Evite fotos de clientes con nombre o dotación identificable de otra empresa sin permiso.
 - No subir contenido que muestre logos o dotaciones de clientes sin su autorización.
 - Si por error se subieron datos personales, retírelos de Drive y avise al propietario de inmediato.
@@ -55,7 +63,7 @@ Agregado en la versión 0.2 — 2026-12-01.
 - Publicar contenido ajeno sin crédito puede infringir las normas de Meta y TikTok y los derechos de autor (Ley 23 de 1982, verificar vigencia), aunque haya permiso. El propietario asume ese riesgo (ver `cumplimiento-plataformas.md` §8).
 
 ## 9. Credenciales y respaldos
-- La clave de Composio y los accesos a Google se escriben solo en el panel. Nunca en chats, correos ni documentos.
+- La clave de Composio y los accesos a Google se escriben solo en el panel. Nunca en chats, correos ni documentos. Cada negocio usa sus propias claves; nunca use las de otro negocio.
 - Guarde la frase de paso de los respaldos en un lugar seguro: sin ella no se pueden recuperar.
 - Active contraseña de Windows y cifrado de disco (BitLocker) en el equipo.
 

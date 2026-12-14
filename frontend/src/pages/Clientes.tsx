@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FormField, TextInput } from '../components/ui/FormField';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
 import { useToast } from '../components/ui/Toast';
+import { AVISO_CREAR_CLIENTE } from '../legal/avisos';
 import { cn, formatDateTime } from '../lib/format';
 
 type Pending =
@@ -236,10 +237,11 @@ export default function Clientes() {
       />
 
       <Card title="Nuevo cliente" className="mb-6">
+        <p className="mb-4 max-w-prose text-small text-ink-2">{AVISO_CREAR_CLIENTE}</p>
         <form onSubmit={(e) => void createClient(e)} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" aria-label="Crear cliente">
           <FormField
             label="Nombre del negocio"
-            hint="Mientras se separan los datos por cliente (Etapa 2), un cliente nuevo queda «en preparación»."
+            hint="Cada cliente tiene sus propios datos, conexiones, claves y respaldos. Después entre a su panel y conecte sus cuentas."
             error={nuevoError}
           >
             {(p) => <TextInput {...p} value={nuevo} onChange={(e) => setNuevo(e.target.value)} maxLength={120} />}
@@ -273,10 +275,11 @@ export default function Clientes() {
                         <h2 id={`cliente-${client.id}`} className="text-h3 font-semibold text-ink">
                           {client.nombre}
                         </h2>
+                        <p className="text-small text-ink-muted">Cliente n.º {client.id}</p>
                         <div className="mt-1 flex flex-wrap gap-2">
                           <Chip tone={suspended ? 'off' : 'ok'}>{suspended ? 'Suspendido' : 'Activo'}</Chip>
                           <Chip tone={client.operativo ? 'ok' : 'info'}>
-                            {client.operativo ? 'Panel con datos' : 'En preparación'}
+                            {client.operativo ? 'Datos propios' : 'En preparación'}
                           </Chip>
                         </div>
                       </div>

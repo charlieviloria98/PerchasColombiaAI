@@ -136,6 +136,17 @@ class OAuthStateStore:
             found[1].code = code
             return True
 
+    def owns(self, state: str | None) -> bool:
+        """True si este almacén emitió ese ``state`` y sigue vigente. No lo modifica.
+
+        Etapa 2: la vuelta de Google llega sin cookie de sesión; el anfitrión multicliente la
+        envía a la instancia del cliente que inició la conexión.
+        """
+        now = self._clock.now()
+        with self._lock:
+            self._purge(now)
+            return self._lookup(state) is not None
+
     def consume(self, state: str | None, session_ref: str | None) -> OAuthState:
         """Valida y QUEMA el state. Rechaza desconocido, reutilizado, caducado o de otra sesión."""
         now = self._clock.now()

@@ -103,6 +103,13 @@ class AccountsService:
         self._clock = clock
         self._audit_key = audit_key
         self._operational = operational_ids
+        #: Etapa 2: con el anfitrión multicliente cada cliente tiene su propia instancia y base,
+        #: así que todos tienen panel. Sin anfitrión (pruebas o un solo cliente), solo Perchas.
+        self.serves_all_clients = False
+
+    def is_operational(self, client_id: int) -> bool:
+        """True si el panel de ese cliente tiene datos propios (puede operarse)."""
+        return self.serves_all_clients or client_id in self._operational
 
     def _audit(
         self,
@@ -191,6 +198,20 @@ class AccountsService:
                 db.expunge(client)
             return client
 
+    def client_ids(self) -> list[int]:
+        """Ids de todos los clientes (activos o suspendidos): cada uno tiene su instancia."""
+        with self._factory() as db:
+            return list(db.scalars(select(Cliente.id).order_by(Cliente.id)).all())
+
+    def active_client_ids(self) -> list[int]:
+        """Ids de los clientes activos: solo ellos tienen instancia en marcha (Etapa 2)."""
+        with self._factory() as db:
+            return list(
+                db.scalars(
+                    select(Cliente.id).where(Cliente.estado == ESTADO_ACTIVO).order_by(Cliente.id)
+                ).all()
+            )
+
     def list_clients(self) -> list[ClientView]:
         with self._factory() as db:
             clients = db.scalars(select(Cliente).order_by(Cliente.id)).all()
@@ -206,7 +227,7 @@ class AccountsService:
                     id=c.id,
                     nombre=c.nombre,
                     estado=c.estado,
-                    operativo=c.id in self._operational,
+                    operativo=self.is_operational(c.id),
                     usuarios=by_client.get(c.id, []),
                 )
                 for c in clients
@@ -250,7 +271,7 @@ class AccountsService:
                 id=client.id,
                 nombre=client.nombre,
                 estado=client.estado,
-                operativo=client.id in self._operational,
+                operativo=self.is_operational(client.id),
                 usuarios=[],
             )
 

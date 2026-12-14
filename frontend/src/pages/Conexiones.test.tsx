@@ -193,3 +193,21 @@ describe('Conexiones: Composio', () => {
     expect(await screen.findByText('Elimine la clave en Composio.')).toBeInTheDocument();
   });
 });
+
+describe('Conexiones: multicliente', () => {
+  const me = (id: number, nombre: string) =>
+    ok({ usuario: { correo: 'a@b.co', nombre: null, rol: 'admin' }, cliente_activo: { id, nombre, estado: 'activo', operativo: true }, clientes: [] });
+
+  it('en el panel de otro negocio avisa que las conexiones son de ese negocio', async () => {
+    stubApi(base({ 'GET /api/auth/me': me(2, 'Tienda') }));
+    renderWithProviders(<Conexiones />);
+    expect(await screen.findByText(/Estas conexiones son de este negocio/)).toBeInTheDocument();
+  });
+
+  it('en Perchas no muestra ese aviso', async () => {
+    stubApi(base({ 'GET /api/auth/me': me(1, 'Perchas Colombia') }));
+    renderWithProviders(<Conexiones />);
+    await screen.findByRole('heading', { name: 'Conexiones' });
+    await waitFor(() => expect(screen.queryByText(/Estas conexiones son de este negocio/)).not.toBeInTheDocument());
+  });
+});

@@ -102,6 +102,8 @@ class WiringOptions:
     media_ttl: timedelta = DEFAULT_TTL
     #: ``False`` no arranca los schedulers propios (el sondeo de Google, mantenimiento, analítica).
     start_jobs: bool = True
+    #: Etapa 2: la instancia de un cliente usa el código de confirmación de la plataforma.
+    shared_confirmation: ConfirmationService | None = None
 
 
 class Wiring:
@@ -126,7 +128,7 @@ class Wiring:
         app = self.app
         opts = self.options
         settings = app.state.settings
-        self.confirmation = ConfirmationService(
+        self.confirmation = opts.shared_confirmation or ConfirmationService(
             app.state.clock,
             opts.code_sink,
             session_factory=app.state.session_factory,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from dataclasses import replace
 
 import uvicorn
 from fastapi import FastAPI
@@ -50,6 +51,9 @@ from app.models.enums import Platform
 from app.schemas.settings import IaConfig
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
+from app.tenancy.build import build_tenant_host
+from app.tenancy.context import TenantContext
+from app.tenancy.secrets import keyring_store_for_client
 from app.wiring.install import Wiring, WiringOptions
 
 logger = logging.getLogger(__name__)
@@ -67,6 +71,7 @@ def create_app(
     secret_store: SecretStore | None = None,
     start_automation: bool = False,
     integrations: WiringOptions | None = None,
+    tenant: TenantContext | None = None,
 ) -> FastAPI:
     """Fábrica de la aplicación. Importar este módulo no tiene efectos secundarios.
 
@@ -79,20 +84,26 @@ def create_app(
     Con ``integrations`` (producción: ``WiringOptions()``) se conectan Google, Composio, el
     planificador, las aprobaciones, la analítica y el código de confirmación (``app.wiring``);
     requiere ``secret_store``. Sin él la aplicación queda como antes (módulos sin conectar).
+    Con ``tenant`` (Etapa 2) la app es la instancia de UN cliente: usa las sesiones, la clave
+    CSRF, el código de confirmación y las cuentas de la plataforma, solo sirve a ese cliente y
+    no toca el registro (logging) ni cierra las sesiones de la plataforma al detenerse.
     """
     settings = settings or get_settings()
     settings.ensure_dirs()
     engine = create_db_engine(settings.db_path)
     app_clock = clock or SystemClock()
-    csrf_key = generate_csrf_token()
-    sessions = SessionStore(csrf_key, app_clock)
+    csrf_key = tenant.csrf_key if tenant is not None else generate_csrf_token()
+    sessions = tenant.sessions if tenant is not None else SessionStore(csrf_key, app_clock)
+    if tenant is not None and integrations is not None:
+        integrations = replace(integrations, shared_confirmation=tenant.confirmation)
     bootstrap_store = BootstrapTokenStore(app_clock)
     if integrations is not None and secret_store is None:
         raise ValueError("Las integraciones necesitan un almacén de secretos (secret_store).")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        setup_logging(settings.logs_dir)
+        if tenant is None:
+            setup_logging(settings.logs_dir)
         logger.info("Iniciando Perchas Colombia AI", extra={"version": __version__})
         upgrade_to_head(engine)
         if secret_store is not None:
@@ -133,12 +144,14 @@ def create_app(
                 await run_in_threadpool(wiring.stop_jobs)
             await run_in_threadpool(app.state.automation.shutdown)
             logger.info("Deteniendo Perchas Colombia AI")
-            sessions.revoke_all()
+            if tenant is None:
+                sessions.revoke_all()
             if isinstance(bootstrap_sink, FileBootstrapSink):
                 with suppress(OSError):
                     bootstrap_sink.remove()
             engine.dispose()
-            teardown_logging()
+            if tenant is None:
+                teardown_logging()
 
     app = FastAPI(
         title="Perchas Colombia AI",
@@ -167,6 +180,12 @@ def create_app(
     )
     app.state.login_flows = LoginFlowStore(app_clock)
     app.state.login_http_factory = auth_api.default_login_http
+    if tenant is not None:
+        # Solo sirve a su cliente; las cuentas son las de la plataforma (p. ej. al restaurar).
+        served = frozenset({tenant.client_id})
+        app.state.client_id = tenant.client_id
+        app.state.operational_client_ids = lambda: served
+        app.state.accounts = tenant.accounts
     wiring: Wiring | None = None
     real_publishers: dict[Platform, PublisherPort] | None = None
     if integrations is not None and secret_store is not None:
@@ -249,16 +268,24 @@ def run() -> None:
     if report.broad:
         raise SystemExit(acl_problem_message(report, settings.data_dir))
     warn_unknown_trustees(report, settings.data_dir)  # B-09
+    platform_store = KeyringSecretStore()
     app = create_app(
         settings,
         bootstrap_sink=FileBootstrapSink(settings.bootstrap_token_path),
-        secret_store=KeyringSecretStore(),
+        secret_store=platform_store,
         start_automation=True,
+        integrations=WiringOptions(),
+    )
+    # Etapa 2: cada cliente distinto de Perchas tiene su propia instancia, base y secretos.
+    host = build_tenant_host(
+        app,
+        settings=settings,
+        secret_store_for=lambda client_id: keyring_store_for_client(client_id, platform_store),
         integrations=WiringOptions(),
     )
     sock = bind_exclusive_socket(settings.host, settings.port)  # F1-06
     config = uvicorn.Config(
-        app,
+        host,
         host=settings.host,
         port=settings.port,
         log_config=None,

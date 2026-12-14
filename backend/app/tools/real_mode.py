@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import socket
+import sqlite3
 import sys
 from collections.abc import Callable, Sequence
 
@@ -21,9 +22,12 @@ from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
 from app.core.real_mode import NETWORKS, RealModeService
 from app.core.secrets import KeyringSecretStore, SecretStore
+from app.models.accounts import CLIENTE_PERCHAS_ID
 from app.models.enums import Platform
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
+from app.tenancy.context import client_data_dir
+from app.tenancy.secrets import client_service_name
 
 ACTOR = "propietario-local"
 
@@ -61,6 +65,20 @@ def _print_status(service: RealModeService, out: Callable[[str], None]) -> None:
         out(f"  {net}: {text}")
 
 
+def _client_exists(settings: Settings, client_id: int) -> bool:
+    """El cliente existe en la base de la plataforma (sin crearla ni migrarla)."""
+    if not settings.db_path.exists():
+        return False
+    con = sqlite3.connect(f"file:{settings.db_path.as_posix()}?mode=ro", uri=True)
+    try:
+        row = con.execute("SELECT 1 FROM clientes WHERE id = ?", (client_id,)).fetchone()
+    except sqlite3.Error:
+        return False
+    finally:
+        con.close()
+    return row is not None
+
+
 def run(
     argv: Sequence[str],
     *,
@@ -74,12 +92,26 @@ def run(
     parser = argparse.ArgumentParser(prog="real_mode", add_help=True)
     parser.add_argument("action", choices=("activate", "deactivate", "status"))
     parser.add_argument("--red", choices=NETWORKS)
+    parser.add_argument("--cliente", type=int, default=CLIENTE_PERCHAS_ID)
     args = parser.parse_args(list(argv))
     if args.action != "status" and not args.red:
         out("Indique la red con --red (facebook, instagram, whatsapp o tiktok).")
         return 2
 
     settings = settings or get_settings()
+    if args.cliente < 1:
+        out("El número de cliente no es válido.")
+        return 2
+    if args.cliente != CLIENTE_PERCHAS_ID:
+        if not _client_exists(settings, args.cliente):
+            out(f"No existe el cliente {args.cliente}. Revise el número en la pantalla Clientes.")
+            return 2
+        # Etapa 2: cada cliente tiene su carpeta de datos y su espacio de secretos.
+        settings = settings.model_copy(
+            update={"data_dir": client_data_dir(settings.data_dir, args.cliente)}
+        )
+        if secret_store is None:
+            secret_store = KeyringSecretStore(service=client_service_name(args.cliente))
     if args.action in ("activate", "deactivate") and not app_closed(settings):
         out("Perchas está abierta. Ciérrela (Ctrl+C en su ventana) y vuelva a ejecutar esto.")
         return 3

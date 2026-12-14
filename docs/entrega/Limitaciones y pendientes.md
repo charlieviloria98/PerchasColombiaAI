@@ -36,8 +36,8 @@ paso 9). La cinta amarilla **SIMULADOR** desaparece solo cuando alguna red está
 - **No genera imágenes, videos ni precios.** La IA solo escribe texto, y solo con datos del documento
   maestro aprobado.
 - **No lee ni visita sitios de competidores.** Solo guarda lo que usted anota.
-- **No tiene usuarios ni contraseñas.** Funciona solo en su computador. No se puede abrir desde el
-  celular ni desde otra máquina.
+- **No tiene contraseñas** (se entra con Google, solo con correos autorizados). Funciona solo en su
+  computador. No se puede abrir desde el celular ni desde otra máquina.
 - **No publica si el computador está apagado o la app cerrada.**
 - **No recibe notificaciones por correo.** Los avisos son solo dentro del panel.
 - **No publica sin su aprobación** (salvo que usted desactive esa protección, no recomendado).
@@ -140,19 +140,40 @@ Deben verificarse con la documentación oficial antes de activar el modo real.
   tienen pantalla (pendiente P-37).
 - **Publicación manual:** no muestra aún los límites de caracteres de cada red en el campo de texto.
 
-### Login y clientes (Etapa 1, 14/12/2026)
+### Login y clientes (Etapas 1 y 2, 14/12/2026)
 
-- **Clientes nuevos quedan «En preparación»:** solo Perchas Colombia (cliente 1) tiene panel con datos
-  hasta que se separen los datos por cliente (Etapa 2).
+- **Cada cliente tiene sus propios datos** (Etapa 2): carpeta `%LOCALAPPDATA%\PerchasColombiaAI\clientes\<n.º>`
+  con su base, respaldos, medios y motor de automatización, y sus propias claves en el Administrador de
+  credenciales (`PerchasColombiaAI.cliente-<n.º>`). Perchas Colombia (cliente 1) sigue en la carpeta de
+  siempre. Un cliente **hereda** de la plataforma solo la app OAuth de Google y la clave de Claude; Composio,
+  la cuenta de Google conectada y la clave de auditoría son siempre propias.
+- **Modo real y pausa por cliente:** `Activar-ModoReal.ps1 -Red facebook -Cliente <n.º>` (el número sale
+  en la pantalla Clientes; sin `-Cliente` es Perchas). `Pausar-Perchas.ps1` pausa a **todos** los clientes.
+- Cada cliente consume memoria y CPU (tiene su propio motor): pensado para pocos clientes por equipo.
 - **Respaldos anteriores a la actualización del login no se pueden restaurar** después de actualizar,
   porque la restauración exige el mismo esquema. **Haga un respaldo nuevo justo después de actualizar.**
 - Al restaurar un respaldo se restauran también los usuarios y clientes de ese momento; Perchas cierra
   las sesiones de quien ya no esté habilitado en la base restaurada.
 - Las sesiones viven en memoria: al reiniciar Perchas hay que volver a entrar con Google.
-- **La política de privacidad pública (v1.0) todavía no menciona el inicio de sesión con Google.** El
-  dueño debe publicar la v1.1 en `perchas-colombia-legal` (borrador en `docs/legal`) antes de dar
-  acceso a personas de otros negocios. Revisar también la pantalla de consentimiento de OAuth en
-  Google Cloud (permisos `openid`, `email`, `profile`).
+- **La política de privacidad pública (v1.0) todavía no menciona el inicio de sesión con Google ni los
+  negocios clientes.** El dueño debe publicar la v1.1 en `perchas-colombia-legal` con las secciones 4B
+  y 4C del borrador 0.5 (`docs/legal/politica-de-privacidad.md`) antes de dar acceso a personas de
+  otros negocios. Revisar también la pantalla de consentimiento de OAuth en Google Cloud (permisos
+  `openid`, `email`, `profile`).
+- **Textos legales del multicliente (borrador 0.5, 14/12/2026):** la política dice que los datos de cada
+  negocio están separados, que el administrador puede entrar a su panel y que sus textos van a Claude
+  con la cuenta de Perchas. Pendientes:
+  - **No hay opción para borrar un negocio cliente** (solo suspender). Si un negocio termina y pide
+    borrar sus datos, hay que borrar a mano su carpeta y sus credenciales (`PerchasColombiaAI.cliente-<n.º>`).
+  - **Google:** los negocios clientes conectan su Drive con la aplicación de Google de Perchas, que pide
+    `drive.readonly` (permiso restringido). Para cuentas de otras personas, en modo «Pruebas» cada cuenta
+    debe agregarse como usuario de prueba y la conexión caduca cada 7 días; para producción Google exige
+    verificar la aplicación y, por el permiso restringido, una evaluación de seguridad. La decisión
+    ADR-008 («app no verificada» aceptada) se tomó para uso propio y debe revisarse.
+  - **Anthropic:** confirmar que las condiciones comerciales de la cuenta de Perchas permiten procesar
+    contenido de otros negocios y quién paga ese consumo.
+  - **Contrato con cada negocio cliente** (servicio, responsabilidades y, si aplica, encargo del
+    tratamiento de datos): debe redactarlo un abogado.
 - Personas de otros negocios: el programa solo escucha en este equipo (127.0.0.1); el acceso remoto
   llega con la Etapa 3 (servidor).
 
@@ -216,7 +237,8 @@ Estos riesgos ya están analizados en el modelo de amenazas y se aceptan al usar
 6. **Composio es un tercero de confianza**: guarda el acceso a Instagram y Facebook y un registro de
    cada acción por **1 año** (con el texto publicado). Tuvo un incidente de seguridad en mayo de 2026.
    Se reduce con el proyecto exclusivo, la clave de alcance mínimo y la posibilidad de revocar.
-7. **Anthropic (Claude) recibe el texto del negocio y promedios**, nunca datos de clientes.
+7. **Anthropic (Claude) recibe el texto del negocio y promedios**, nunca datos de compradores. El texto
+   de los negocios clientes también se envía con la cuenta de Perchas, salvo que registren su propia clave.
 8. **Dependencia de servicios externos:** si Google, Composio o Anthropic fallan o cambian sus
    condiciones, la app deja de funcionar total o parcialmente.
 9. **Un solo computador:** si se daña y no hay respaldo, se pierde el historial.

@@ -2,9 +2,9 @@
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
 > **Última actualización: 14 de diciembre de 2026.**
-> Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+> Versión 0.5 — 2026-12-14 (agrega la sección 4C «Negocios clientes de la plataforma»: datos y conexiones separados por negocio, uso compartido de la aplicación de Google y de la cuenta de Anthropic de Perchas, acceso del administrador al panel de cada negocio, suspensión y borrado; ajusta las secciones 3, 4, 4B, 7, 9, 10 y 13). Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
 >
-> **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan. **[PENDIENTE: la versión pública 1.0 todavía no incluye el inicio de sesión con Google (sección 4B); debe publicarse una versión 1.1 antes de habilitar el acceso a otras personas.]**
+> **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan. **[PENDIENTE: la versión pública 1.0 todavía no incluye el inicio de sesión con Google (sección 4B); debe publicarse una versión 1.1 antes de habilitar el acceso a otras personas. Esa versión 1.1 debe incluir también la sección 4C (negocios clientes).]**
 
 ## 1. Responsable del tratamiento
 
@@ -31,13 +31,15 @@ Actividad: bordados, estampados y dotaciones, en Barranquilla, Colombia.
 
 Perchas Colombia usa una herramienta propia, **Perchas Colombia AI**, que corre en el computador del propietario (no es un sitio ni una aplicación pública) para preparar, aprobar y publicar contenido del negocio en redes sociales. **Por diseño, la herramienta no recoge datos de los compradores del negocio**: no tiene formularios para compradores, no guarda teléfonos, cédulas, direcciones ni historiales de compra, y no recibe mensajes de compradores.
 
-**Usuarios de la plataforma.** El administrador de la plataforma puede dar acceso a otras personas: empleados de Perchas y personas de otros negocios (en esta política, «clientes de la plataforma» o simplemente «clientes»). Cada persona entra con su cuenta de Google, solo si el administrador registró antes su correo. Los datos de esas cuentas de acceso se explican en la sección 4B.
+**Usuarios de la plataforma.** El administrador de la plataforma puede dar acceso a otras personas: empleados de Perchas y personas de otros negocios (en esta política, «clientes de la plataforma» o simplemente «clientes»). Cada persona entra con su cuenta de Google, solo si el administrador registró antes su correo. Los datos de esas cuentas de acceso se explican en la sección 4B. Cada negocio cliente tiene sus datos y sus conexiones separados de los demás; lo que comparte con Perchas y lo que puede ver el administrador se explica en la sección 4C.
 
 Además, con la función **«Fuentes autorizadas»**, la herramienta trata algunos datos de **terceros que no son clientes**: familiares, personas o negocios que autorizaron al propietario a usar las fotos y videos públicos de sus cuentas de Instagram, Facebook o TikTok (ver secciones 4, 6, 8 y 10).
 
 Esta política explica cómo se tratan los pocos datos personales que sí pueden aparecer, para ser transparentes y poder publicarla en la página del negocio o ante las redes sociales si se pide una URL de política de privacidad.
 
 ## 4. Datos que se tratan
+
+En esta tabla y en las secciones 4A, 5 y 7, cuando se habla del «propietario», de «su Drive» o de «sus redes», lo mismo vale para cada negocio cliente respecto de sus propios datos, su propia cuenta de Google y su propia cuenta de Composio (ver sección 4C).
 
 | Dato | De quién | Dónde queda | Para qué |
 |---|---|---|---|
@@ -104,13 +106,31 @@ Frase obligatoria publicada: «El uso que Perchas Colombia AI hace de la informa
 
 **Finalidad.** Permitir la entrada solo a personas autorizadas, mostrar a cada persona solo la información de su negocio, y llevar un registro de seguridad de quién entró y cuándo. Estos datos no se usan para publicidad, perfiles ni contacto comercial, y no se envían a la IA, a Composio ni a otros proveedores.
 
-**Quién los ve.** Los administradores de la plataforma ven la lista de usuarios (correo, nombre, rol, negocio, estado y último acceso). Las personas de un negocio cliente no ven los usuarios de otros negocios.
+**Quién los ve.** Los administradores de la plataforma ven la lista de usuarios (correo, nombre, rol, negocio, estado y último acceso). Las personas de un negocio cliente no ven los usuarios de otros negocios. El administrador también puede entrar al panel de cada negocio cliente (sección 4C).
 
 **Base de legitimación.** Ver sección 6.
 
 **Conservación y borrado.** Los datos de la cuenta de acceso se conservan **mientras el acceso esté vigente**. Si el administrador **suspende** el acceso de la persona o de su negocio, los datos se conservan para poder reactivarlo, pero la persona no puede entrar. Cuando el administrador **borra** el acceso, se elimina el registro del usuario (correo, nombre, rol, negocio, identificador de Google y último acceso). El registro de auditoría se **conserva sin correo**, solo con el número interno, porque está encadenado para detectar alteraciones y sirve como prueba de seguridad. Las copias de respaldo hechas antes del borrado pueden contener todavía esos datos hasta que el propietario las borre (sección 10).
 
 **Derechos.** Cada usuario puede pedir conocer, corregir o borrar sus datos de acceso, o retirar su autorización, como se explica en la sección 8.
+
+## 4C. Negocios clientes de la plataforma
+
+**Datos separados.** Cada negocio cliente tiene sus propios datos, aparte de los de Perchas y de los de los demás clientes: su base de datos, sus respaldos, sus fotos y videos de trabajo y sus registros quedan en una carpeta propia. Las personas de un negocio cliente solo ven la información de su negocio.
+
+**Conexiones propias.** Cada negocio conecta su propia cuenta de Google Drive (y, si quiere, Calendar) y su propia cuenta de Composio para Instagram y Facebook. Esos accesos se guardan cifrados en el Administrador de credenciales de Windows, separados por negocio, y nunca se usan para leer el Drive ni publicar en las redes de otro negocio.
+
+**Lo que se comparte con Perchas:**
+- **La aplicación de Google de Perchas.** Al conectar su Drive, el negocio da permiso en Google a la aplicación de Perchas Colombia AI. Se aplican los mismos alcances y compromisos de la sección 4A.
+- **La cuenta de Perchas en Anthropic (Claude).** Salvo que el negocio registre su propia clave, los textos de ese negocio que se envían a la IA (sección 4A) viajan con la cuenta y la clave de Perchas. Es decir, Anthropic los recibe como cliente de Perchas, con las mismas condiciones de la sección 7.
+
+**Acceso del administrador.** El administrador de la plataforma (el propietario de Perchas) puede entrar al panel de cada negocio cliente y ver y gestionar la información de ese negocio (contenido, textos, publicaciones, métricas y estado de las conexiones), para configurar el servicio, dar soporte y supervisarlo. No ve las claves guardadas. Las personas de un negocio cliente no pueden ver otros negocios.
+
+**Dónde está todo.** Por ahora la herramienta funciona solo en el computador del propietario de Perchas, sin servidor público. Por eso los datos y los accesos guardados de cada negocio cliente quedan en ese computador.
+
+**Suspensión y fin del servicio.** Si el administrador suspende a un negocio, sus personas ya no pueden entrar y se cierran sus sesiones, pero sus datos y conexiones se conservan para poder reactivarlo. Hoy la herramienta no tiene una opción para borrar por completo a un negocio cliente: si el negocio termina y pide borrar sus datos, debe escribir al correo de la sección 1; el propietario borrará a mano su carpeta y sus accesos guardados y le confirmará lo hecho. El negocio también puede quitar el permiso de Google en https://myaccount.google.com/permissions y borrar su clave en Composio. [PENDIENTE desarrollo: opción para borrar un negocio cliente con todos sus datos, respaldos y accesos.]
+
+**Quién responde por los datos de cada negocio.** Cada negocio cliente responde por el contenido que sube y por los datos personales que haya en él (por ejemplo, personas en sus fotos, editores de su documento maestro o sus propias fuentes autorizadas), y debe tener las autorizaciones necesarias. Perchas trata esos datos solo para prestarle el servicio. [PENDIENTE: el abogado debe definir si Perchas actúa como encargado del tratamiento de los datos de cada negocio cliente y redactar el contrato o las condiciones con cada negocio (Ley 1581, art. 25; Decreto 1377, art. 25, verificar vigencia).]
 
 ## 5. Finalidades
 
@@ -138,8 +158,8 @@ La herramienta utiliza proveedores que pueden tratar datos **fuera de Colombia**
 | Proveedor | Qué recibe | Notas |
 |---|---|---|
 | Google (Drive, Calendar) | Archivos de contenido del negocio, eventos del calendario dedicado, datos de la cuenta y las copias de las fuentes autorizadas en la carpeta «Fuentes autorizadas» | Acceso con OAuth directo desde el equipo del propietario; alcances `drive.readonly`, `drive.file` y, opcional, `calendar.app.created` (ver 4A): leer Drive, crear y editar solo sus propias carpetas y archivos, y escribir solo en el calendario "Perchas – Publicaciones" |
-| Google (inicio de sesión) | La solicitud de inicio de sesión de la persona. Google, a su vez, entrega a Perchas el identificador, el correo, si está verificado y el nombre (sección 4B) | Alcances `openid`, `email` y `profile`. Perchas no envía a Google la lista de correos autorizados ni otros datos de la plataforma |
-| Anthropic (API de Claude) | Textos del negocio (incluidos los datos aprobados del documento maestro, ver 4A) y promedios de métricas necesarios para redactar o recomendar. Nunca archivos de Drive, correos de editores ni datos de las cuentas de acceso. En fuentes autorizadas, hasta 500 caracteres del texto original de la publicación, solo como referencia para no copiarlo | Sin datos de compradores. No recibe el nombre de la cuenta ni el de quien dio el permiso. Verificar vigencia de sus condiciones de retención y uso de datos |
+| Google (inicio de sesión) | La solicitud de inicio de sesión de la persona. Google, a su vez, entrega a Perchas el identificador, el correo, si está verificado y el nombre (sección 4B) | Alcances `openid`, `email` y `profile`. Perchas no envía a Google la lista de correos autorizados ni otros datos de la plataforma. Los negocios clientes usan la misma aplicación de Google de Perchas, cada uno con su propia cuenta (sección 4C) |
+| Anthropic (API de Claude) | Textos del negocio (incluidos los datos aprobados del documento maestro, ver 4A) y promedios de métricas necesarios para redactar o recomendar. Nunca archivos de Drive, correos de editores ni datos de las cuentas de acceso. En fuentes autorizadas, hasta 500 caracteres del texto original de la publicación, solo como referencia para no copiarlo | Sin datos de compradores. No recibe el nombre de la cuenta ni el de quien dio el permiso. Los textos de los negocios clientes se envían con la cuenta de Perchas, salvo que el negocio registre su propia clave (sección 4C). Verificar vigencia de sus condiciones de retención y uso de datos |
 | Composio (EE. UU.) | Texto de la publicación, nombre del archivo, la foto o video (almacenamiento temporal de unas 24 horas), y el acceso a Instagram y Facebook. En fuentes autorizadas, el nombre de la cuenta o el enlace de la página que se va a leer, y la respuesta con las publicaciones públicas | Guarda registros de cada acción por hasta 1 año, incluido el texto enviado; esos registros pueden incluir el nombre de la cuenta leída y lo que devolvió. Informó un incidente de seguridad en mayo de 2026; se usa un proyecto exclusivo y una clave de alcance mínimo, revocables |
 | ScrapeCreators (servicio externo, por medio de Composio) | El nombre de la cuenta o el enlace de la página que se va a leer | Lee las publicaciones públicas de esa cuenta y devuelve los enlaces a las fotos y videos. [PENDIENTE: verificar país, términos, retención de datos y si actúa como encargado] |
 | Meta (Instagram y Facebook) | Las publicaciones que se hacen y las métricas que devuelve. La herramienta descarga desde los servidores públicos de Meta las fotos y videos de las fuentes autorizadas | Sujeto a los términos y políticas de Meta |
@@ -187,6 +207,7 @@ La herramienta conserva el registro de que la cuenta fue autorizada y luego quit
 - No hay contraseñas de usuario: se entra con Google y solo con correos autorizados. Si el correo de Google no está verificado, o si el correo pasó a otra cuenta de Google, no se permite la entrada.
 - El inicio de sesión usa protecciones del estándar de Google (OpenID Connect con PKCE, `state` y `nonce` de un solo uso). Los comprobantes y permisos que entrega Google no se guardan ni se escriben en los registros.
 - Las sesiones se cierran solas tras 8 horas sin uso o 24 horas en total. Suspender a un negocio cliente cierra sus sesiones.
+- Cada negocio cliente tiene su propia carpeta de datos, sus propios respaldos y sus propias claves, separados de los demás. Las personas de un negocio solo pueden ver su negocio.
 - Cada publicación requiere la aprobación del propietario; la publicación real está apagada hasta que él la active.
 - Los respaldos van cifrados (AES-256-GCM) con una frase de paso que la herramienta no guarda, y no incluyen claves ni permisos de conexión.
 - A los proveedores solo se envía lo mínimo necesario. El acceso a Composio y a Google puede revocarse en cualquier momento (ver avisos en la herramienta).
@@ -202,6 +223,9 @@ Cuentas de acceso:
 - El registro de inicios de sesión y de cambios de usuarios se conserva en la auditoría, sin correo, con el número interno del usuario. [PENDIENTE: el propietario y el abogado deben fijar por cuánto tiempo.]
 - Los respaldos hechos antes del borrado pueden contener la cuenta borrada hasta que el propietario los elimine.
 - La cookie `perchas_login` dura como máximo 10 minutos y la cookie `perchas_session` como máximo 24 horas.
+
+Negocios clientes:
+- Los datos, respaldos y accesos guardados de cada negocio se conservan mientras sea cliente, también mientras esté suspendido. Si el negocio termina y pide borrarlos, se borran a mano como explica la sección 4C. [PENDIENTE: el propietario y el abogado deben fijar un plazo para borrar los datos de un negocio que deja de ser cliente.]
 
 Fuentes autorizadas:
 - El texto original de cada publicación leída se borra de la base local cuando la pieza pasa a «Por aprobar», o a más tardar a los 30 días.
@@ -219,4 +243,4 @@ La herramienta no recoge datos de menores ni está dirigida a ellos. Las cuentas
 
 ## 13. Vigencia y cambios
 
-La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.4 (última actualización: 14 de diciembre de 2026) contiene cambios sustanciales (sección 4B) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).
+La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.5 (última actualización: 14 de diciembre de 2026) contiene cambios sustanciales (secciones 4B y 4C) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.4 (2026-12-14), 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).

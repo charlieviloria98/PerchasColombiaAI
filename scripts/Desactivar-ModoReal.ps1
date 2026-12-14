@@ -13,7 +13,10 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('facebook', 'instagram', 'whatsapp', 'tiktok')]
-    [string]$Red
+    [string]$Red,
+    # Etapa 2: numero del cliente (pantalla Clientes). 1 = Perchas Colombia.
+    [ValidateRange(1, 1000000)]
+    [int]$Cliente = 1
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,7 +28,7 @@ if (-not (Test-Path -LiteralPath $VenvPy)) { throw 'No existe el entorno virtual
 $env:VIRTUAL_ENV = Join-Path $Backend '.venv'
 Push-Location $Backend
 try {
-    & $VenvPy -m app.tools.real_mode deactivate --red $Red
+    & $VenvPy -m app.tools.real_mode deactivate --red $Red --cliente $Cliente
     exit $LASTEXITCODE
 } finally {
     Pop-Location

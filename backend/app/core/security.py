@@ -24,7 +24,7 @@ import asyncio
 import hmac
 import logging
 import secrets
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Final
 
 from starlette.datastructures import MutableHeaders
@@ -32,7 +32,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.authz import authorize
+from app.core.authz import OPERATIONAL_CLIENT_IDS, authorize
 from app.core.errors import error_body
 from app.core.session import SESSION_COOKIE_NAME, SessionStore
 
@@ -111,6 +111,20 @@ def _is_api_path(path: str) -> bool:
 
 def _no_store_path(path: str) -> bool:
     return _is_api_path(path) or path == BOOTSTRAP_PATH
+
+
+def _operational_ids(scope: Scope) -> Collection[int]:
+    """Clientes que sirve la aplicación de este scope (`app.state.operational_client_ids`).
+
+    Etapa 2: la instancia de un cliente solo sirve a ese cliente; la de la plataforma, a Perchas.
+    """
+    app = scope.get("app")
+    state = getattr(app, "state", None)
+    provider = getattr(state, "operational_client_ids", None)
+    if callable(provider):
+        ids: Collection[int] = provider()
+        return ids
+    return OPERATIONAL_CLIENT_IDS
 
 
 def _parse_cookies(header_values: list[str]) -> dict[str, str]:
@@ -358,7 +372,7 @@ class SecurityMiddleware:
             state = scope.setdefault("state", {})
             state["identity"] = identity
             state["active_client_id"] = active_client
-            denial = authorize(identity, active_client, path, method)
+            denial = authorize(identity, active_client, path, method, _operational_ids(scope))
             if denial is not None:
                 await self._reject(
                     scope, receive, wrapped, denial.status, denial.code, denial.message

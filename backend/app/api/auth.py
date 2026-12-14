@@ -36,7 +36,6 @@ from app.auth.google_login import (
 )
 from app.auth.login_page import login_css, render_login_page
 from app.core.audit import AuditService
-from app.core.authz import OPERATIONAL_CLIENT_IDS
 from app.core.errors import ForbiddenError, NotFoundError
 from app.core.http import SafeHttpClient
 from app.core.secrets import SecretStore
@@ -256,7 +255,7 @@ def _session_out(request: Request, identity: Identity, active: int | None) -> Se
                 id=client.id,
                 nombre=client.nombre,
                 estado=client.estado,
-                operativo=client.id in OPERATIONAL_CLIENT_IDS,
+                operativo=accounts.is_operational(client.id),
             )
     return SesionOut(
         usuario=UsuarioSesion(correo=identity.correo, nombre=identity.nombre, rol=identity.rol),

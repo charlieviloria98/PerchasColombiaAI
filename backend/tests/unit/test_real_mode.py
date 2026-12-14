@@ -163,3 +163,43 @@ def test_valores_corruptos_en_la_bd_cuentan_como_simulador() -> None:
 
     for raw in (None, "true", 1, [True], {"facebook": True}, {"facebook": {"activo": "true"}}):
         assert not any(v["activo"] for v in parse_state(raw).values()), raw
+
+
+# ------------------------------------------------------------------ Etapa 2: por cliente
+def test_modo_real_por_cliente_usa_su_propia_base(cli_settings: Settings) -> None:
+    from app.storage.migrate import upgrade_to_head
+    from app.tenancy.context import client_data_dir
+
+    # Plataforma con un cliente 2 registrado.
+    cli_settings.ensure_dirs()
+    engine = create_db_engine(cli_settings.db_path)
+    upgrade_to_head(engine)
+    with engine.begin() as con:
+        con.exec_driver_sql(
+            "INSERT INTO clientes (id, nombre, estado, created_at, updated_at) "
+            "VALUES (2, 'Tienda', 'activo', '2026-12-14 00:00:00', '2026-12-14 00:00:00')"
+        )
+    engine.dispose()
+
+    store = InMemorySecretStore()
+    code, _ = _cli(
+        cli_settings,
+        store,
+        ["activate", "--red", "facebook", "--cliente", "2"],
+        tool.expected_phrase("facebook"),
+    )
+    assert code == 0
+    tienda = cli_settings.model_copy(update={"data_dir": client_data_dir(cli_settings.data_dir, 2)})
+    assert tienda.db_path.exists()
+    code, lineas = _cli(cli_settings, store, ["status", "--cliente", "2"])
+    assert code == 0 and any("facebook" in x.lower() and "real" in x.lower() for x in lineas)
+    code, lineas = _cli(cli_settings, store, ["status"])
+    assert code == 0 and not any("facebook" in x.lower() and "real" in x.lower() for x in lineas)
+
+
+def test_modo_real_cliente_inexistente_no_hace_nada(cli_settings: Settings) -> None:
+    store = InMemorySecretStore()
+    code, lineas = _cli(cli_settings, store, ["status", "--cliente", "9"])
+    assert code == 2 and "No existe el cliente 9" in lineas[0]
+    code, _ = _cli(cli_settings, store, ["status", "--cliente", "0"])
+    assert code == 2
