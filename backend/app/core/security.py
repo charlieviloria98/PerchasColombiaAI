@@ -71,10 +71,11 @@ SAFE_METHODS = frozenset({"GET", "HEAD"})
 # OPTIONS (preflight) nunca se atiende: no hay CORS. Se responde 405 sin llegar a la app (B-04).
 REJECTED_METHODS = frozenset({"OPTIONS", "TRACE"})
 
-# CSP exacta de T-06 (B-03).
+# CSP exacta de T-06 (B-03). media-src 'self': vista previa de videos en «Por aprobar».
 CONTENT_SECURITY_POLICY = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
-    "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+    "media-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; "
+    "base-uri 'none'; "
     "form-action 'self'; object-src 'none'"
 )
 

@@ -354,7 +354,8 @@ def test_B02_cuerpo_a_goteo_da_timeout_por_plazo_total() -> None:
 def test_B03_csp_exacta_de_T06(client: TestClient, anon_client: TestClient) -> None:
     esperada = (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
-        "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+        "media-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; "
+        "base-uri 'none'; "
         "form-action 'self'; object-src 'none'"
     )
     assert esperada == CONTENT_SECURITY_POLICY
