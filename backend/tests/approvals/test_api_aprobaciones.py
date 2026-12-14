@@ -178,6 +178,33 @@ def test_la_vista_previa_del_archivo_se_sirve_del_mismo_origen_y_se_verifica(
     assert changed.status_code == 409 and changed.json()["error"]["code"] == "archivo_cambio"
 
 
+def test_sin_archivo_del_catalogo_el_tipo_sale_del_archivo_adaptado(
+    client: TestClient,
+    factory: sessionmaker[Session],
+    engine: AutomationEngine,
+    media: FakeMedia,
+    tmp_path: Path,
+) -> None:
+    """Piezas de Fuentes autorizadas: no tienen ``media_id``. Antes el tipo llegaba vacío y el
+    panel pintaba el video como imagen («No se pudo cargar la vista previa»)."""
+    clip = tmp_path / "adaptada.mp4"
+    clip.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"x" * 64)
+    job_id, post_id, _ = seed_publication(factory, engine, adapted_sha=None)
+    with factory() as s:
+        post = s.get(Post, post_id)
+        assert post is not None
+        post.media_id = None
+        s.commit()
+    media.paths[(post_id, Platform.FACEBOOK)] = clip
+    item = client.get(f"/api/approvals/{job_id}").json()
+    assert item["tipo_archivo"] == "video"
+    assert item["archivo_url"] == f"/api/approvals/{job_id}/archivo"
+    response = client.get(item["archivo_url"])
+    assert response.status_code == 200 and response.headers["content-type"] == "video/mp4"
+    media.paths.pop((post_id, Platform.FACEBOOK))  # sin archivo adaptado: tipo desconocido
+    assert client.get(f"/api/approvals/{job_id}").json()["tipo_archivo"] is None
+
+
 def test_la_vista_previa_rechaza_tipos_desconocidos(
     client: TestClient,
     factory: sessionmaker[Session],

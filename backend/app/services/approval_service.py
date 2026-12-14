@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal
 from urllib.parse import quote
 
 from sqlalchemy import func, select
@@ -78,6 +78,17 @@ _PREVIEW_TYPES: Final[dict[str, str]] = {
     ".webp": "image/webp",
     ".mp4": "video/mp4",
 }
+
+
+def _tipo_desde_archivo(path: Path | None) -> Literal["imagen", "video"] | None:
+    """Tipo del archivo adaptado por su extensión, para posts sin archivo del catálogo de Drive
+    (p. ej. piezas de Fuentes autorizadas). Sin esto el panel mostraba un video como imagen."""
+    if path is None:
+        return None
+    media_type = _PREVIEW_TYPES.get(path.suffix.lower())
+    if media_type is None:
+        return None
+    return "video" if media_type.startswith("video/") else "imagen"
 
 
 class TextRejectedError(ValidationAppError):
@@ -223,7 +234,7 @@ class ApprovalService:
             huella=self._fingerprint(row).huella,
             nombre_archivo=media.name if media is not None else None,
             tipo_archivo=(
-                None
+                _tipo_desde_archivo(adapted if has_file else None)
                 if media is None
                 else ("imagen" if media.media_type is MediaType.IMAGEN else "video")
             ),
