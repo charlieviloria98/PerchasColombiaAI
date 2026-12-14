@@ -547,7 +547,8 @@ class BackupService:
                 problems.append(
                     "El esquema del respaldo es de otra versión de la app "
                     f"({revision or 'desconocida'}; actual: {live or 'desconocida'}). "
-                    "No se puede restaurar."
+                    "No se puede restaurar. Si es de antes de una actualización, solo sirve con "
+                    "la versión anterior de la app: haga un respaldo nuevo ahora."
                 )
                 return
             self._compare_schema(con, tmp, problems)

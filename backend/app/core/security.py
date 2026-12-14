@@ -3,8 +3,10 @@
 Defensas:
 a) Validación de ``Host`` (anti DNS-rebinding): solo 127.0.0.1:<puerto> o localhost:<puerto>.
    Rechazo con 421 (Misdirected Request).
-b) Sesión: toda ruta salvo ``/bootstrap`` y ``/api/health`` exige la cookie de sesión
-   (canjeada del token de arranque, ADR-016). Sin cookie válida: 401.
+b) Sesión: toda ruta salvo ``/bootstrap``, ``/api/health`` y las del inicio de sesión con Google
+   (``/login``, su hoja de estilos y ``/api/auth/google/start|callback``) exige la cookie de
+   sesión. Sin cookie válida: 401; una navegación HTML sin sesión se redirige a ``/login``.
+b2) Autorización por rol y por cliente activo (``app.core.authz``): 403/409 con mensaje claro.
 c) Peticiones que cambian estado: ``Origin`` local exacto (sin ``Referer`` alternativo),
    ``Sec-Fetch-Site: same-origin`` si viene, ``Content-Type: application/json`` (si hay cuerpo;
    excepto la lista blanca multipart) y ``X-CSRF-Token`` ligado a la sesión.
@@ -27,9 +29,10 @@ from typing import Final
 
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.authz import authorize
 from app.core.errors import error_body
 from app.core.session import SESSION_COOKIE_NAME, SessionStore
 
@@ -44,9 +47,17 @@ HEALTH_PATH: Final[str] = "/api/health"
 OAUTH_CALLBACK_PATH: Final[str] = "/api/oauth/google/callback"
 #: Continuación del callback CON sesión: exige navegación del mismo origen (Sec-Fetch-Site).
 OAUTH_COMPLETE_PATH: Final[str] = "/api/oauth/google/complete"
+#: Inicio de sesión con Google (login multicliente): página, estilos, inicio y retorno.
+LOGIN_PAGE_PATH: Final[str] = "/login"
+LOGIN_CSS_PATH: Final[str] = "/auth/login.css"
+LOGIN_START_PATH: Final[str] = "/api/auth/google/start"
+LOGIN_CALLBACK_PATH: Final[str] = "/api/auth/google/callback"
+_LOGIN_PUBLIC_PATHS: Final[frozenset[str]] = frozenset(
+    {LOGIN_PAGE_PATH, LOGIN_CSS_PATH, LOGIN_START_PATH, LOGIN_CALLBACK_PATH}
+)
 SESSION_REQUIRED_MESSAGE: Final[str] = (
-    "Sesión no válida. Abre Perchas desde el acceso directo del escritorio "
-    "(o con scripts\\Iniciar-Perchas.ps1)."
+    "Sesión no válida o caducada. Inicie sesión de nuevo: abra Perchas desde el acceso directo "
+    "del escritorio o vaya a /login."
 )
 BODY_TOO_LARGE_MESSAGE: Final[str] = "El cuerpo de la petición supera el tamaño permitido."
 BODY_TIMEOUT_MESSAGE: Final[str] = "La petición tardó demasiado en llegar completa."
@@ -184,7 +195,24 @@ class SecurityMiddleware:
             return method == "GET"
         if path == OAUTH_CALLBACK_PATH:
             return method == "GET"
+        if path in _LOGIN_PUBLIC_PATHS:
+            return method in ("GET", "HEAD")
         return path == HEALTH_PATH and method in ("GET", "HEAD")
+
+    @staticmethod
+    def _wants_html(scope: Scope, path: str, method: str) -> bool:
+        """Navegación del navegador a una pantalla del panel (no API ni recurso con extensión)."""
+        if scope["type"] != "http" or method not in ("GET", "HEAD"):
+            return False
+        if path == "/api" or path.startswith("/api/") or "." in path.rsplit("/", 1)[-1]:
+            return False
+        accept = ",".join(SecurityMiddleware._header_values(scope, "accept")).lower()
+        return "text/html" in accept
+
+    @staticmethod
+    async def _redirect_to_login(scope: Scope, receive: Receive, send: Send) -> None:
+        response = RedirectResponse(LOGIN_PAGE_PATH, status_code=303)
+        await response(scope, receive, send)
 
     @staticmethod
     def _navigation_site_ok(scope: Scope) -> bool:
@@ -308,12 +336,34 @@ class SecurityMiddleware:
             and session_id is None
             and not self._is_exempt(scope, path, method)
         ):
+            if self._wants_html(scope, path, method):
+                await self._redirect_to_login(scope, receive, wrapped)
+                return
             await self._reject(
                 scope, receive, wrapped, 401, "sesion_requerida", SESSION_REQUIRED_MESSAGE
             )
             return
         if session_id is not None:
             scope.setdefault("state", {})["session_id"] = session_id
+
+        # 2a. Autorización: rol (solo administrador) y cliente activo (Etapa 1 multicliente).
+        if self.sessions is not None and session_id is not None:
+            who = self.sessions.identity_of(session_id)
+            if who is None:
+                await self._reject(
+                    scope, receive, wrapped, 401, "sesion_requerida", SESSION_REQUIRED_MESSAGE
+                )
+                return
+            identity, active_client = who
+            state = scope.setdefault("state", {})
+            state["identity"] = identity
+            state["active_client_id"] = active_client
+            denial = authorize(identity, active_client, path, method)
+            if denial is not None:
+                await self._reject(
+                    scope, receive, wrapped, denial.status, denial.code, denial.message
+                )
+                return
 
         # 2b. /complete canjea un código con la sesión: otras páginas de 127.0.0.1:<otro puerto>
         # son del mismo sitio y sí envían la cookie Strict, así que se exige same-origin o none.

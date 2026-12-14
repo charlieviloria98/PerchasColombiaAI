@@ -18,13 +18,17 @@ from app.ai.factory import (
     load_ia_config,
 )
 from app.ai.models import AuthorizedFacts
+from app.api import admin_accounts as admin_accounts_api
 from app.api import ai_credentials as ai_credentials_api
 from app.api import ai_settings as ai_settings_api
+from app.api import auth as auth_api
 from app.api import automation as automation_api
 from app.api import backups as backups_api
 from app.api import bootstrap, csrf, health, root
 from app.api import real_mode as real_mode_api
 from app.api import settings as settings_api
+from app.auth.accounts import AccountsService
+from app.auth.google_login import LoginFlowStore
 from app.automation.engine import AutomationEngine
 from app.automation.events import verify_job_events_chain
 from app.automation.revalidation import PromotionCampaignRevalidator
@@ -157,6 +161,12 @@ def create_app(
     app.state.audit_chain_ok = True
     app.state.automation_paused = False
     app.state.job_events_chain_ok = True
+    # Login multicliente (Etapa 1): usuarios y clientes, flujos de Google y su cliente HTTP.
+    app.state.accounts = AccountsService(
+        app.state.session_factory, app_clock, lambda: getattr(app.state, "audit_key", None)
+    )
+    app.state.login_flows = LoginFlowStore(app_clock)
+    app.state.login_http_factory = auth_api.default_login_http
     wiring: Wiring | None = None
     real_publishers: dict[Platform, PublisherPort] | None = None
     if integrations is not None and secret_store is not None:
@@ -223,6 +233,8 @@ def create_app(
     app.include_router(real_mode_api.router)
     if wiring is not None:
         wiring.install_late()  # ANTES de bootstrap y root (la ruta comodín del panel va al final)
+    app.include_router(auth_api.router)
+    app.include_router(admin_accounts_api.router)
     app.include_router(bootstrap.router)
     app.include_router(root.router)
     return app

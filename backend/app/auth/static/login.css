@@ -1,0 +1,233 @@
+/* Pantalla de inicio de sesión (Puntada v2 — lino delicado). Sin dependencias: la sirve el
+   backend antes de que exista sesión, con la misma CSP estricta (sin estilos en línea). */
+
+:root {
+  color-scheme: light;
+  --bg: #f6f3ed;
+  --surface: #ffffff;
+  --border: #e7e1d6;
+  --text: #1c1b19;
+  --text-2: #55504a;
+  --muted: #655f56;
+  --primary: #1f3a5f;
+  --on-primary: #ffffff;
+  --accent: #9d2c6b;
+  --focus: #1f3a5f;
+  --error-fg: #a11d2e;
+  --error-bg: #fbe8ea;
+  --info-fg: #1d4f91;
+  --info-bg: #ecf0f5;
+  --shadow: 0 1px 2px rgba(60, 45, 20, 0.04), 0 18px 48px -18px rgba(60, 45, 20, 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #141311;
+    --surface: #1c1a17;
+    --border: #36322c;
+    --text: #eeeae2;
+    --text-2: #bdb7ab;
+    --muted: #aaa498;
+    --primary: #93b6e6;
+    --on-primary: #0e1a2b;
+    --accent: #e58ab6;
+    --focus: #93b6e6;
+    --error-fg: #ffb3bd;
+    --error-bg: #3a1c22;
+    --info-fg: #b5cdf0;
+    --info-bg: #1f2a38;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 48px -18px rgba(0, 0, 0, 0.6);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(157, 44, 107, 0.07), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgba(31, 58, 95, 0.08), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 32px 28px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.brand svg {
+  flex-shrink: 0;
+}
+
+.lm-bg {
+  fill: var(--primary);
+}
+
+.lm-p {
+  fill: none;
+  stroke: var(--on-primary);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lm-hilo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 2.2 2;
+}
+
+.lm-nudo {
+  fill: var(--accent);
+}
+
+.brand-name {
+  display: block;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.brand-tag {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0 0 28px;
+  color: var(--text-2);
+}
+
+.notice {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+}
+
+.notice-error {
+  background: var(--error-bg);
+  color: var(--error-fg);
+}
+
+.notice-info {
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+
+.google {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid #747775;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-family: 'Roboto', 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.google:hover {
+  background: #f8faff;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+}
+
+.google:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.google svg {
+  flex-shrink: 0;
+}
+
+.consent {
+  margin: -12px 0 20px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.help {
+  margin: 24px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.help a {
+  color: var(--primary);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.help a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google {
+    transition: none;
+  }
+}

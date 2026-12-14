@@ -3,7 +3,8 @@ import { usePendingApprovalCount } from '../../api/approvals';
 import { useHealth, useSettings } from '../../api/hooks';
 import { cn, formatDateTime } from '../../lib/format';
 import { Logo } from '../ui/Logo';
-import { NAV_GROUPS } from './nav';
+import { isAdmin, useSession } from '../../api/auth';
+import { navGroupsFor } from './nav';
 
 /**
  * Contenido del menú lateral: logo + tira de puntada, grupos con ítems de 44 px
@@ -16,6 +17,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const version = health.data?.version;
   const backup = settings.data?.ultimo_respaldo;
   const pending = usePendingApprovalCount();
+  const session = useSession();
+  const groups = navGroupsFor(isAdmin(session.data, session.error));
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
@@ -24,7 +27,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 pb-3">
-        {NAV_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.label} className="mb-3 last:mb-0">
             <p className="eyebrow px-3 pb-1.5 pt-3" id={`nav-${group.label}`}>
               {group.label}

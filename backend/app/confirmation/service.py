@@ -74,6 +74,8 @@ ACTIONS: Final[dict[str, str]] = {
     # ADR-025: Fuentes autorizadas (alta de una cuenta de origen y subir el presupuesto de lectura).
     "registrar_fuente": "registrar una fuente autorizada",
     "subir_presupuesto_fuentes": "subir el presupuesto de lectura de fuentes autorizadas",
+    # Login multicliente: agregar, desactivar o borrar un administrador de la plataforma.
+    "gestionar_administradores": "agregar o quitar un administrador de la plataforma",
 }
 
 CodeSink = Callable[[str, str, int], None]

@@ -16,10 +16,19 @@
      Claude in Chrome no puedan operar el panel. Si Edge no esta instalado se usa el navegador
      predeterminado y se avisa de que esa proteccion no aplica.
 
+  Login multicliente: normalmente se abre la pantalla de inicio de sesion (/login) y se entra
+  con "Continuar con Google". El token de arranque se borra sin usarse.
+  Con -Emergencia se usa el token de arranque: abre una sesion de ADMINISTRADOR sin Google
+  (por ejemplo, si Google falla o aun no hay administrador). Queda en la auditoria.
+
   Cierra esta ventana o pulsa Ctrl+C para detener la aplicacion.
+.PARAMETER Emergencia
+  Entra como administrador sin Google (acceso de emergencia local).
 #>
 [CmdletBinding()]
-param()
+param(
+    [switch]$Emergencia
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -126,8 +135,11 @@ if (Test-Health) {
         exit 1
     }
     Write-Host "Perchas ya esta en ejecucion en $url" -ForegroundColor Yellow
-    Write-Host 'Abriendo la ventana del panel. Si pide iniciar sesion, cierra Perchas (Ctrl+C en su ventana) y vuelve a iniciarlo.' -ForegroundColor Yellow
-    Open-Panel "$url/"
+    if ($Emergencia) {
+        Write-Host 'El acceso de emergencia solo funciona al iniciar Perchas: cierra Perchas (Ctrl+C en su ventana) y vuelve a ejecutar con -Emergencia.' -ForegroundColor Yellow
+    }
+    Write-Host 'Abriendo la ventana del panel (inicie sesion con Google si se lo pide).' -ForegroundColor Yellow
+    Open-Panel "$url/login"
     return
 }
 
@@ -158,8 +170,14 @@ try {
     Remove-Item -LiteralPath $TokenFile -Force
     if ($token -notmatch '^[A-Za-z0-9_\-]{20,}$') { throw 'El token de arranque no tiene el formato esperado.' }
 
-    Write-Host 'Listo. Abriendo el panel  (Ctrl+C para detener)' -ForegroundColor Green
-    Open-Panel "$url/bootstrap?t=$token"
+    if ($Emergencia) {
+        Write-Host 'ACCESO DE EMERGENCIA: se abre el panel como administrador sin Google (queda en la auditoria).' -ForegroundColor Yellow
+        Write-Host 'Listo. Abriendo el panel  (Ctrl+C para detener)' -ForegroundColor Green
+        Open-Panel "$url/bootstrap?t=$token"
+    } else {
+        Write-Host 'Listo. Abriendo la pantalla de inicio de sesion  (Ctrl+C para detener)' -ForegroundColor Green
+        Open-Panel "$url/login"
+    }
     $token = $null
     Wait-Process -Id $proc.Id
 } finally {

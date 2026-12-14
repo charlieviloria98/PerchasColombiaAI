@@ -98,6 +98,17 @@ def validate_backup(
 
 
 @router.post("/{backup_id}/restore", response_model=RestoreOut)
-def restore_backup(backup_id: BackupId, body: RestoreIn, service: ServiceDep) -> RestoreOut:
-    """Restaura en modo seguro; el backend vuelve a exigir ``confirmacion: "RESTAURAR"``."""
-    return service.restore(backup_id, body.frase_de_paso, body.confirmacion, body.codigo)
+def restore_backup(
+    backup_id: BackupId, body: RestoreIn, service: ServiceDep, request: Request
+) -> RestoreOut:
+    """Restaura en modo seguro; el backend vuelve a exigir ``confirmacion: "RESTAURAR"``.
+
+    Login multicliente: la base restaurada trae su propia lista de usuarios y clientes, así que
+    se cierran las sesiones de quien ya no esté habilitado en ella.
+    """
+    result = service.restore(backup_id, body.frase_de_paso, body.confirmacion, body.codigo)
+    if result.restaurado:
+        accounts = getattr(request.app.state, "accounts", None)
+        if accounts is not None:
+            request.app.state.sessions.revoke_users_except(accounts.enabled_user_ids())
+    return result

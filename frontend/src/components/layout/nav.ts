@@ -19,6 +19,7 @@ import {
   Plug,
   TrendingUp,
   Clock,
+  Building2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -26,6 +27,8 @@ export interface NavItem {
   label: string;
   path: string;
   icon: LucideIcon;
+  /** Solo el administrador de la plataforma lo ve (decisión D-1 del login multicliente). */
+  adminOnly?: boolean;
 }
 export interface NavGroup {
   label: string;
@@ -65,16 +68,27 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Sistema',
     items: [
-      { label: 'Conexiones', path: '/conexiones', icon: Plug },
+      { label: 'Conexiones', path: '/conexiones', icon: Plug, adminOnly: true },
       { label: 'Redes sociales', path: '/redes', icon: Share2 },
       { label: 'Horarios y frecuencia', path: '/horarios', icon: Clock },
       { label: 'Control de automatización', path: '/control', icon: PauseCircle },
       { label: 'Notificaciones', path: '/notificaciones', icon: Bell },
-      { label: 'Respaldos', path: '/respaldos', icon: DatabaseBackup },
+      { label: 'Respaldos', path: '/respaldos', icon: DatabaseBackup, adminOnly: true },
       { label: 'Configuración', path: '/configuracion', icon: Settings },
     ],
   },
+  {
+    label: 'Administración',
+    items: [{ label: 'Clientes', path: '/clientes', icon: Building2, adminOnly: true }],
+  },
 ];
+
+/** Menú visible según el rol: el usuario cliente no ve lo exclusivo del administrador. */
+export function navGroupsFor(admin: boolean): NavGroup[] {
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => admin || !i.adminOnly) })).filter(
+    (g) => g.items.length > 0,
+  );
+}
 
 export function titleForPath(pathname: string): string {
   const all = NAV_GROUPS.flatMap((g) => g.items);

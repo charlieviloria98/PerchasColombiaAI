@@ -23,7 +23,10 @@ directos del Escritorio) y vuelva a abrir Perchas. Para comprobar sin cambiar na
 `.\scripts\install.ps1 -Comprobar` (revisa Node, FFmpeg, el panel y los accesos directos).
 
 El programa sirve el panel por sí mismo en `http://127.0.0.1:8765/`; no hay que instalar nada más.
-El acceso directo **Perchas Colombia AI** del Escritorio abre la app. Para pausar o reanudar use el
+El acceso directo **Perchas Colombia AI** del Escritorio abre la pantalla **Inicie sesión**
+(«Continuar con Google»). **La primera vez**, registre su correo como administrador:
+`.\scripts\Crear-Administrador.ps1 -Correo su-correo@gmail.com -Nombre "Su nombre"`. Si Google
+falla, `.\scripts\Iniciar-Perchas.ps1 -Emergencia` entra como administrador sin Google. Para pausar o reanudar use el
 botón **Automatización activa / en pausa** de la parte superior del panel (**Pausar todo** o **Reanudar**). Solo si el panel no responde: `.\scripts\Pausar-Perchas.ps1`
 (pausa de emergencia; se quita con `.\scripts\Pausar-Perchas.ps1 -Reanudar`).
 

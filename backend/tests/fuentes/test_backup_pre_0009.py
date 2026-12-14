@@ -74,7 +74,11 @@ def test_respaldo_anterior_a_0009_se_rechaza_con_aviso_claro_y_no_toca_nada(
     result = backups.validate(item.id, PASS)
     texto = " ".join(result.problemas)
     assert result.valido is False
-    assert "otra versión" in texto and "0008" in texto and "0009" in texto
+    # La versión «actual» nombrada es la revisión real de la base viva (la última migración).
+    actual = backups._live_revision()
+    assert actual is not None and actual != "0008"
+    assert "otra versión" in texto and "0008" in texto and f"actual: {actual})" in texto
+    assert "haga un respaldo nuevo" in texto
     assert "No se puede restaurar" in texto
 
     with pytest.raises(BackupIntegrityError):

@@ -1,7 +1,10 @@
 # Política de tratamiento de datos personales — Perchas Colombia
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+> **Última actualización: 14 de diciembre de 2026.**
+> Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+>
+> **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan. **[PENDIENTE: la versión pública 1.0 todavía no incluye el inicio de sesión con Google (sección 4B); debe publicarse una versión 1.1 antes de habilitar el acceso a otras personas.]**
 
 ## 1. Responsable del tratamiento
 
@@ -10,7 +13,7 @@
 | Razón social / nombre | Perchas Colombia [PENDIENTE: razón social o nombre completo del titular] |
 | NIT / documento | [PENDIENTE: NIT] |
 | Dirección | [PENDIENTE: dirección en Barranquilla, Atlántico, Colombia] |
-| Correo para consultas y reclamos | [PENDIENTE: correo] |
+| Correo para consultas y reclamos | charlieviloria80@gmail.com (publicado en la versión pública con aprobación del dueño) |
 | Teléfono | [PENDIENTE: teléfono, opcional] |
 | Persona o área que atiende solicitudes | [PENDIENTE: nombre o cargo] |
 
@@ -26,7 +29,9 @@ Actividad: bordados, estampados y dotaciones, en Barranquilla, Colombia.
 
 ## 3. Qué es esta política y qué herramienta cubre
 
-Perchas Colombia usa una herramienta propia, **Perchas Colombia AI**, que corre en el computador del propietario (no es un sitio ni una aplicación pública) para preparar, aprobar y publicar contenido del negocio en redes sociales. **Por diseño, la herramienta no recoge datos de clientes**: no tiene formularios de clientes, no guarda teléfonos, cédulas, direcciones ni historiales de compra de clientes, y no recibe mensajes de clientes.
+Perchas Colombia usa una herramienta propia, **Perchas Colombia AI**, que corre en el computador del propietario (no es un sitio ni una aplicación pública) para preparar, aprobar y publicar contenido del negocio en redes sociales. **Por diseño, la herramienta no recoge datos de los compradores del negocio**: no tiene formularios para compradores, no guarda teléfonos, cédulas, direcciones ni historiales de compra, y no recibe mensajes de compradores.
+
+**Usuarios de la plataforma.** El administrador de la plataforma puede dar acceso a otras personas: empleados de Perchas y personas de otros negocios (en esta política, «clientes de la plataforma» o simplemente «clientes»). Cada persona entra con su cuenta de Google, solo si el administrador registró antes su correo. Los datos de esas cuentas de acceso se explican en la sección 4B.
 
 Además, con la función **«Fuentes autorizadas»**, la herramienta trata algunos datos de **terceros que no son clientes**: familiares, personas o negocios que autorizaron al propietario a usar las fotos y videos públicos de sus cuentas de Instagram, Facebook o TikTok (ver secciones 4, 6, 8 y 10).
 
@@ -36,32 +41,93 @@ Esta política explica cómo se tratan los pocos datos personales que sí pueden
 
 | Dato | De quién | Dónde queda | Para qué |
 |---|---|---|---|
-| Datos de la cuenta del propietario en Google (correo, permisos concedidos y el acceso para leer Drive y escribir Calendar) | Propietario | Credenciales cifradas en el Administrador de credenciales de Windows, en el equipo del propietario | Leer fotos y videos de la carpeta de contenido y sincronizar un calendario de publicaciones |
+| Datos de la cuenta del propietario en Google para la **conexión con Drive y Calendar**: permisos concedidos, el acceso (token) para Drive y Calendar y el identificador interno de la cuenta (`permissionId`, leído en Drive `about`). En esta conexión **no se pide el correo ni el perfil de la cuenta** (no se usan los alcances `email`, `openid` ni `profile`) | Propietario | Token cifrado en el Administrador de credenciales de Windows; identificador en la base local | Leer fotos y videos de la carpeta de contenido, crear carpetas propias y sincronizar un calendario de publicaciones |
+| **Cuentas de acceso (inicio de sesión con Google)**: correo autorizado, nombre (opcional, escrito por el administrador o, si no lo escribió, el que entrega Google), rol (administrador o cliente), cliente (negocio) al que pertenece, si el acceso está activo, identificador de la cuenta de Google (`sub`) y fecha y hora del último acceso | Administradores, empleados y personas de los negocios clientes a quienes el administrador dio acceso | Base de datos local en el equipo del propietario | Permitir la entrada solo a personas autorizadas, mostrar a cada una solo lo de su negocio y proteger la cuenta (ver sección 4B) |
+| Registro de inicios de sesión (entradas aceptadas y rechazadas, con fecha, rol y motivo del rechazo) | Usuarios de la plataforma | Registro de auditoría local. Se guarda con números internos de usuario, **sin correos** | Seguridad y control de accesos |
+| Documento maestro (Google Docs elegido por el propietario): texto exportado, versiones, y **nombre y correo de la última persona que lo modificó y correos de quienes tienen permiso de edición** | Propietario y personas a las que él compartió el documento | Base de datos local (versiones, estado y registro de auditoría) | Usar solo precios y promociones aprobados y avisar al propietario si alguien cambió el documento o sus permisos. Esos nombres y correos no se envían a la IA ni a otros proveedores |
 | Acceso a cuentas de Instagram y Facebook del negocio (guardado en Composio) y la clave de API de Composio | Propietario | Clave: equipo del propietario; acceso a redes: nube de Composio | Publicar contenido aprobado |
 | Contenido del negocio: fotos, videos, textos, precios, promociones, nombres de categorías | Negocio | Google Drive del propietario y base de datos local | Preparar y publicar publicaciones |
 | Métricas agregadas de las redes (alcance, interacciones, clics, reproducciones) | Audiencia, solo en forma de cifras agregadas, sin identificar personas | Base de datos local | Informes y recomendaciones |
-| Registro de auditoría (quién aprobó qué y cuándo) | Propietario y empleados autorizados | Base de datos local | Control interno |
+| Registro de auditoría (quién aprobó qué y cuándo, altas, bajas y suspensiones de usuarios y clientes) | Propietario, empleados y usuarios autorizados | Base de datos local, con números internos de usuario | Control interno |
 | Nombres y enlaces públicos de competidores, escritos por el propietario | Terceros (negocios) | Base de datos local | Análisis interno. La herramienta no abre esos enlaces |
 | Fuentes autorizadas: nombre de la cuenta o enlace de la página, nombre de quien dio el permiso, fecha de confirmación y versión de la declaración aceptada | Titulares de las cuentas que dieron permiso | Base de datos local y registro de auditoría. El nombre de la cuenta aparece también en el nombre de una carpeta de Drive | Leer el contenido autorizado y poder demostrar la autorización |
 | Fotos y videos públicos de esas cuentas (pueden mostrar a personas) y el texto original de cada publicación | Titulares de las cuentas y personas que aparezcan en las imágenes | Copia adaptada, sin datos de ubicación ni metadatos, en el Google Drive del propietario; copias temporales en el equipo; el texto original solo en la base local y por poco tiempo (sección 10) | Republicar en las redes de Perchas, con texto propio y sin mencionar la fuente, solo con aprobación del propietario |
 
-**Datos que NO se recogen:** datos de clientes, datos sensibles (salud, origen, biometría, etc.), datos de pago, ubicación, contactos del teléfono. La herramienta no busca datos de menores; si una foto o video de una fuente autorizada muestra a un menor, no debe aprobarse sin autorización de sus representantes legales. Si en el futuro la herramienta o el negocio recogieran datos de clientes (por ejemplo, un formulario web o mensajes de WhatsApp Business), esta política debe actualizarse **antes** de empezar.
+**Datos que NO se recogen:** datos de los compradores del negocio, datos sensibles (salud, origen, biometría, etc.), datos de pago, ubicación, contactos del teléfono, contraseñas (no existen: se entra con Google) ni la foto de perfil de Google. La herramienta no busca datos de menores; si una foto o video de una fuente autorizada muestra a un menor, no debe aprobarse sin autorización de sus representantes legales. Si en el futuro la herramienta o el negocio recogieran datos de compradores (por ejemplo, un formulario web o mensajes de WhatsApp Business), esta política debe actualizarse **antes** de empezar.
 
 **Aviso sobre imágenes de personas:** si una foto o video de contenido muestra a una persona identificable (modelo, empleado, cliente con su dotación), la imagen es un dato personal. El negocio solo debe usar imágenes con autorización escrita de la persona (y, si es menor de edad, de sus representantes legales). Ver los Términos de uso internos.
+
+## 4A. Uso de datos de Google (Uso Limitado)
+
+Esta sección corresponde a la sección 4 de la versión pública y debe mantenerse igual en el fondo.
+
+**Alcances que pide el código** (`backend/app/integrations/google/constants.py` y `backend/app/auth/google_login.py`; lista blanca, nunca `drive` ni `calendar` completos):
+
+| Alcance | Se pide | Qué permite | Uso |
+|---|---|---|---|
+| `drive.readonly` (restringido) | Siempre, al conectar Drive | Leer archivos y metadatos de Drive, miniaturas, exportar el documento maestro y ver sus permisos y último modificador | Mostrar y preparar el contenido; leer precios y promociones aprobados; alertar cambios de acceso. No modifica ni borra archivos |
+| `drive.file` | Siempre, al conectar Drive | Solo archivos y carpetas creados por la herramienta | Carpetas de campaña, paquetes para publicar a mano y carpeta «Fuentes autorizadas» con sus copias |
+| `calendar.app.created` | Opcional, al conectar Calendar | Solo calendarios creados por la herramienta | Calendario «Perchas – Publicaciones»; no lee ni cambia otros calendarios |
+| `openid`, `email`, `profile` | Solo al **iniciar sesión** (sección 4B) | Saber qué cuenta de Google está entrando: su identificador, su correo (y si Google lo verificó) y su nombre | Comprobar que el correo está en la lista de autorizados. No da acceso a Gmail, Drive, Calendar ni archivos. No se guarda la foto de perfil |
+
+El inicio de sesión y la conexión con Drive y Calendar son **pasos separados**: iniciar sesión no da acceso a Drive ni a Calendar, y la conexión con Drive no pide el correo ni el perfil.
+
+**Qué datos de Google salen del equipo:**
+- **A Anthropic (Claude):** solo texto: precios, promociones, condiciones, afirmaciones aprobadas, materiales, teléfonos y dominios oficiales tomados de la versión **aprobada** del documento maestro, más el nombre de la categoría. No se envían fotos, videos ni archivos de Drive, ni nombres o correos de editores, ni datos de las cuentas de acceso. Antes del envío se eliminan teléfonos y contactos no oficiales. (Hoy las secciones de texto libre del documento no se envían; si eso cambia, actualizar esta sección y la página pública.)
+- **A Composio y Meta:** al aprobar una publicación, la foto o video elegido de Drive y el texto aprobado, para publicar en Instagram o Facebook. Nunca datos de las cuentas de acceso.
+- **A Google:** lo que se crea queda en la cuenta del propietario. Al iniciar sesión, Google sabe que la persona entró a Perchas Colombia AI.
+
+**Compromisos (Uso Limitado):** los datos de Google no se venden ni se ceden; no se usan para publicidad, perfiles ni anuncios personalizados; no se usan para entrenar, mejorar ni ajustar modelos de IA generalizados ni se permite ese uso; solo los ven el propietario y quienes él autorice, o cuando lo exijan la seguridad o la ley; solo se usan para las funciones descritas.
+
+Frase obligatoria publicada: «El uso que Perchas Colombia AI hace de la información recibida de las API de Google se ajusta a la Política de Datos de Usuario de los Servicios de API de Google, incluidos los requisitos de Uso Limitado.» (https://developers.google.com/terms/api-services-user-data-policy).
+
+**Revocar el acceso:** desde la herramienta (desconectar Google revoca el token ante Google y lo borra del equipo) o en https://myaccount.google.com/permissions. Al desconectar, el código **no** borra el índice local de Drive, las miniaturas, las versiones del documento maestro ni los correos de editores; las carpetas, copias y el calendario creados siguen en la cuenta de Google. La versión pública lo dice así y ofrece borrar los datos locales a pedido por correo. [PENDIENTE desarrollo: opción «borrar también los datos de Google guardados en este equipo» al desconectar.] Quitar el permiso de inicio de sesión en https://myaccount.google.com/permissions no borra la cuenta de acceso en Perchas; para eso, vea la sección 4B.
+
+[PENDIENTE: confirmar que las condiciones comerciales vigentes de Anthropic y Composio respaldan el compromiso de no entrenar modelos (verificar vigencia).]
+
+## 4B. Cuentas de acceso e inicio de sesión con Google
+
+**Quién puede entrar.** Solo las personas cuyo correo registró el administrador de la plataforma. El administrador registra cada correo, le asigna un rol (administrador o cliente) y, si es cliente, el negocio al que pertenece. No hay registro libre ni contraseñas: la persona pulsa «Continuar con Google» y entra con su cuenta de Google.
+
+**Qué recibe Perchas de Google al iniciar sesión.** Google entrega un comprobante de identidad con: un identificador de la cuenta (`sub`), el correo, si Google verificó ese correo y el nombre. Perchas **no** accede a Gmail, Drive, Calendar, contactos ni archivos en este paso. El comprobante se revisa en memoria y **no se guarda**; los permisos que Google entrega en el inicio de sesión se descartan.
+
+**Qué se guarda en el equipo del propietario:**
+- Correo autorizado, nombre (opcional), rol, negocio al que pertenece y si el acceso está activo. Los escribe el administrador.
+- El identificador de la cuenta de Google (`sub`), que se guarda la primera vez que la persona entra. Sirve para que, si ese correo pasa a otra cuenta de Google, la otra cuenta no pueda entrar.
+- El nombre que entrega Google, solo si el administrador no escribió uno.
+- Fecha y hora del último acceso.
+- En el registro de auditoría: cada entrada aceptada o rechazada, con fecha, número interno del usuario, rol y motivo del rechazo. **No se guarda el correo** en ese registro. Si alguien con un correo no autorizado intenta entrar, no se guarda su correo.
+
+**Cookies.** Perchas usa solo dos cookies técnicas, necesarias para funcionar, y ninguna de publicidad, analítica ni de terceros:
+- `perchas_login`: dura como máximo 10 minutos; protege el paso por Google para que nadie haga entrar a otra persona con una cuenta ajena.
+- `perchas_session`: mantiene abierta la sesión. Se cierra sola tras 8 horas sin uso o 24 horas en total, o al pulsar «Cerrar sesión». No es legible por programas de la página (`HttpOnly`).
+
+**Finalidad.** Permitir la entrada solo a personas autorizadas, mostrar a cada persona solo la información de su negocio, y llevar un registro de seguridad de quién entró y cuándo. Estos datos no se usan para publicidad, perfiles ni contacto comercial, y no se envían a la IA, a Composio ni a otros proveedores.
+
+**Quién los ve.** Los administradores de la plataforma ven la lista de usuarios (correo, nombre, rol, negocio, estado y último acceso). Las personas de un negocio cliente no ven los usuarios de otros negocios.
+
+**Base de legitimación.** Ver sección 6.
+
+**Conservación y borrado.** Los datos de la cuenta de acceso se conservan **mientras el acceso esté vigente**. Si el administrador **suspende** el acceso de la persona o de su negocio, los datos se conservan para poder reactivarlo, pero la persona no puede entrar. Cuando el administrador **borra** el acceso, se elimina el registro del usuario (correo, nombre, rol, negocio, identificador de Google y último acceso). El registro de auditoría se **conserva sin correo**, solo con el número interno, porque está encadenado para detectar alteraciones y sirve como prueba de seguridad. Las copias de respaldo hechas antes del borrado pueden contener todavía esos datos hasta que el propietario las borre (sección 10).
+
+**Derechos.** Cada usuario puede pedir conocer, corregir o borrar sus datos de acceso, o retirar su autorización, como se explica en la sección 8.
 
 ## 5. Finalidades
 
 1. Preparar, programar, aprobar y publicar contenido del negocio en Facebook e Instagram (por medio de Composio) y preparar paquetes para publicar a mano en WhatsApp y TikTok.
 2. Leer contenido del Drive del propietario y, opcionalmente, anotar publicaciones en un calendario dedicado.
-3. Generar y mejorar textos con inteligencia artificial (Claude, de Anthropic), recibiendo solo texto del negocio y promedios; no se envían datos de clientes.
+3. Generar y mejorar textos con inteligencia artificial (Claude, de Anthropic), recibiendo solo texto del negocio (ver 4A) y promedios; no se envían datos de compradores ni de usuarios de la plataforma.
 4. Medir resultados con cifras agregadas y generar informes.
 5. Seguridad, auditoría y copias de respaldo cifradas.
 6. Cumplir obligaciones legales.
 7. Fuentes autorizadas: una vez al día, leer las publicaciones públicas nuevas de las cuentas que dieron permiso, guardar una copia en el Drive del propietario, redactar un texto propio y proponer la publicación en las redes de Perchas. Nada se publica sin la aprobación del propietario. No se usan esos datos para publicidad, perfiles ni contacto comercial.
+8. Cuentas de acceso: verificar con Google la identidad de quien entra, permitir la entrada solo a correos autorizados, separar la información de cada negocio cliente y registrar los inicios de sesión por seguridad (sección 4B).
 
 ## 6. Autorización y base de legitimación
 
 Los datos de la cuenta del propietario se tratan con su autorización (Ley 1581, art. 9), otorgada al conectar cada servicio. Los datos de empleados autorizados que usen la herramienta se tratan para la relación laboral y su autorización. [PENDIENTE: el abogado debe confirmar el mecanismo de autorización para empleados y para personas que aparezcan en imágenes.]
+
+**Cuentas de acceso.** Antes de registrar un correo, el administrador debe informar a esa persona que tendrá acceso a Perchas, qué datos se guardarán (sección 4B) y dónde está esta política. La persona da su autorización al pulsar «Continuar con Google» en la pantalla de inicio de sesión, que enlaza a esta política. En el caso de personas de negocios clientes, el tratamiento también es necesario para prestar el servicio acordado con ese negocio. [PENDIENTE: el abogado debe validar si pulsar «Continuar con Google» junto al enlace a la política es una autorización suficiente y demostrable (Ley 1581, art. 9; Decreto 1377, arts. 7 y 8, verificar vigencia), o si se requiere una casilla de aceptación con registro de la versión aceptada y la fecha; y definir el contrato con cada negocio cliente, incluido si Perchas actúa como responsable o como encargado de los datos de ese negocio.]
 
 **Fuentes autorizadas.** Antes de registrar una cuenta, el propietario debe tener la **autorización previa, expresa e informada** del titular de esa cuenta, preferiblemente **por escrito** (por ejemplo, un mensaje de WhatsApp o un correo que el propietario guarda). Esa autorización debe explicar que: el contenido se leerá por medio de un servicio externo; se guardará una copia en Google Drive; se publicará en las redes de Perchas con texto propio y **sin mencionar al autor**; y el titular puede retirar el permiso cuando quiera. Al registrar la cuenta, el propietario marca una declaración (versión v1) y la herramienta guarda el nombre de quien dio el permiso y la fecha. Esa declaración **no reemplaza** el permiso escrito del titular. Si en el contenido aparecen otras personas, también se necesita su autorización. [PENDIENTE: el abogado debe validar el texto del permiso, la prueba de la autorización y la renuncia al crédito frente a los derechos morales de autor.]
 
@@ -71,14 +137,15 @@ La herramienta utiliza proveedores que pueden tratar datos **fuera de Colombia**
 
 | Proveedor | Qué recibe | Notas |
 |---|---|---|
-| Google (Drive, Calendar) | Archivos de contenido del negocio, eventos del calendario dedicado, datos de la cuenta y las copias de las fuentes autorizadas en la carpeta «Fuentes autorizadas» | Acceso con OAuth directo desde el equipo del propietario; permisos mínimos: leer Drive, crear carpetas propias y escribir solo en el calendario "Perchas – Publicaciones" |
-| Anthropic (API de Claude) | Textos del negocio y promedios de métricas necesarios para redactar o recomendar. En fuentes autorizadas, hasta 500 caracteres del texto original de la publicación, solo como referencia para no copiarlo | Sin datos de clientes. No recibe el nombre de la cuenta ni el de quien dio el permiso. Verificar vigencia de sus condiciones de retención y uso de datos |
+| Google (Drive, Calendar) | Archivos de contenido del negocio, eventos del calendario dedicado, datos de la cuenta y las copias de las fuentes autorizadas en la carpeta «Fuentes autorizadas» | Acceso con OAuth directo desde el equipo del propietario; alcances `drive.readonly`, `drive.file` y, opcional, `calendar.app.created` (ver 4A): leer Drive, crear y editar solo sus propias carpetas y archivos, y escribir solo en el calendario "Perchas – Publicaciones" |
+| Google (inicio de sesión) | La solicitud de inicio de sesión de la persona. Google, a su vez, entrega a Perchas el identificador, el correo, si está verificado y el nombre (sección 4B) | Alcances `openid`, `email` y `profile`. Perchas no envía a Google la lista de correos autorizados ni otros datos de la plataforma |
+| Anthropic (API de Claude) | Textos del negocio (incluidos los datos aprobados del documento maestro, ver 4A) y promedios de métricas necesarios para redactar o recomendar. Nunca archivos de Drive, correos de editores ni datos de las cuentas de acceso. En fuentes autorizadas, hasta 500 caracteres del texto original de la publicación, solo como referencia para no copiarlo | Sin datos de compradores. No recibe el nombre de la cuenta ni el de quien dio el permiso. Verificar vigencia de sus condiciones de retención y uso de datos |
 | Composio (EE. UU.) | Texto de la publicación, nombre del archivo, la foto o video (almacenamiento temporal de unas 24 horas), y el acceso a Instagram y Facebook. En fuentes autorizadas, el nombre de la cuenta o el enlace de la página que se va a leer, y la respuesta con las publicaciones públicas | Guarda registros de cada acción por hasta 1 año, incluido el texto enviado; esos registros pueden incluir el nombre de la cuenta leída y lo que devolvió. Informó un incidente de seguridad en mayo de 2026; se usa un proyecto exclusivo y una clave de alcance mínimo, revocables |
 | ScrapeCreators (servicio externo, por medio de Composio) | El nombre de la cuenta o el enlace de la página que se va a leer | Lee las publicaciones públicas de esa cuenta y devuelve los enlaces a las fotos y videos. [PENDIENTE: verificar país, términos, retención de datos y si actúa como encargado] |
 | Meta (Instagram y Facebook) | Las publicaciones que se hacen y las métricas que devuelve. La herramienta descarga desde los servidores públicos de Meta las fotos y videos de las fuentes autorizadas | Sujeto a los términos y políticas de Meta |
 | TikTok y WhatsApp | La herramienta no publica allí; el propietario publica a mano. La herramienta descarga desde los servidores públicos de TikTok los videos de las fuentes autorizadas | Sujeto a sus propios términos |
 
-La herramienta no vende ni cede datos a terceros para publicidad. El nombre de quien dio el permiso nunca sale del equipo del propietario.
+La herramienta no vende ni cede datos a terceros para publicidad. El nombre de quien dio el permiso nunca sale del equipo del propietario. Los datos de las cuentas de acceso (correo, nombre, rol, negocio, último acceso) tampoco salen del equipo del propietario.
 
 ## 8. Derechos del titular (hábeas data)
 
@@ -90,9 +157,18 @@ Toda persona cuyos datos se traten tiene derecho a (Ley 1581, art. 8):
 - Revocar la autorización y/o solicitar la supresión del dato, cuando no se respeten los principios y garantías.
 - Acceder gratuitamente a sus datos.
 
-**Cómo ejercerlos:** escriba a [PENDIENTE: correo] o a [PENDIENTE: dirección física], indicando nombre, documento, descripción clara de lo que pide y un medio para responderle.
+**Cómo ejercerlos:** escriba a charlieviloria80@gmail.com o a [PENDIENTE: dirección física], indicando nombre, documento, descripción clara de lo que pide y un medio para responderle.
 
 **Plazos legales (verificar vigencia):** las consultas se responden en máximo 10 días hábiles (prorrogables 5 más, con aviso); los reclamos en máximo 15 días hábiles (prorrogables 8 más). Si el reclamo está incompleto, se le pide completarlo en 5 días. Antes de acudir a la SIC debe agotar este trámite.
+
+### Usuarios de la plataforma (cuentas de acceso)
+
+Quien tenga una cuenta de acceso puede, escribiendo al correo de la sección 1 o pidiéndolo a su administrador:
+1. **Conocer** qué datos de acceso hay sobre usted (correo, nombre, rol, negocio, estado, último acceso y sus registros de inicio de sesión).
+2. **Corregir** su nombre o su correo. Si cambia de correo, el administrador borra el acceso anterior y registra el nuevo.
+3. **Retirar su autorización y pedir el borrado** de su cuenta de acceso. El administrador la borra en la herramienta: se elimina el registro del usuario y la persona ya no podrá entrar. El registro de auditoría se conserva sin correo, como se explica en la sección 4B. [PENDIENTE: el abogado debe validar que conservar la auditoría con número interno sea compatible con la solicitud de supresión.]
+
+Si una persona de un negocio cliente deja de trabajar allí, el negocio debe avisar al administrador para que borre su acceso.
 
 ### Retirar el permiso de una fuente autorizada
 
@@ -108,6 +184,9 @@ La herramienta conserva el registro de que la cuenta fue autorizada y luego quit
 
 - La herramienta funciona en el computador del propietario, solo accesible desde ese equipo.
 - Las claves se guardan en el Administrador de credenciales de Windows, no en archivos ni en el código.
+- No hay contraseñas de usuario: se entra con Google y solo con correos autorizados. Si el correo de Google no está verificado, o si el correo pasó a otra cuenta de Google, no se permite la entrada.
+- El inicio de sesión usa protecciones del estándar de Google (OpenID Connect con PKCE, `state` y `nonce` de un solo uso). Los comprobantes y permisos que entrega Google no se guardan ni se escriben en los registros.
+- Las sesiones se cierran solas tras 8 horas sin uso o 24 horas en total. Suspender a un negocio cliente cierra sus sesiones.
 - Cada publicación requiere la aprobación del propietario; la publicación real está apagada hasta que él la active.
 - Los respaldos van cifrados (AES-256-GCM) con una frase de paso que la herramienta no guarda, y no incluyen claves ni permisos de conexión.
 - A los proveedores solo se envía lo mínimo necesario. El acceso a Composio y a Google puede revocarse en cualquier momento (ver avisos en la herramienta).
@@ -118,6 +197,12 @@ La herramienta conserva el registro de que la cuenta fue autorizada y luego quit
 
 Los datos se conservan mientras sean necesarios para las finalidades descritas o la ley lo exija. Referencias: registros de Composio hasta 1 año (política del proveedor, verificar vigencia); archivos temporales para publicar, unas 24 horas; respaldos, hasta que el propietario los borre. [PENDIENTE: el propietario define plazos propios de conservación para base de datos y auditoría.]
 
+Cuentas de acceso:
+- Los datos de la cuenta de acceso se conservan mientras el acceso esté vigente (también mientras esté suspendido). Al borrar el acceso se elimina el registro del usuario.
+- El registro de inicios de sesión y de cambios de usuarios se conserva en la auditoría, sin correo, con el número interno del usuario. [PENDIENTE: el propietario y el abogado deben fijar por cuánto tiempo.]
+- Los respaldos hechos antes del borrado pueden contener la cuenta borrada hasta que el propietario los elimine.
+- La cookie `perchas_login` dura como máximo 10 minutos y la cookie `perchas_session` como máximo 24 horas.
+
 Fuentes autorizadas:
 - El texto original de cada publicación leída se borra de la base local cuando la pieza pasa a «Por aprobar», o a más tardar a los 30 días.
 - El archivo original descargado se borra del equipo al terminar de procesarlo; las copias adaptadas en el equipo se borran a los 7 días.
@@ -126,12 +211,12 @@ Fuentes autorizadas:
 
 ## 11. Registro Nacional de Bases de Datos (RNBD)
 
-[PENDIENTE: el abogado debe determinar si el negocio está obligado a inscribir bases de datos en el RNBD (depende del tamaño de la empresa y de si hay bases con datos personales, por ejemplo de empleados o de titulares de fuentes autorizadas). Verificar vigencia del Decreto 090 de 2018 y sus umbrales.]
+[PENDIENTE: el abogado debe determinar si el negocio está obligado a inscribir bases de datos en el RNBD (depende del tamaño de la empresa y de si hay bases con datos personales, por ejemplo de empleados, de usuarios de la plataforma o de titulares de fuentes autorizadas). Verificar vigencia del Decreto 090 de 2018 y sus umbrales.]
 
 ## 12. Menores de edad
 
-La herramienta no recoge datos de menores ni está dirigida a ellos. No deben usarse imágenes de menores sin autorización de sus representantes legales y respeto del interés superior del menor (Ley 1581, art. 7). Esto aplica también a las fotos y videos que lleguen de fuentes autorizadas.
+La herramienta no recoge datos de menores ni está dirigida a ellos. Las cuentas de acceso son solo para personas mayores de edad que trabajan con Perchas o con un negocio cliente. No deben usarse imágenes de menores sin autorización de sus representantes legales y respeto del interés superior del menor (Ley 1581, art. 7). Esto aplica también a las fotos y videos que lleguen de fuentes autorizadas.
 
 ## 13. Vigencia y cambios
 
-Esta política rige desde [PENDIENTE: fecha de publicación]. Los cambios sustanciales se informarán por el mismo medio por el que se publica esta política. Versión anterior: 0.1 (2026-11-26).
+La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.4 (última actualización: 14 de diciembre de 2026) contiene cambios sustanciales (sección 4B) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).

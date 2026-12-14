@@ -9,15 +9,25 @@ petición que el navegador marca como *cross-site* (``Sec-Fetch-Site`` distinto 
 ``same-origin``) se rechaza SIN tocar el token: ni lo canjea ni cuenta como intento fallido,
 de modo que una web no puede quemarlo con ``<img src=".../bootstrap?t=x">``. El lanzador abre
 la URL como navegación directa (``Sec-Fetch-Site: none``).
+
+Login multicliente: desde que existe el inicio de sesión con Google, este canje es el ACCESO DE
+EMERGENCIA local (``Iniciar-Perchas.ps1 -Emergencia``): abre una sesión de administrador sin
+Google (quien la usa ya controla la cuenta de Windows, la BD y el keyring) y queda registrado en
+la auditoría (``auth.acceso_emergencia``).
 """
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
+from app.core.audit import AuditService
 from app.core.errors import error_body
 from app.core.session import SESSION_COOKIE_NAME, BootstrapTokenStore, SessionStore
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["seguridad"])
 
@@ -42,6 +52,15 @@ def redeem_bootstrap_token(request: Request, t: str | None = None) -> Response:
         return JSONResponse(
             error_body("token_arranque_invalido", INVALID_LINK_MESSAGE), status_code=401
         )
+    try:
+        with request.app.state.session_factory() as db:
+            AuditService(db, request.app.state.clock, request.app.state.audit_key).record(
+                actor="acceso-local", action="auth.acceso_emergencia", entity_type="sesion"
+            )
+            db.commit()
+    except Exception:
+        # El acceso de emergencia no puede fallar por una BD ocupada; queda en el log.
+        logger.warning("No se pudo auditar el acceso de emergencia (se permite igualmente)")
     response = RedirectResponse("/", status_code=303)
     response.set_cookie(
         SESSION_COOKIE_NAME,

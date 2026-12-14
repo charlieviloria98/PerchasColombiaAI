@@ -12,6 +12,8 @@ from app.storage.db import create_db_engine
 from app.storage.migrate import downgrade_to_base, upgrade_to_head
 
 EXPECTED_TABLES = {
+    "clientes",  # 0010: login multicliente
+    "usuarios",  # 0010: login multicliente
     "settings",
     "secret_refs",
     "platform_accounts",

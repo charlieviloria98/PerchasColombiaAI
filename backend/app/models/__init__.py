@@ -1,5 +1,6 @@
 """Modelos ORM (SQLAlchemy 2). Importar este paquete registra todas las tablas."""
 
+from app.models.accounts import Cliente, Usuario
 from app.models.ai_analytics import (
     AdBudgetWeek,
     AIGeneration,
@@ -27,6 +28,7 @@ __all__ = [
     "Base",
     "Campaign",
     "CampaignProduct",
+    "Cliente",
     "CommercialCalendar",
     "Competitor",
     "ContentCategory",
@@ -48,4 +50,5 @@ __all__ = [
     "ScheduleSlot",
     "SecretRef",
     "Setting",
+    "Usuario",
 ]

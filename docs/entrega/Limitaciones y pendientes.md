@@ -140,6 +140,22 @@ Deben verificarse con la documentación oficial antes de activar el modo real.
   tienen pantalla (pendiente P-37).
 - **Publicación manual:** no muestra aún los límites de caracteres de cada red en el campo de texto.
 
+### Login y clientes (Etapa 1, 14/12/2026)
+
+- **Clientes nuevos quedan «En preparación»:** solo Perchas Colombia (cliente 1) tiene panel con datos
+  hasta que se separen los datos por cliente (Etapa 2).
+- **Respaldos anteriores a la actualización del login no se pueden restaurar** después de actualizar,
+  porque la restauración exige el mismo esquema. **Haga un respaldo nuevo justo después de actualizar.**
+- Al restaurar un respaldo se restauran también los usuarios y clientes de ese momento; Perchas cierra
+  las sesiones de quien ya no esté habilitado en la base restaurada.
+- Las sesiones viven en memoria: al reiniciar Perchas hay que volver a entrar con Google.
+- **La política de privacidad pública (v1.0) todavía no menciona el inicio de sesión con Google.** El
+  dueño debe publicar la v1.1 en `perchas-colombia-legal` (borrador en `docs/legal`) antes de dar
+  acceso a personas de otros negocios. Revisar también la pantalla de consentimiento de OAuth en
+  Google Cloud (permisos `openid`, `email`, `profile`).
+- Personas de otros negocios: el programa solo escucha en este equipo (127.0.0.1); el acceso remoto
+  llega con la Etapa 3 (servidor).
+
 ### Instalación y equipo
 
 - El instalador **solo acepta Python 3.12 en la ruta fija** `C:\Users\ADMIN\AppData\Local\Programs\Python\Python312\python.exe`.

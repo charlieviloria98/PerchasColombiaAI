@@ -9,7 +9,15 @@ import { useFocusTrap, useMediaQuery } from '../../lib/hooks';
 import { IconButton } from '../ui/Button';
 import { AVISO_PRIVACIDAD_PIE, RUTA_PRIVACIDAD } from '../../legal/avisos';
 import { SimulatorRibbon } from '../ui/SimulatorBadge';
+import { isAdmin, useSession } from '../../api/auth';
+import { AdminOnlyPanel, NoClientPanel, ViewingAsBar } from './ClientGate';
+import { NAV_GROUPS } from './nav';
 import { SidebarContent } from './Sidebar';
+
+/** Rutas del menú exclusivas del administrador (D-1). */
+const ADMIN_ONLY_PATHS = NAV_GROUPS.flatMap((g) => g.items)
+  .filter((i) => i.adminOnly)
+  .map((i) => i.path);
 import { Topbar } from './Topbar';
 
 function Drawer({ onClose }: { onClose: () => void }) {
@@ -48,8 +56,18 @@ export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const settingsSimulator = useIsSimulator();
   const realMode = summarizeRealMode(useRealMode().data);
-  const simulator = realMode.known ? realMode.simuladas.length > 0 || realMode.reales.length > 0 : settingsSimulator;
   const { pathname } = useLocation();
+  const session = useSession();
+  const admin = isAdmin(session.data, session.error);
+  // Sin sesión informada (programa anterior) el panel se comporta como siempre.
+  const operational = !session.data || session.data.cliente_activo?.operativo === true;
+  const simulator =
+    operational && (realMode.known ? realMode.simuladas.length > 0 || realMode.reales.length > 0 : settingsSimulator);
+  const adminPath = !admin && session.data ? ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p)) : false;
+  const freePath = pathname.startsWith('/clientes') || pathname.startsWith('/privacidad');
+  let content = <Outlet />;
+  if (adminPath) content = <AdminOnlyPanel />;
+  else if (session.data && !operational && !freePath) content = <NoClientPanel session={session.data} />;
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
 
@@ -91,14 +109,20 @@ export function AppShell() {
       ) : null}
 
       <div className={cn(isDesktop && 'pl-66')}>
-        <Topbar simulator={simulator} drawerOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
+        <Topbar
+          simulator={simulator}
+          drawerOpen={drawerOpen}
+          onOpenMenu={() => setDrawerOpen(true)}
+          operational={operational}
+        />
         <main
           id="contenido"
           ref={mainRef}
           tabIndex={-1}
           className="fade-in mx-auto w-full max-w-page px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-10 lg:py-10"
         >
-          <Outlet />
+          {session.data && operational && !freePath ? <ViewingAsBar session={session.data} /> : null}
+          {content}
         </main>
         <footer className="mx-auto w-full max-w-page px-4 pb-8 pt-2 text-small text-ink-muted sm:px-6 lg:px-10">
           <p>

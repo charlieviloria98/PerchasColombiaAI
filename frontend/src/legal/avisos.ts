@@ -29,7 +29,7 @@ export const AVISO_RESPALDOS = {
 };
 
 export const AVISO_PRIVACIDAD_PIE =
-  'Perchas no recoge datos de clientes. Tratamiento de datos conforme a la Ley 1581 de 2012.';
+  'Perchas no recoge datos de los compradores de su negocio; solo guarda el correo y el nombre de quienes tienen acceso. Tratamiento de datos conforme a la Ley 1581 de 2012.';
 
 export const AVISO_DRIVE =
   'No suba a la carpeta de contenido datos de clientes (nombres, teléfonos, cédulas, direcciones, chats). Evite fotos de personas sin su autorización.';

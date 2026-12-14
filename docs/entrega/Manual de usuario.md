@@ -116,14 +116,28 @@ programa). Las claves (Google, Composio, Claude) no se guardan en archivos: van 
 3. Se abre una **ventana propia** de Microsoft Edge con el panel. No tiene barra de direcciones ni
    pestañas: es normal. Esa ventana usa un perfil de navegador exclusivo, sin extensiones, para que
    ningún otro programa pueda manejar el panel por usted.
-4. No tiene que escribir usuario ni contraseña. El lanzador lo deja entrar solo, una vez, durante
-   los primeros 120 segundos.
+4. Aparece la pantalla **Inicie sesión**. Pulse **Continuar con Google** y elija su cuenta. Solo
+   entran los correos que el administrador registró en la pantalla **Clientes**; no hay contraseñas
+   propias de Perchas.
+   - **La primera vez** registre su propio correo como administrador. En PowerShell, desde la carpeta
+     del proyecto, escriba:
+     `.\scripts\Crear-Administrador.ps1 -Correo su-correo@gmail.com -Nombre "Su nombre"`
+   - **Acceso de emergencia** (si Google falla o el administrador quedó sin acceso): cierre Perchas y
+     ábrala con `.\scripts\Iniciar-Perchas.ps1 -Emergencia`. Entra como administrador sin Google,
+     una sola vez, durante los primeros 120 segundos, y queda registrado en la auditoría.
 
 **Importante: no cierre la ventana de PowerShell mientras use la app.** Esa ventana es el
 "corazón" del programa. Además es donde aparece el **código de confirmación** (sección 12).
 
 Si Perchas ya estaba abierta, el lanzador lo avisa y abre otra ventana del panel. Si le pide iniciar
-sesión, cierre Perchas (Ctrl+C en la ventana de PowerShell) y vuelva a iniciarla.
+sesión, pulse **Continuar con Google**.
+
+**Clientes y personas con acceso.** El administrador ve la pantalla **Clientes** (menú
+Administración). Allí crea clientes, da acceso a sus correos, suspende un cliente y pulsa
+**Entrar al panel** para verlo; una franja arriba indica «Viendo como …». Un usuario cliente solo ve
+su propio panel: no ve Conexiones, Respaldos ni Clientes. Agregar o quitar un administrador pide el
+código de confirmación. El menú redondo con sus iniciales (arriba a la derecha) muestra quién está
+dentro y tiene **Cerrar sesión**.
 
 Si el lanzador dice "Otro programa está usando el puerto", no abre el panel por seguridad: cierre
 ese programa o reinicie el computador e intente de nuevo.

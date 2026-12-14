@@ -28,6 +28,7 @@ const FuentesAutorizadas = lazy(() => import('./pages/FuentesAutorizadas'));
 const Notificaciones = lazy(() => import('./pages/Notificaciones'));
 const Respaldos = lazy(() => import('./pages/Respaldos'));
 const Privacidad = lazy(() => import('./pages/Privacidad'));
+const Clientes = lazy(() => import('./pages/Clientes'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -36,7 +37,7 @@ function Lazy({ children }: { children: ReactNode }) {
 
 /**
  * Rutas del panel (DISENO.md sección 8). Si el backend responde 401 en cualquier llamada,
- * se reemplaza todo por la pantalla "Abra el panel desde el acceso directo".
+ * se reemplaza todo por la pantalla "Su sesión terminó" (botón a /login).
  */
 export default function App() {
   const unauthorized = useSyncExternalStore(subscribeAuth, isUnauthorized, isUnauthorized);
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="notificaciones" element={<Lazy><Notificaciones /></Lazy>} />
         <Route path="respaldos" element={<Lazy><Respaldos /></Lazy>} />
         <Route path="privacidad" element={<Lazy><Privacidad /></Lazy>} />
+        <Route path="clientes" element={<Lazy><Clientes /></Lazy>} />
         <Route path="configuracion/*" element={<Lazy><Configuracion /></Lazy>} />
         <Route path="*" element={<Lazy><NotFound /></Lazy>} />
       </Route>

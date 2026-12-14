@@ -35,6 +35,7 @@ export const PANTALLAS = [
   { id: 'configuracion', ruta: '/configuracion' },
   { id: 'presupuesto', ruta: '/configuracion/presupuesto' },
   { id: 'privacidad', ruta: '/privacidad' },
+  { id: 'clientes', ruta: '/clientes' },
 ] as const;
 
 export interface Observador {

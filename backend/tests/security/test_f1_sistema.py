@@ -241,8 +241,16 @@ def test_F1_11_cada_cambio_del_panel_registra_actor_sesion_y_diff(
         )
         assert response.status_code == 200
     con = sqlite3.connect(settings.db_path)
-    row = con.execute("SELECT actor, action, entity_id, payload FROM audit_events").fetchone()
+    # Desde el login, el canje del token de arranque (acceso de emergencia) también se audita.
+    row = con.execute(
+        "SELECT actor, action, entity_id, payload FROM audit_events "
+        "WHERE action = 'settings.update'"
+    ).fetchone()
+    emergencia = con.execute(
+        "SELECT actor FROM audit_events WHERE action = 'auth.acceso_emergencia'"
+    ).fetchone()
     con.close()
+    assert emergencia is not None and emergencia[0] == "acceso-local"
     assert row[0] == "panel"
     assert row[1] == "settings.update"
     assert row[2] == "horarios"

@@ -10,6 +10,7 @@ import { IconButton } from '../ui/Button';
 import { AutomationToggle } from './AutomationToggle';
 import { titleForPath } from './nav';
 import { SystemHealthMenu } from './SystemHealth';
+import { UserMenu } from './UserMenu';
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
 
@@ -88,10 +89,12 @@ export interface TopbarProps {
   simulator: boolean;
   drawerOpen: boolean;
   onOpenMenu: () => void;
+  /** `false` si no hay un cliente con datos a la vista: se ocultan los indicadores operativos. */
+  operational?: boolean;
 }
 
-/** Barra superior: menú (móvil), título de pantalla, salud, notificaciones, tema y automatización. */
-export function Topbar({ simulator, drawerOpen, onOpenMenu }: TopbarProps) {
+/** Barra superior: menú (móvil), título, salud, notificaciones, tema, automatización y cuenta. */
+export function Topbar({ simulator, drawerOpen, onOpenMenu, operational = true }: TopbarProps) {
   const { pathname } = useLocation();
   return (
     <header
@@ -112,11 +115,19 @@ export function Topbar({ simulator, drawerOpen, onOpenMenu }: TopbarProps) {
       </IconButton>
       <p className="min-w-0 flex-1 truncate font-display text-h3 font-semibold text-ink lg:hidden">{titleForPath(pathname)}</p>
       <div className="hidden flex-1 lg:block" />
-      <SystemHealthMenu />
-      <PendingChip />
-      <NotificationBell />
-      <ThemeToggle />
-      <AutomationToggle />
+      {operational ? (
+        <>
+          <SystemHealthMenu />
+          <PendingChip />
+          <NotificationBell />
+        </>
+      ) : null}
+      {/* En pantallas angostas el tema se cambia desde el menú de la cuenta (evita desbordar 360 px). */}
+      <div className="max-sm:hidden">
+        <ThemeToggle />
+      </div>
+      {operational ? <AutomationToggle /> : null}
+      <UserMenu />
     </header>
   );
 }

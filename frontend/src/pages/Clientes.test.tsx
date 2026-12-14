@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
+import type { ClientesResponse, Sesion } from '../api/auth';
+import { navGroupsFor } from '../components/layout/nav';
+import { AppShell } from '../components/layout/AppShell';
+import { UserMenu } from '../components/layout/UserMenu';
+import { fail, ok, stubApi } from '../test/api-stub';
+import { mockViewport, renderWithProviders } from '../test/utils';
+import Clientes from './Clientes';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const PERCHAS = { id: 1, nombre: 'Perchas Colombia', estado: 'activo' as const, operativo: true };
+
+function sesion(rol: 'admin' | 'cliente', cliente: Sesion['cliente_activo'] = PERCHAS): Sesion {
+  return {
+    usuario: { correo: 'dueno@gmail.com', nombre: 'Carlos Dueño', rol },
+    emergencia: false,
+    cliente_activo: cliente,
+  };
+}
+
+const LISTA: ClientesResponse = {
+  clientes: [
+    {
+      ...PERCHAS,
+      usuarios: [
+        { id: 2, correo: 'perchas@gmail.com', nombre: null, rol: 'cliente', activo: true, ultimo_acceso: null },
+      ],
+    },
+    { id: 2, nombre: 'Tienda Dos', estado: 'activo', operativo: false, usuarios: [] },
+  ],
+  administradores: [
+    { id: 1, correo: 'dueno@gmail.com', nombre: 'Carlos', rol: 'admin', activo: true, ultimo_acceso: null },
+  ],
+};
+
+describe('Menú según el rol', () => {
+  it('el cliente no ve Conexiones, Respaldos ni Clientes; el admin sí', () => {
+    const cliente = navGroupsFor(false).flatMap((g) => g.items.map((i) => i.path));
+    expect(cliente).not.toContain('/conexiones');
+    expect(cliente).not.toContain('/respaldos');
+    expect(cliente).not.toContain('/clientes');
+    expect(cliente).toContain('/aprobaciones');
+    const admin = navGroupsFor(true).flatMap((g) => g.items.map((i) => i.path));
+    expect(admin).toEqual(expect.arrayContaining(['/conexiones', '/respaldos', '/clientes']));
+  });
+});
+
+describe('Pantalla Clientes', () => {
+  it('lista clientes, personas con acceso y administradores', async () => {
+    stubApi({ 'GET /api/admin/clientes': ok(LISTA), 'GET /api/auth/me': ok(sesion('admin')) });
+    renderWithProviders(<Clientes />);
+    expect(await screen.findByRole('heading', { name: 'Perchas Colombia' })).toBeInTheDocument();
+    expect(screen.getByText('perchas@gmail.com')).toBeInTheDocument();
+    expect(screen.getByText('En preparación')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Administradores de la plataforma' })).toBeInTheDocument();
+  });
+
+  it('crea un cliente con el nombre escrito', async () => {
+    const calls = stubApi({
+      'GET /api/admin/clientes': ok(LISTA),
+      'GET /api/auth/me': ok(sesion('admin')),
+      'POST /api/admin/clientes': ok({ id: 3, nombre: 'Nueva', estado: 'activo', operativo: false, usuarios: [] }, 201),
+    });
+    renderWithProviders(<Clientes />);
+    await screen.findByRole('heading', { name: 'Perchas Colombia' });
+    fireEvent.change(screen.getByLabelText('Nombre del negocio'), { target: { value: 'Nueva' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear cliente' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/clientes')).toBe(true),
+    );
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/admin/clientes');
+    expect(post?.body).toEqual({ nombre: 'Nueva' });
+  });
+
+  it('valida el correo antes de dar acceso', async () => {
+    const calls = stubApi({ 'GET /api/admin/clientes': ok(LISTA), 'GET /api/auth/me': ok(sesion('admin')) });
+    renderWithProviders(<Clientes />);
+    await screen.findByRole('heading', { name: 'Perchas Colombia' });
+    const form = screen.getByRole('form', { name: 'Dar acceso a Tienda Dos' });
+    const input = form.querySelector('input[type="email"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'no-es-correo' } });
+    fireEvent.submit(form);
+    expect(await screen.findByText(/Escriba un correo válido/)).toBeInTheDocument();
+    expect(calls.some((c) => c.path.includes('/usuarios'))).toBe(false);
+  });
+});
+
+describe('Armazón del panel con sesión', () => {
+  it('un cliente en preparación ve el aviso y no el panel', async () => {
+    mockViewport(true);
+    stubApi({
+      'GET /api/auth/me': ok(sesion('cliente', { id: 2, nombre: 'Tienda Dos', estado: 'activo', operativo: false })),
+    });
+    renderWithProviders(
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<p>Contenido del panel</p>} />
+        </Route>
+      </Routes>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Tienda Dos está en preparación' })).toBeInTheDocument();
+    expect(screen.queryByText('Contenido del panel')).not.toBeInTheDocument();
+  });
+
+  it('un cliente que abre una sección del administrador ve el bloqueo', async () => {
+    mockViewport(true);
+    stubApi({ 'GET /api/auth/me': ok(sesion('cliente')) });
+    renderWithProviders(
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="conexiones" element={<p>Claves secretas</p>} />
+        </Route>
+      </Routes>,
+      '/conexiones',
+    );
+    expect(await screen.findByRole('heading', { name: 'Sección del administrador' })).toBeInTheDocument();
+    expect(screen.queryByText('Claves secretas')).not.toBeInTheDocument();
+  });
+
+  it('el administrador ve qué cliente está mirando', async () => {
+    mockViewport(true);
+    stubApi({ 'GET /api/auth/me': ok(sesion('admin')) });
+    renderWithProviders(
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<p>Contenido del panel</p>} />
+        </Route>
+      </Routes>,
+    );
+    expect(await screen.findByText('Viendo como')).toBeInTheDocument();
+    expect(screen.getByText('Contenido del panel')).toBeInTheDocument();
+  });
+
+  it('sin el servicio de sesión (programa anterior) el panel funciona como antes', async () => {
+    mockViewport(true);
+    stubApi({ 'GET /api/auth/me': fail(404, 'no_encontrado', 'No existe.') });
+    renderWithProviders(
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<p>Contenido del panel</p>} />
+        </Route>
+      </Routes>,
+    );
+    expect(await screen.findByText('Contenido del panel')).toBeInTheDocument();
+  });
+});
+
+describe('Menú de la cuenta', () => {
+  it('muestra la persona y cierra la sesión', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    const calls = stubApi({ 'GET /api/auth/me': ok(sesion('admin')), 'POST /api/auth/logout': ok({ ok: true }) });
+    renderWithProviders(<UserMenu />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cuenta: Carlos Dueño' }));
+    expect(screen.getByText('Administrador de la plataforma')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?error=sesion_cerrada'));
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/auth/logout')).toBe(true);
+  });
+});

@@ -33,6 +33,8 @@ ActionName = Literal[
     # ADR-025: Fuentes autorizadas.
     "registrar_fuente",
     "subir_presupuesto_fuentes",
+    # ADR-026: login multicliente.
+    "gestionar_administradores",
 ]
 
 

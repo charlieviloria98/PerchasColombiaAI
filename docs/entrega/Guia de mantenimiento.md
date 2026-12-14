@@ -263,7 +263,7 @@ install.ps1 para registrar la nueva versión», y mientras tanto no se adaptan v
 | Situación | Qué hacer |
 |---|---|
 | El lanzador dice "Otro programa está usando el puerto 8765" | Cierre ese programa o reinicie el computador (en este equipo había dos procesos de prueba colgados, pendiente P-08). |
-| El panel pide iniciar sesión | Cierre Perchas (Ctrl+C) y ábrala con `.\scripts\Iniciar-Perchas.ps1`. |
+| El panel pide iniciar sesión | Pulse **Continuar con Google**. Si su correo no está autorizado o Google falla: cierre Perchas (Ctrl+C) y ábrala con `.\scripts\Iniciar-Perchas.ps1 -Emergencia`; para reactivar un administrador use `.\scripts\Crear-Administrador.ps1 -Correo <correo> -Reactivar`. |
 | "El backend se detuvo al arrancar" | Mire `logs\perchas.log`. Causas típicas: no se ejecutó el instalador, la carpeta de datos tiene permisos amplios o hay un registro de auditoría alterado. |
 | El motor quedó en pausa por "cadena de auditoría rota" | Avise a la persona técnica: es una alerta de que el registro pudo ser alterado. No reanude sin revisarlo. |
 | Las publicaciones no salen y todo parece bien | Revise: ¿Automatización activa?, ¿modo real?, ¿aprobó la publicación?, ¿existe el archivo `data\PAUSA`? |

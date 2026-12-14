@@ -5,7 +5,7 @@
  * - Token CSRF: se obtiene de GET /api/csrf y se envía en `X-CSRF-Token` en
  *   POST/PUT/PATCH/DELETE junto con `Content-Type: application/json`.
  * - 401: se marca la sesión como no autorizada y la interfaz muestra la
- *   pantalla "Abra el panel desde el acceso directo Perchas Colombia AI".
+ *   pantalla "Su sesión terminó" con el botón para volver a /login.
  * - Errores `{"error":{"code","message"}}` se convierten en `ApiError` con
  *   mensaje en español listo para mostrar al usuario.
  *
@@ -34,7 +34,7 @@ export class UnauthorizedError extends ApiError {
   }
 }
 
-export const UNAUTHORIZED_MESSAGE = 'Abra el panel desde el acceso directo Perchas Colombia AI.';
+export const UNAUTHORIZED_MESSAGE = 'Su sesión terminó. Vuelva a iniciar sesión.';
 export const NETWORK_MESSAGE =
   'No puedo hablar con el programa de Perchas en este computador. Revise que esté encendido (ventana negra abierta).';
 

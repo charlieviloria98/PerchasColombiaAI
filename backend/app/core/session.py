@@ -23,6 +23,7 @@ from datetime import datetime, timedelta
 from typing import Final
 
 from app.core.clock import Clock, SystemClock
+from app.models.accounts import CLIENTE_PERCHAS_ID
 
 SESSION_COOKIE_NAME: Final[str] = "perchas_session"
 BOOTSTRAP_TTL: Final[timedelta] = timedelta(seconds=120)
@@ -84,10 +85,43 @@ class BootstrapTokenStore:
             return True
 
 
+ROLE_ADMIN: Final[str] = "admin"
+ROLE_CLIENT: Final[str] = "cliente"
+
+
+@dataclass(frozen=True)
+class Identity:
+    """Quién es la persona de la sesión (login multicliente, Etapa 1).
+
+    ``user_id`` es ``None`` solo en el acceso de emergencia local (token de arranque), que
+    equivale a un administrador sin cuenta de Google.
+    """
+
+    user_id: int | None
+    correo: str
+    nombre: str | None
+    rol: str
+    cliente_id: int | None = None
+
+    @property
+    def is_admin(self) -> bool:
+        return self.rol == ROLE_ADMIN
+
+
+#: Acceso de emergencia local (``Iniciar-Perchas.ps1 -Emergencia``): administrador sin Google.
+EMERGENCY_IDENTITY: Final[Identity] = Identity(
+    user_id=None, correo="acceso-local", nombre="Acceso de emergencia", rol=ROLE_ADMIN
+)
+
+
 @dataclass
 class _Session:
     created_at: datetime
     last_seen: datetime
+    #: ``None``: sesión sin identidad (compatibilidad); se trata como acceso de emergencia.
+    identity: Identity | None = None
+    #: Cliente cuyo panel se está viendo. Para un usuario cliente, siempre el suyo.
+    active_client_id: int | None = None
 
 
 class SessionStore:
@@ -115,8 +149,20 @@ class SessionStore:
         """Vida máxima de la cookie en el navegador."""
         return int(self._absolute_ttl.total_seconds())
 
-    def create(self) -> str:
-        """Crea una sesión y devuelve su identificador (el valor de la cookie)."""
+    def create(
+        self,
+        identity: Identity | None = None,
+        *,
+        active_client_id: int | None = CLIENTE_PERCHAS_ID,
+    ) -> str:
+        """Crea una sesión y devuelve su identificador (el valor de la cookie).
+
+        Sin ``identity`` la sesión es de acceso de emergencia local (administrador) viendo a
+        Perchas, que es lo que hacía el token de arranque antes del login.
+        """
+        who = identity or EMERGENCY_IDENTITY
+        if not who.is_admin:
+            active_client_id = who.cliente_id  # un cliente solo ve su propio panel
         session_id = secrets.token_urlsafe(32)
         now = self._clock.now()
         with self._lock:
@@ -124,8 +170,85 @@ class SessionStore:
             while len(self._sessions) >= self._max_sessions:
                 oldest = min(self._sessions, key=lambda k: self._sessions[k].created_at)
                 del self._sessions[oldest]
-            self._sessions[_digest(session_id)] = _Session(created_at=now, last_seen=now)
+            self._sessions[_digest(session_id)] = _Session(
+                created_at=now,
+                last_seen=now,
+                identity=who,
+                active_client_id=active_client_id,
+            )
         return session_id
+
+    def identity_of(self, session_id: str | None) -> tuple[Identity, int | None] | None:
+        """``(identidad, cliente activo)`` de una sesión vigente, o ``None``. No renueva."""
+        if not session_id:
+            return None
+        with self._lock:
+            session = self._sessions.get(_digest(session_id))
+            if session is None or self._expired(session, self._clock.now()):
+                return None
+            return session.identity or EMERGENCY_IDENTITY, session.active_client_id
+
+    def set_active_client(self, session_id: str, client_id: int | None) -> bool:
+        """Cambia el cliente que ve un ADMINISTRADOR. Un usuario cliente no puede cambiarlo."""
+        with self._lock:
+            session = self._sessions.get(_digest(session_id))
+            if session is None:
+                return False
+            if not (session.identity or EMERGENCY_IDENTITY).is_admin:
+                return False
+            session.active_client_id = client_id
+            return True
+
+    def revoke(self, session_id: str | None) -> None:
+        """Cierra una sesión (cerrar sesión)."""
+        if not session_id:
+            return
+        with self._lock:
+            self._sessions.pop(_digest(session_id), None)
+
+    def revoke_user(self, user_id: int) -> int:
+        """Cierra todas las sesiones de un usuario (desactivado o borrado). Devuelve cuántas."""
+        with self._lock:
+            keys = [
+                k
+                for k, s in self._sessions.items()
+                if s.identity is not None and s.identity.user_id == user_id
+            ]
+            for key in keys:
+                del self._sessions[key]
+            return len(keys)
+
+    def revoke_users_except(self, allowed_user_ids: set[int]) -> int:
+        """Tras restaurar un respaldo: cierra las sesiones de usuarios que ya no están habilitados
+        en la base restaurada. El acceso de emergencia (sin ``user_id``) se conserva.
+        """
+        with self._lock:
+            keys = [
+                k
+                for k, s in self._sessions.items()
+                if s.identity is not None
+                and s.identity.user_id is not None
+                and s.identity.user_id not in allowed_user_ids
+            ]
+            for key in keys:
+                del self._sessions[key]
+            return len(keys)
+
+    def revoke_client(self, client_id: int) -> int:
+        """Cliente suspendido: cierra las sesiones de sus usuarios y saca a los administradores
+        que lo estaban viendo (quedan sin cliente activo). Devuelve cuántas sesiones cambiaron.
+        """
+        changed = 0
+        with self._lock:
+            for key, session in list(self._sessions.items()):
+                who = session.identity or EMERGENCY_IDENTITY
+                if not who.is_admin and who.cliente_id == client_id:
+                    del self._sessions[key]
+                    changed += 1
+                elif who.is_admin and session.active_client_id == client_id:
+                    session.active_client_id = None
+                    changed += 1
+        return changed
 
     def _purge(self, now: datetime) -> None:
         for key, session in list(self._sessions.items()):
