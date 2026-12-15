@@ -35,6 +35,8 @@ ActionName = Literal[
     "subir_presupuesto_fuentes",
     # ADR-026: login multicliente.
     "gestionar_administradores",
+    # Borrar un negocio cliente con todos sus datos.
+    "borrar_cliente",
 ]
 
 

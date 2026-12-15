@@ -76,6 +76,8 @@ ACTIONS: Final[dict[str, str]] = {
     "subir_presupuesto_fuentes": "subir el presupuesto de lectura de fuentes autorizadas",
     # Login multicliente: agregar, desactivar o borrar un administrador de la plataforma.
     "gestionar_administradores": "agregar o quitar un administrador de la plataforma",
+    # Borrar un negocio cliente con todos sus datos (no se puede deshacer).
+    "borrar_cliente": "borrar un negocio cliente y todos sus datos",
 }
 
 CodeSink = Callable[[str, str, int], None]

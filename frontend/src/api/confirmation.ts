@@ -26,7 +26,8 @@ export type CriticalAction =
   | 'respaldo_destino_externo'
   | 'registrar_fuente'
   | 'subir_presupuesto_fuentes'
-  | 'gestionar_administradores';
+  | 'gestionar_administradores'
+  | 'borrar_cliente';
 
 /** Texto para el título del diálogo ("¿Confirmar: reanudar la automatización?"). */
 export const ACTION_LABELS: Record<CriticalAction, string> = {
@@ -44,6 +45,7 @@ export const ACTION_LABELS: Record<CriticalAction, string> = {
   registrar_fuente: 'registrar una fuente autorizada',
   subir_presupuesto_fuentes: 'subir el presupuesto de lectura de fuentes',
   gestionar_administradores: 'agregar o quitar un administrador',
+  borrar_cliente: 'borrar un negocio cliente y todos sus datos',
 };
 
 export interface CodeRequestResult {

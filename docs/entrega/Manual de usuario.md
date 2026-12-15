@@ -134,7 +134,13 @@ sesión, pulse **Continuar con Google**.
 
 **Clientes y personas con acceso.** El administrador ve la pantalla **Clientes** (menú
 Administración). Allí crea clientes, da acceso a sus correos, suspende un cliente y pulsa
-**Entrar al panel** para verlo; una franja arriba indica «Viendo como …». Un usuario cliente solo ve
+**Entrar al panel** para verlo. Para **borrar** un negocio que terminó: primero **Suspender acceso**,
+después **Borrar cliente**, escriba su nombre y el código de confirmación; se borran para siempre
+sus datos en Perchas y el acceso de sus personas (no lo que esté en sus redes, su Drive o su Composio,
+ni el permiso que dio en su cuenta de Google). Si el negocio quiere una copia, hágale un respaldo
+antes de suspenderlo. Los respaldos de Perchas hechos antes todavía tienen su nombre y los correos de
+sus personas: bórrelos cuando ya no los necesite. Después, avísele por escrito qué se borró (hay un
+modelo en `docs/legal/avisos-en-la-app.md` §10). Perchas no se puede borrar; una franja arriba indica «Viendo como …». Un usuario cliente solo ve
 su propio panel: no ve Conexiones, Respaldos ni Clientes. Agregar o quitar un administrador pide el
 código de confirmación. **Cada cliente tiene sus propios datos**: al entrar a su panel verá sus propias
 publicaciones, conexiones y respaldos, vacíos al principio; conecte allí sus cuentas (Google, Composio). El

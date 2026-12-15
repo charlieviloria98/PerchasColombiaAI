@@ -5,8 +5,14 @@ from __future__ import annotations
 from typing import Final
 
 from app.ai.claude_provider import API_KEY_SECRET
+from app.core.audit_key import AUDIT_KEY_NAME
 from app.core.secrets import SERVICE_NAME, KeyringSecretStore, SecretStore
-from app.integrations.google.constants import SECRET_CLIENT_ID, SECRET_CLIENT_SECRET
+from app.integrations.composio.constants import SECRET_API_KEY as COMPOSIO_API_KEY
+from app.integrations.google.constants import (
+    SECRET_CLIENT_ID,
+    SECRET_CLIENT_SECRET,
+    SECRET_REFRESH_TOKEN,
+)
 
 #: Secretos que un cliente hereda de la plataforma si no tiene los suyos: la app OAuth de
 #: Google (es del dueño de la plataforma; cada cliente conecta SU cuenta con ella) y la clave
@@ -14,6 +20,20 @@ from app.integrations.google.constants import SECRET_CLIENT_ID, SECRET_CLIENT_SE
 #: cuenta conectada ni ``k_audit``: publicarían en las redes de otro o mezclarían auditorías.
 INHERITABLE: Final[frozenset[str]] = frozenset(
     {SECRET_CLIENT_ID, SECRET_CLIENT_SECRET, API_KEY_SECRET}
+)
+
+#: Todos los secretos que puede tener un cliente en SU almacén. Al borrar un cliente se borran
+#: uno a uno (el Administrador de credenciales no permite listar por servicio). Si se agrega un
+#: secreto nuevo a la app, debe agregarse aquí (lo comprueba ``tests/auth/test_borrar_cliente``).
+CLIENT_SECRET_NAMES: Final[frozenset[str]] = frozenset(
+    {
+        SECRET_CLIENT_ID,
+        SECRET_CLIENT_SECRET,
+        SECRET_REFRESH_TOKEN,
+        API_KEY_SECRET,
+        COMPOSIO_API_KEY,
+        AUDIT_KEY_NAME,
+    }
 )
 
 

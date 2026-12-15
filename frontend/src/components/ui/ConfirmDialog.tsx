@@ -69,7 +69,7 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="fade-in relative w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-modal sm:p-7"
+        className="fade-in relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-6 shadow-modal sm:p-7"
       >
         <div className="flex items-start gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sem-aviso-bg">
@@ -95,7 +95,8 @@ export function ConfirmDialog({
               id={inputId}
               type="text"
               autoComplete="off"
-              autoCapitalize="characters"
+              // Palabras en MAYÚSCULAS (PAUSAR): el teclado del celular las escribe así. Un nombre propio, tal cual.
+              autoCapitalize={requireText === requireText.toUpperCase() ? 'characters' : 'off'}
               spellCheck={false}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}

@@ -1,7 +1,7 @@
 # Avisos para mostrar en el panel
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §2 y §9 dicen «el equipo o servidor donde funciona Perchas» en lugar de «este computador», válido en ambos modos). Versión 0.3 — 2026-12-14 (multicliente: «datos de clientes» pasa a «datos de sus compradores» en §§ 1, 3 y 7 para no confundir con los negocios clientes; §6 informa la separación por negocio y el acceso del administrador; agrega §9 «Al crear un negocio cliente»). Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). Textos cortos para que el agente de desarrollo los inserte; trato de usted.
+> Versión 0.5 — 2026-12-15 (agrega §10 «Al borrar un negocio cliente», con el texto del diálogo y un modelo de respuesta al negocio; §9 pasa a «en código»). Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §2 y §9 dicen «el equipo o servidor donde funciona Perchas» en lugar de «este computador», válido en ambos modos). Versión 0.3 — 2026-12-14 (multicliente: «datos de clientes» pasa a «datos de sus compradores» en §§ 1, 3 y 7 para no confundir con los negocios clientes; §6 informa la separación por negocio y el acceso del administrador; agrega §9 «Al crear un negocio cliente»). Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). Textos cortos para que el agente de desarrollo los inserte; trato de usted.
 
 ## 1. Al conectar Composio
 **Título:** Antes de conectar Composio
@@ -77,7 +77,7 @@ Recomendaciones:
 4. Respóndale por el mismo medio confirmando lo que hizo.
 
 ## 9. Al crear un negocio cliente (multicliente, Etapa 2)
-**Estado:** propuesta; aún no está en `avisos.ts` ni en la pantalla Clientes. Requisito para el agente de desarrollo (pasa por `preservador` y `security-auditor`).
+**Estado:** en código: `AVISO_CREAR_CLIENTE` y `AVISO_CONEXIONES_CLIENTE` en `frontend/src/legal/avisos.ts`.
 
 **Texto junto al botón «Crear cliente» (solo lo ve el administrador):**
 Antes de crear un negocio cliente, acuerde con él por escrito las condiciones del servicio y envíele la política de privacidad. Explíquele que: sus datos quedarán guardados en el equipo o servidor donde funciona Perchas (si es un servidor de hosting, probablemente fuera de Colombia), separados de los demás; usted podrá entrar a su panel; sus textos se redactarán con la cuenta de Perchas en Claude (Anthropic) salvo que registre su propia clave; y deberá conectar su propia cuenta de Google y su propio Composio. Registre solo correos de personas que ya fueron informadas.
@@ -85,4 +85,11 @@ Antes de crear un negocio cliente, acuerde con él por escrito las condiciones d
 **Texto en «Conexiones» cuando se ve un negocio cliente (lo ven el negocio y el administrador):**
 Estas conexiones son de este negocio y solo se usan para él. La inteligencia artificial usa la cuenta de Perchas, salvo que el negocio registre su propia clave.
 
-[PENDIENTE desarrollo, relacionado: opción para borrar un negocio cliente con todos sus datos, respaldos y credenciales (hoy solo se puede suspender).]
+## 10. Al borrar un negocio cliente
+**Estado:** en código: `AVISO_BORRAR_CLIENTE` en `frontend/src/legal/avisos.ts`, dentro del diálogo de confirmación de «Borrar cliente» (pantalla Clientes, solo administrador; el negocio debe estar suspendido y se pide su nombre y el código de confirmación). Coincide con la política de privacidad, sección 4C.
+
+**Texto del diálogo:**
+Se borran para siempre, en el equipo o servidor donde funciona Perchas: su base de datos (publicaciones, aprobaciones, historial y ajustes), sus respaldos guardados en Perchas, sus imágenes y videos, sus registros, sus conexiones y claves (Google, Composio y su clave de Claude si tenía una) y el acceso de todas sus personas. No se puede deshacer. No se borra lo que está fuera de Perchas: lo ya publicado en sus redes, lo que haya en su Google Drive (carpetas creadas por Perchas y respaldos que guardó allí) o en otra carpeta, sus cuentas conectadas en Composio ni el permiso que dio a Perchas en su cuenta de Google (puede quitarlo en la sección «Seguridad» de su cuenta de Google). En la auditoría de la plataforma queda la constancia del borrado con el número del cliente y cuántas personas tenía, sin su nombre ni correos. Los respaldos de la plataforma hechos antes de este borrado todavía tienen su nombre y los correos de sus personas hasta que usted los borre. Después, avísele por escrito al negocio qué se borró y qué debe hacer él.
+
+**Modelo de respuesta al negocio (lo envía el propietario después de borrar):**
+> Hola, [nombre]. Como lo pidió, el [fecha] borramos de Perchas todos los datos de su negocio: publicaciones, aprobaciones, historial, ajustes, respaldos guardados en Perchas, imágenes y videos, registros, sus conexiones y claves, y el acceso de sus personas. En nuestro registro de seguridad queda solo la constancia de que el borrado se hizo, con un número interno, sin su nombre ni correos. Lo que está fuera de Perchas sigue a su cargo: lo publicado en sus redes, lo que esté en su Google Drive y su cuenta de Composio. Le recomendamos quitar el permiso de Perchas en https://myaccount.google.com/permissions y borrar su clave y desconectar sus cuentas en Composio.

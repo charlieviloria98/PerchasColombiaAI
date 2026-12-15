@@ -1,8 +1,8 @@
 # Política de tratamiento de datos personales — Perchas Colombia
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> **Última actualización: 14 de diciembre de 2026.**
-> Versión 0.6 — 2026-12-14 (agrega la sección 4D «Si Perchas se ejecuta en un servidor de hosting»: datos y secretos en el disco del proveedor, posible transferencia fuera de Colombia, registros del proveedor y panel opcional en Vercel; ajusta las secciones 3, 4, 4C, 7, 9, 10 y 13). Versión 0.5 — 2026-12-14 (agrega la sección 4C «Negocios clientes de la plataforma»: datos y conexiones separados por negocio, uso compartido de la aplicación de Google y de la cuenta de Anthropic de Perchas, acceso del administrador al panel de cada negocio, suspensión y borrado; ajusta las secciones 3, 4, 4B, 7, 9, 10 y 13). Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+> **Última actualización: 15 de diciembre de 2026.**
+> Versión 0.7 — 2026-12-15 (borrado de un negocio cliente desde la herramienta: la sección 4C explica qué se borra, qué no se borra y qué constancia queda en la auditoría; agrega en la sección 8 cómo pide un negocio cliente la supresión de sus datos; ajusta las secciones 4B, 9, 10 y 13). Versión 0.6 — 2026-12-14 (agrega la sección 4D «Si Perchas se ejecuta en un servidor de hosting»: datos y secretos en el disco del proveedor, posible transferencia fuera de Colombia, registros del proveedor y panel opcional en Vercel; ajusta las secciones 3, 4, 4C, 7, 9, 10 y 13). Versión 0.5 — 2026-12-14 (agrega la sección 4C «Negocios clientes de la plataforma»: datos y conexiones separados por negocio, uso compartido de la aplicación de Google y de la cuenta de Anthropic de Perchas, acceso del administrador al panel de cada negocio, suspensión y borrado; ajusta las secciones 3, 4, 4B, 7, 9, 10 y 13). Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
 >
 > **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan. **[PENDIENTE: la versión pública 1.0 todavía no incluye el inicio de sesión con Google (sección 4B); debe publicarse una versión 1.1 antes de habilitar el acceso a otras personas. Esa versión 1.1 debe incluir también la sección 4C (negocios clientes) y, antes de ejecutar Perchas en un servidor de hosting, la sección 4D.]**
 
@@ -112,7 +112,7 @@ Frase obligatoria publicada: «El uso que Perchas Colombia AI hace de la informa
 
 **Base de legitimación.** Ver sección 6.
 
-**Conservación y borrado.** Los datos de la cuenta de acceso se conservan **mientras el acceso esté vigente**. Si el administrador **suspende** el acceso de la persona o de su negocio, los datos se conservan para poder reactivarlo, pero la persona no puede entrar. Cuando el administrador **borra** el acceso, se elimina el registro del usuario (correo, nombre, rol, negocio, identificador de Google y último acceso). El registro de auditoría se **conserva sin correo**, solo con el número interno, porque está encadenado para detectar alteraciones y sirve como prueba de seguridad. Las copias de respaldo hechas antes del borrado pueden contener todavía esos datos hasta que el propietario las borre (sección 10).
+**Conservación y borrado.** Los datos de la cuenta de acceso se conservan **mientras el acceso esté vigente**. Si el administrador **suspende** el acceso de la persona o de su negocio, los datos se conservan para poder reactivarlo, pero la persona no puede entrar. Cuando el administrador **borra** el acceso, se elimina el registro del usuario (correo, nombre, rol, negocio, identificador de Google y último acceso). El registro de auditoría se **conserva sin correo**, solo con el número interno, porque está encadenado para detectar alteraciones y sirve como prueba de seguridad. Si el administrador **borra un negocio cliente**, se borran también las cuentas de acceso de todas sus personas (sección 4C). Las copias de respaldo hechas antes del borrado pueden contener todavía esos datos hasta que el propietario las borre (sección 10).
 
 **Derechos.** Cada usuario puede pedir conocer, corregir o borrar sus datos de acceso, o retirar su autorización, como se explica en la sección 8.
 
@@ -130,7 +130,25 @@ Frase obligatoria publicada: «El uso que Perchas Colombia AI hace de la informa
 
 **Dónde está todo.** Si la herramienta funciona en el computador del propietario de Perchas, los datos y los accesos guardados de cada negocio cliente quedan en ese computador. Si Perchas se ejecuta en un servidor de hosting, quedan en el disco de ese servidor, cada negocio en su propia carpeta y con sus secretos cifrados por separado (sección 4D).
 
-**Suspensión y fin del servicio.** Si el administrador suspende a un negocio, sus personas ya no pueden entrar y se cierran sus sesiones, pero sus datos y conexiones se conservan para poder reactivarlo. Hoy la herramienta no tiene una opción para borrar por completo a un negocio cliente: si el negocio termina y pide borrar sus datos, debe escribir al correo de la sección 1; el propietario borrará a mano su carpeta y sus accesos guardados y le confirmará lo hecho. El negocio también puede quitar el permiso de Google en https://myaccount.google.com/permissions y borrar su clave en Composio. [PENDIENTE desarrollo: opción para borrar un negocio cliente con todos sus datos, respaldos y accesos.]
+**Suspensión.** Si el administrador suspende a un negocio, sus personas ya no pueden entrar y se cierran sus sesiones, pero sus datos y conexiones se conservan para poder reactivarlo.
+
+**Borrado de un negocio cliente (supresión de sus datos).** Cuando un negocio deja de ser cliente y pide borrar sus datos (sección 8), o cuando termina el servicio, el administrador puede borrarlo desde la pantalla «Clientes». Para evitar errores, el negocio debe estar suspendido antes, y el administrador debe escribir el nombre del negocio y un código de confirmación. **El borrado no se puede deshacer.** Si el negocio quiere conservar sus datos, el administrador puede hacerle un respaldo cifrado desde el panel del negocio antes de suspenderlo (con el negocio suspendido no se puede entrar a su panel) y entregárselo.
+
+Se borra, en el equipo o servidor donde funciona Perchas:
+- Su base de datos: publicaciones, aprobaciones, historial, métricas, ajustes y todo lo demás que la herramienta guardó para ese negocio (por ejemplo, versiones de su documento maestro con los correos de sus editores, y los datos de sus fuentes autorizadas).
+- Sus respaldos guardados en la carpeta de Perchas, sus fotos y videos de trabajo y sus registros.
+- Sus claves y accesos guardados: el acceso a su Google Drive y Calendar, su clave de Composio, su clave propia de Claude si la registró y la clave de su registro de auditoría.
+- El registro del negocio y las cuentas de acceso de todas sus personas (correo, nombre, rol, identificador de Google y último acceso).
+
+No se borra con esa opción, porque está fuera de Perchas o se guarda como prueba:
+- Lo ya publicado en sus redes (Instagram, Facebook u otras). Debe borrarlo el negocio, si lo desea.
+- Lo que está en su cuenta de Google: las carpetas, copias y el calendario «Perchas – Publicaciones» que creó la herramienta, y los respaldos que el negocio haya guardado en su Google Drive u otra carpeta. El borrado tampoco quita el permiso que el negocio dio a la aplicación de Perchas en su cuenta de Google (Perchas borra el acceso guardado, pero el permiso sigue figurando en Google): el negocio puede quitarlo en https://myaccount.google.com/permissions.
+- Su cuenta en Composio, las redes que conectó allí y los registros que Composio guarda según sus reglas (hasta 1 año, sección 7), ni lo que Anthropic conserve según sus condiciones. El negocio puede borrar su clave y desconectar sus cuentas en Composio.
+- La constancia en el registro de auditoría de la plataforma: queda el evento «clientes.borrar» con el número interno del negocio y cuántas personas tenía, **sin el nombre del negocio ni correos**. También quedan los registros anteriores de la plataforma sobre ese negocio y sus personas (alta, suspensión, altas de usuarios, inicios de sesión), que ya se guardaban solo con números internos. Se conservan porque el registro está encadenado para detectar alteraciones y sirve de prueba de que la supresión se hizo.
+- Los respaldos de la plataforma (de Perchas) hechos antes del borrado: contienen todavía el nombre del negocio y los correos y nombres de sus personas (no sus publicaciones ni sus claves). Si se restaurara uno de ellos, el negocio y los accesos de sus personas volverían a aparecer, sin sus datos; en ese caso el administrador debe borrarlo de nuevo. El propietario debe borrar esos respaldos cuando ya no los necesite (sección 10).
+- Si Perchas funciona en un servidor de hosting: las copias o registros que el proveedor guarde por su cuenta, según sus propias reglas (sección 4D).
+
+Después de borrar, el propietario confirma por escrito al negocio qué se borró y qué debe hacer él mismo (redes, Google y Composio). [PENDIENTE: el abogado debe confirmar si antes de borrar hay datos que la ley o el contrato obligan a conservar (Ley 1581, art. 15; Decreto 1377, art. 9, hoy compilado en el Decreto 1074 de 2015, verificar vigencia) y, si Perchas actúa como encargado del tratamiento, que el borrado se haga solo por instrucción del negocio.]
 
 **Quién responde por los datos de cada negocio.** Cada negocio cliente responde por el contenido que sube y por los datos personales que haya en él (por ejemplo, personas en sus fotos, editores de su documento maestro o sus propias fuentes autorizadas), y debe tener las autorizaciones necesarias. Perchas trata esos datos solo para prestarle el servicio. [PENDIENTE: el abogado debe definir si Perchas actúa como encargado del tratamiento de los datos de cada negocio cliente y redactar el contrato o las condiciones con cada negocio (Ley 1581, art. 25; Decreto 1377, art. 25, verificar vigencia).]
 
@@ -206,6 +224,16 @@ Quien tenga una cuenta de acceso puede, escribiendo al correo de la sección 1 o
 
 Si una persona de un negocio cliente deja de trabajar allí, el negocio debe avisar al administrador para que borre su acceso.
 
+### Negocios clientes: pedir que se borren todos sus datos
+
+Un negocio cliente puede pedir en cualquier momento que se borren sus datos (derecho de supresión, Ley 1581, arts. 8 y 15, verificar vigencia), escribiendo al correo de la sección 1. Lo debe pedir su dueño o representante. Al recibir la solicitud, el propietario de Perchas:
+1. Si el negocio lo pide, le entrega antes un respaldo cifrado de sus datos.
+2. Suspende al negocio y lo borra en la pantalla «Clientes», como explica la sección 4C.
+3. Borra los respaldos de la plataforma hechos antes del borrado cuando ya no los necesite, y no los restaura sin volver a borrar al negocio.
+4. Le responde por escrito, dentro de los plazos de esta sección, confirmando qué se borró, qué quedó (la constancia en la auditoría, sin nombre ni correos) y qué debe hacer él mismo: borrar lo publicado en sus redes si lo desea, quitar el permiso de Google en https://myaccount.google.com/permissions y borrar su clave y desconectar sus cuentas en Composio.
+
+Cada persona de ese negocio conserva además los derechos explicados arriba para su propia cuenta de acceso.
+
 ### Retirar el permiso de una fuente autorizada
 
 Quien haya dado permiso para usar el contenido de su cuenta puede retirarlo en cualquier momento, sin dar explicaciones, escribiendo al correo de la sección 1 o por el mismo medio por el que dio el permiso (por ejemplo, el mismo chat). Al recibir el aviso, el propietario debe:
@@ -225,6 +253,7 @@ La herramienta conserva el registro de que la cuenta fue autorizada y luego quit
 - El inicio de sesión usa protecciones del estándar de Google (OpenID Connect con PKCE, `state` y `nonce` de un solo uso). Los comprobantes y permisos que entrega Google no se guardan ni se escriben en los registros.
 - Las sesiones se cierran solas tras 8 horas sin uso o 24 horas en total. Suspender a un negocio cliente cierra sus sesiones.
 - Cada negocio cliente tiene su propia carpeta de datos, sus propios respaldos y sus propias claves, separados de los demás. Las personas de un negocio solo pueden ver su negocio.
+- Borrar un negocio cliente solo lo puede hacer el administrador, con el negocio suspendido, escribiendo su nombre exacto y un código de confirmación; nunca se pueden borrar los datos de Perchas desde esa opción. Si el borrado falla a mitad, el negocio sigue suspendido y se puede reintentar.
 - Cada publicación requiere la aprobación del propietario; la publicación real está apagada hasta que él la active.
 - Los respaldos van cifrados (AES-256-GCM) con una frase de paso que la herramienta no guarda, y no incluyen claves ni permisos de conexión.
 - A los proveedores solo se envía lo mínimo necesario. El acceso a Composio y a Google puede revocarse en cualquier momento (ver avisos en la herramienta).
@@ -242,7 +271,7 @@ Cuentas de acceso:
 - La cookie `perchas_login` dura como máximo 10 minutos y la cookie `perchas_session` como máximo 24 horas.
 
 Negocios clientes:
-- Los datos, respaldos y accesos guardados de cada negocio se conservan mientras sea cliente, también mientras esté suspendido. Si el negocio termina y pide borrarlos, se borran a mano como explica la sección 4C. [PENDIENTE: el propietario y el abogado deben fijar un plazo para borrar los datos de un negocio que deja de ser cliente.]
+- Los datos, respaldos y accesos guardados de cada negocio se conservan mientras sea cliente, también mientras esté suspendido. Al borrar el negocio (sección 4C) se eliminan del equipo o servidor de inmediato. Quedan solo la constancia en la auditoría, sin nombre ni correos, y lo que haya en respaldos de la plataforma hechos antes, hasta que el propietario los borre. [PENDIENTE: el propietario y el abogado deben fijar un plazo para borrar los datos de un negocio que deja de ser cliente sin pedirlo, y cuánto tiempo se guardan los respaldos de la plataforma y la auditoría.]
 
 Servidor de hosting (si se usa):
 - Los datos, respaldos y registros guardados en el disco del servidor siguen las mismas reglas de esta sección.
@@ -265,4 +294,4 @@ La herramienta no recoge datos de menores ni está dirigida a ellos. Las cuentas
 
 ## 13. Vigencia y cambios
 
-La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.6 (última actualización: 14 de diciembre de 2026) contiene cambios sustanciales (secciones 4B, 4C y 4D) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.5 (2026-12-14), 0.4 (2026-12-14), 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).
+La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.7 (última actualización: 15 de diciembre de 2026) contiene cambios sustanciales (secciones 4B, 4C, 4D y 8) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.6 (2026-12-14), 0.5 (2026-12-14), 0.4 (2026-12-14), 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).

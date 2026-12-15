@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.core.secrets import SecretStore
 from app.tenancy.context import TenantContext, client_data_dir
 from app.tenancy.host import TenantHost
+from app.tenancy.purge import purge_client_storage
 from app.wiring.install import WiringOptions
 
 TenantStoreFactory = Callable[[int], SecretStore]
@@ -55,9 +56,13 @@ def build_tenant_host(
             tenant=context,
         )
 
+    def purger(client_id: int) -> None:
+        purge_client_storage(settings.data_dir, client_id, secret_store_for(client_id))
+
     return TenantHost(
         platform,
         factory,
         sessions=state.sessions,
         client_ids=state.accounts.active_client_ids,
+        purger=purger,
     )

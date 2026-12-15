@@ -118,4 +118,7 @@ export const adminApi = {
   setUserActive: (id: number, activo: boolean, codigo?: string) =>
     api.patch<UsuarioAdmin>(`/api/admin/usuarios/${id}`, { activo, codigo }),
   deleteUser: (id: number, codigo?: string) => api.delete<void>(`/api/admin/usuarios/${id}`, { codigo }),
+  /** Borra el cliente con todos sus datos (debe estar suspendido; pide su nombre y el código). */
+  deleteClient: (id: number, nombre: string, codigo?: string) =>
+    api.delete<void>(`/api/admin/clientes/${id}`, { nombre, codigo }),
 };

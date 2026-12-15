@@ -156,15 +156,29 @@ Deben verificarse con la documentación oficial antes de activar el modo real.
   las sesiones de quien ya no esté habilitado en la base restaurada.
 - Las sesiones viven en memoria: al reiniciar Perchas hay que volver a entrar con Google.
 - **La política de privacidad pública (v1.0) todavía no menciona el inicio de sesión con Google ni los
-  negocios clientes.** El dueño debe publicar la v1.1 en `perchas-colombia-legal` con las secciones 4B
-  y 4C del borrador 0.5 (`docs/legal/politica-de-privacidad.md`) antes de dar acceso a personas de
+  negocios clientes.** El dueño debe publicar la v1.1 en `perchas-colombia-legal` con las secciones 4B,
+  4C (incluido el borrado de un negocio cliente) y 8 del borrador 0.7, y la 4D si usa un servidor
+  (`docs/legal/politica-de-privacidad.md`), antes de dar acceso a personas de
   otros negocios. Revisar también la pantalla de consentimiento de OAuth en Google Cloud (permisos
   `openid`, `email`, `profile`).
 - **Textos legales del multicliente (borrador 0.5, 14/12/2026):** la política dice que los datos de cada
   negocio están separados, que el administrador puede entrar a su panel y que sus textos van a Claude
   con la cuenta de Perchas. Pendientes:
-  - **No hay opción para borrar un negocio cliente** (solo suspender). Si un negocio termina y pide
-    borrar sus datos, hay que borrar a mano su carpeta y sus credenciales (`PerchasColombiaAI.cliente-<n.º>`).
+  - **Borrar un negocio cliente (hecho, 15/12/2026):** en **Clientes**, un cliente suspendido tiene
+    **Borrar cliente** (pide su nombre y el código de confirmación). Borra su base, respaldos locales,
+    medios, registros, claves (Google, Composio, su clave de Claude y su clave de auditoría) y los
+    accesos de sus personas. **No** borra lo que está fuera de Perchas: lo publicado en sus redes, lo
+    que hay en su Google Drive (carpetas y calendario creados por Perchas, respaldos que guardó allí) u
+    otra carpeta, sus cuentas y registros en Composio ni el permiso que dio en su cuenta de Google; eso
+    debe hacerlo el negocio. En la auditoría de la plataforma queda el evento «clientes.borrar» con el
+    número del cliente y cuántas personas tenía (sin nombre ni correos); los registros anteriores
+    (alta, suspensión, usuarios, inicios de sesión) siguen allí con números internos. **Los respaldos de
+    la plataforma hechos antes del borrado siguen teniendo el nombre del cliente y los correos de sus
+    personas**: si se restaura uno, el cliente y sus accesos reaparecen (sin sus datos) y hay que
+    borrarlo de nuevo; bórrelos cuando ya no los necesite. Con el cliente suspendido no se puede entrar
+    a su panel: si quiere entregarle un respaldo, hágalo antes de suspenderlo. Si el borrado falla (un
+    archivo abierto), el cliente sigue suspendido y se puede reintentar. Pasos y modelo de respuesta al
+    negocio: política de privacidad 0.7, secciones 4C y 8, y `docs/legal/avisos-en-la-app.md` §10.
   - **Google:** los negocios clientes conectan su Drive con la aplicación de Google de Perchas, que pide
     `drive.readonly` (permiso restringido). Para cuentas de otras personas, en modo «Pruebas» cada cuenta
     debe agregarse como usuario de prueba y la conexión caduca cada 7 días; para producción Google exige

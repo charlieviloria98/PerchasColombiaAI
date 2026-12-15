@@ -11,10 +11,11 @@ from typing import Literal
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.auth.accounts import AccountsService, ClientView, UserView
 from app.confirmation.guard import require_code
-from app.core.errors import ForbiddenError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.core.session import ROLE_ADMIN, ROLE_CLIENT, Identity, SessionStore
 
 router = APIRouter(prefix="/api/admin", tags=["administracion"])
@@ -107,6 +108,12 @@ class CodigoIn(BaseModel):
     codigo: str | None = Field(default=None, max_length=12)
 
 
+class BorrarClienteIn(BaseModel):
+    #: Nombre del cliente escrito a mano: evita borrar otro por un clic equivocado.
+    nombre: str = Field(min_length=1, max_length=120)
+    codigo: str | None = Field(default=None, max_length=12)
+
+
 @router.get("/clientes", response_model=ClientesOut)
 def list_clients(request: Request) -> ClientesOut:
     _admin(request)
@@ -127,12 +134,14 @@ def create_client(body: ClienteIn, request: Request) -> ClienteOut:
 def set_client_state(cliente_id: int, body: EstadoClienteIn, request: Request) -> ClienteOut:
     identity = _admin(request)
     service = _service(request)
+    host = getattr(request.app.state, "tenant_host", None)
+    if host is not None and host.is_deleting(cliente_id):
+        raise ConflictError("Este cliente se está borrando; no se puede cambiar su estado.")
     service.set_client_state(cliente_id, body.estado, actor=_actor(identity))
     if body.estado == "suspendido":
         _sessions(request).revoke_client(cliente_id)
     # Etapa 2: un cliente suspendido no sigue publicando (su instancia se detiene ya) y al
     # reactivarlo su motor vuelve a arrancar.
-    host = getattr(request.app.state, "tenant_host", None)
     if host is not None:
         if body.estado == "suspendido":
             host.request_stop(cliente_id)
@@ -142,6 +151,35 @@ def set_client_state(cliente_id: int, body: EstadoClienteIn, request: Request) -
     if found is None:
         raise NotFoundError("No existe ese cliente.")
     return ClienteOut.of(found)
+
+
+@router.delete("/clientes/{cliente_id}", status_code=204)
+async def delete_client(cliente_id: int, body: BorrarClienteIn, request: Request) -> Response:
+    """Borra un negocio cliente con TODOS sus datos en la plataforma. No se puede deshacer.
+
+    Exige: que esté suspendido, su nombre exacto y el código de confirmación. Orden: detener su
+    instancia, borrar secretos y carpeta (base, respaldos, medios) y, solo si todo eso salió
+    bien, su registro y los accesos de sus personas (si algo falla, sigue suspendido y se puede
+    reintentar).
+    """
+    identity = _admin(request)
+    service = _service(request)
+    await run_in_threadpool(service.check_client_deletable, cliente_id, body.nombre)
+    host = getattr(request.app.state, "tenant_host", None)
+    if host is None:  # antes de pedir el código: así no se gasta en vano
+        raise ConflictError("Para borrar un cliente, abra Perchas con su lanzador habitual.")
+    await run_in_threadpool(require_code, request, "borrar_cliente", body.codigo)
+    _sessions(request).revoke_client(cliente_id)
+    from app.tenancy.purge import PurgeError  # import diferido: la API no depende de tenancy
+
+    try:
+        await host.delete_client_storage(cliente_id)
+    except PurgeError as exc:
+        raise ConflictError(
+            f"{exc} El cliente sigue suspendido; cierre lo que tenga abierto e intente de nuevo."
+        ) from exc
+    await run_in_threadpool(service.delete_client, cliente_id, actor=_actor(identity))
+    return Response(status_code=204)
 
 
 @router.post("/clientes/{cliente_id}/usuarios", response_model=UsuarioOut, status_code=201)

@@ -47,3 +47,7 @@ export const AVISO_CREAR_CLIENTE =
 /** Multicliente (Etapa 2): en «Conexiones» cuando se ve un negocio cliente (no Perchas). */
 export const AVISO_CONEXIONES_CLIENTE =
   'Estas conexiones son de este negocio y solo se usan para él. La inteligencia artificial usa la cuenta de Perchas, salvo que el negocio registre su propia clave.';
+
+/** Borrar un negocio cliente: lo que se borra y lo que NO (en el diálogo de confirmación). */
+export const AVISO_BORRAR_CLIENTE =
+  'Se borran para siempre, en el equipo o servidor donde funciona Perchas: su base de datos (publicaciones, aprobaciones, historial y ajustes), sus respaldos guardados en Perchas, sus imágenes y videos, sus registros, sus conexiones y claves (Google, Composio y su clave de Claude si tenía una) y el acceso de todas sus personas. No se puede deshacer. No se borra lo que está fuera de Perchas: lo ya publicado en sus redes, lo que haya en su Google Drive (carpetas creadas por Perchas y respaldos que guardó allí) o en otra carpeta, sus cuentas conectadas en Composio ni el permiso que dio a Perchas en su cuenta de Google (puede quitarlo en la sección «Seguridad» de su cuenta de Google). En la auditoría de la plataforma queda la constancia del borrado con el número del cliente y cuántas personas tenía, sin su nombre ni correos. Los respaldos de la plataforma hechos antes de este borrado todavía tienen su nombre y los correos de sus personas hasta que usted los borre. Después, avísele por escrito al negocio qué se borró y qué debe hacer él.';

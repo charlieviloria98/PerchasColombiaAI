@@ -12,12 +12,40 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FormField, TextInput } from '../components/ui/FormField';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
 import { useToast } from '../components/ui/Toast';
-import { AVISO_CREAR_CLIENTE } from '../legal/avisos';
+import { AVISO_BORRAR_CLIENTE, AVISO_CREAR_CLIENTE } from '../legal/avisos';
 import { cn, formatDateTime } from '../lib/format';
 
 type Pending =
   | { kind: 'suspender'; client: ClienteAdmin }
+  | { kind: 'borrar'; client: ClienteAdmin }
   | { kind: 'quitar'; user: UsuarioAdmin };
+
+/** Cliente de la plataforma (Perchas): no se puede borrar desde aquí. */
+const PLATFORM_CLIENT_ID = 1;
+
+function dialogText(pending: Pending | null) {
+  if (pending?.kind === 'suspender') {
+    return {
+      title: `¿Suspender el acceso de ${pending.client.nombre}?`,
+      description: 'Sus personas salen de inmediato y no podrán volver a entrar hasta que lo reactive.',
+      keeps: 'No se borra ningún dato ni se detienen las publicaciones programadas.',
+      confirmLabel: 'Suspender',
+    };
+  }
+  if (pending?.kind === 'borrar') {
+    return {
+      title: `¿Borrar ${pending.client.nombre} y todos sus datos?`,
+      description: AVISO_BORRAR_CLIENTE,
+      confirmLabel: 'Borrar para siempre',
+      requireText: pending.client.nombre,
+    };
+  }
+  return {
+    title: `¿Borrar el acceso de ${pending?.kind === 'quitar' ? pending.user.correo : ''}?`,
+    description: 'Esa persona sale de inmediato y ya no podrá entrar con Google.',
+    confirmLabel: 'Borrar acceso',
+  };
+}
 
 function Chip({ tone, children }: { tone: 'ok' | 'off' | 'info'; children: string }) {
   return (
@@ -143,6 +171,7 @@ export default function Clientes() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const activeId = session.data?.cliente_activo?.id ?? null;
+  const dialog = dialogText(pending);
 
   const refresh = () => qc.invalidateQueries({ queryKey: CLIENTS_KEY });
   const fail = (err: unknown) => toast.push({ tone: 'error', title: 'No se pudo', message: userMessage(err) });
@@ -214,6 +243,17 @@ export default function Clientes() {
         await adminApi.setClientState(pending.client.id, 'suspendido');
         toast.push({ tone: 'aviso', title: 'Acceso suspendido', message: `${pending.client.nombre} ya no puede entrar.` });
         if (pending.client.id === activeId) await session.refetch();
+      } else if (pending.kind === 'borrar') {
+        const { id, nombre } = pending.client;
+        await gate.attempt('borrar_cliente', (codigo) => adminApi.deleteClient(id, nombre, codigo), {
+          confirmLabel: 'Borrar para siempre',
+          onSuccess: () => {
+            toast.push({ tone: 'aviso', title: 'Cliente borrado', message: `Se borraron ${nombre} y todos sus datos.` });
+            void refresh();
+            if (id === activeId) void session.refetch();
+          },
+          onError: fail,
+        });
       } else if (pending.user.rol === 'admin') {
         const id = pending.user.id;
         await gate.attempt('gestionar_administradores', (codigo) => adminApi.deleteUser(id, codigo), { onError: fail });
@@ -286,19 +326,31 @@ export default function Clientes() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {suspended ? (
-                        <Button
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={() => {
-                            setBusy(true);
-                            adminApi
-                              .setClientState(client.id, 'activo')
-                              .then(() => refresh(), fail)
-                              .finally(() => setBusy(false));
-                          }}
-                        >
-                          Reactivar
-                        </Button>
+                        <>
+                          {client.id !== PLATFORM_CLIENT_ID && (
+                            <Button
+                              variant="tertiary"
+                              icon={<Trash2 size={18} aria-hidden="true" />}
+                              disabled={busy}
+                              onClick={() => setPending({ kind: 'borrar', client })}
+                            >
+                              Borrar cliente
+                            </Button>
+                          )}
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => {
+                              setBusy(true);
+                              adminApi
+                                .setClientState(client.id, 'activo')
+                                .then(() => refresh(), fail)
+                                .finally(() => setBusy(false));
+                            }}
+                          >
+                            Reactivar
+                          </Button>
+                        </>
                       ) : (
                         <>
                           <Button variant="tertiary" onClick={() => setPending({ kind: 'suspender', client })}>
@@ -379,18 +431,11 @@ export default function Clientes() {
 
       <ConfirmDialog
         open={pending !== null}
-        title={
-          pending?.kind === 'suspender'
-            ? `¿Suspender el acceso de ${pending.client.nombre}?`
-            : `¿Borrar el acceso de ${pending?.kind === 'quitar' ? pending.user.correo : ''}?`
-        }
-        description={
-          pending?.kind === 'suspender'
-            ? 'Sus personas salen de inmediato y no podrán volver a entrar hasta que lo reactive.'
-            : 'Esa persona sale de inmediato y ya no podrá entrar con Google.'
-        }
-        keeps={pending?.kind === 'suspender' ? 'No se borra ningún dato ni se detienen las publicaciones programadas.' : undefined}
-        confirmLabel={pending?.kind === 'suspender' ? 'Suspender' : 'Borrar acceso'}
+        title={dialog.title}
+        description={dialog.description}
+        keeps={dialog.keeps}
+        confirmLabel={dialog.confirmLabel}
+        requireText={dialog.requireText}
         busy={busy}
         onConfirm={() => void confirmPending()}
         onCancel={() => setPending(null)}

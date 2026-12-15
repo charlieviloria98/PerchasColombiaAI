@@ -1,7 +1,7 @@
 # Condiciones de uso interno de Perchas Colombia AI
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §1 admite que la herramienta funcione en un servidor de hosting; agrega §9A). Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
+> Versión 0.5 — 2026-12-15 (§2A: borrado de un negocio cliente, qué se borra y qué no). Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §1 admite que la herramienta funcione en un servidor de hosting; agrega §9A). Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
 
 Este documento es para el propietario de Perchas Colombia (administrador de la plataforma), los empleados o colaboradores autorizados por él y las personas de los **negocios clientes** a los que el administrador dé acceso. No es para los compradores de ningún negocio. [PENDIENTE: el abogado debe redactar el contrato o las condiciones comerciales con cada negocio cliente; este documento no los reemplaza.]
 
@@ -16,7 +16,8 @@ Solo las personas cuyo correo registró el administrador, que entran con su cuen
 - El administrador de la plataforma puede entrar al panel de cada negocio cliente para configurarlo, darle soporte y supervisarlo.
 - Salvo que el negocio registre su propia clave, los textos del negocio se redactan con la inteligencia artificial (Claude, de Anthropic) usando la cuenta de Perchas, y el negocio conecta su Google por medio de la aplicación de Google de Perchas (ver la política de privacidad, sección 4C).
 - Todo lo que dicen estas condiciones sobre aprobar, revisar y responder por el contenido aplica a cada negocio cliente respecto de lo que publica en sus propias redes.
-- El administrador puede suspender a un negocio cliente; mientras esté suspendido, sus personas no pueden entrar y sus datos se conservan. Para terminar y borrar sus datos, el negocio debe pedirlo por escrito (ver la política de privacidad, sección 4C).
+- El administrador puede suspender a un negocio cliente; mientras esté suspendido, sus personas no pueden entrar y sus datos se conservan.
+- El negocio cliente puede pedir por escrito que se borren sus datos (ver la política de privacidad, secciones 4C y 8). El administrador también puede borrarlo al terminar el servicio. El borrado se hace con el negocio suspendido, **no se puede deshacer** y elimina lo que el negocio tiene en Perchas (datos, respaldos guardados en Perchas, imágenes y videos, registros, claves y accesos de sus personas). No borra lo que está fuera de Perchas: lo publicado en sus redes, lo que haya en su Google Drive u otra carpeta, su cuenta de Composio ni el permiso dado en su cuenta de Google; de eso se encarga el negocio. Si quiere una copia de sus datos, debe pedirla antes del borrado. En el registro de auditoría queda la constancia del borrado, sin el nombre del negocio ni correos.
 - El negocio cliente debe avisar al administrador cuando una de sus personas deje de trabajar allí, para que se borre su acceso.
 
 ## 3. Aprobación obligatoria

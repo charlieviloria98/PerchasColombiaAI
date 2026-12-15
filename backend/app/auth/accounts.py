@@ -288,6 +288,47 @@ class AccountsService:
                 db.commit()
             return client.estado
 
+    def check_client_deletable(self, client_id: int, confirm_name: str) -> Cliente:
+        """Valida que se pueda borrar el cliente (sin borrar nada todavía).
+
+        Reglas: nunca la plataforma (Perchas); el cliente debe estar SUSPENDIDO (así su
+        instancia ya no publica) y hay que escribir su nombre exacto para confirmar.
+        """
+        if client_id == CLIENTE_PERCHAS_ID:
+            raise ConflictError("Perchas es la plataforma: no se puede borrar.")
+        client = self.client(client_id)
+        if client is None:
+            raise NotFoundError("No existe ese cliente.")
+        if client.estado != ESTADO_SUSPENDIDO:
+            raise ConflictError("Primero suspenda el acceso del cliente y después bórrelo.")
+        typed = " ".join((confirm_name or "").split()).casefold()
+        if typed != " ".join(client.nombre.split()).casefold():
+            raise ValidationAppError("Escriba el nombre exacto del cliente para confirmar.")
+        return client
+
+    def delete_client(self, client_id: int, *, actor: str) -> int:
+        """Borra el registro del cliente y los accesos de sus personas. Devuelve cuántos eran.
+
+        Sus DATOS (base, respaldos, claves) se borran antes con ``TenantHost``; aquí solo queda
+        la constancia en la auditoría (con el id, sin nombre ni correos).
+        """
+        if client_id == CLIENTE_PERCHAS_ID:
+            raise ConflictError("Perchas es la plataforma: no se puede borrar.")
+        with self._factory() as db:
+            client = db.get(Cliente, client_id)
+            if client is None:
+                raise NotFoundError("No existe ese cliente.")
+            if client.estado != ESTADO_SUSPENDIDO:
+                raise ConflictError("Primero suspenda el acceso del cliente y después bórrelo.")
+            users = db.scalars(select(Usuario).where(Usuario.cliente_id == client_id)).all()
+            for user in users:
+                db.delete(user)
+            self._audit(db, actor, "clientes.borrar", "cliente", client.id, usuarios=len(users))
+            db.flush()
+            db.delete(client)
+            db.commit()
+            return len(users)
+
     # ------------------------------------------------------------------ usuarios
     def add_user(
         self,

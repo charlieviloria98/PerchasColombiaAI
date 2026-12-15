@@ -96,6 +96,7 @@ class TenantHost:
         client_ids: Callable[[], list[int]],
         platform_client_id: int = CLIENTE_PERCHAS_ID,
         startup_timeout: float = STARTUP_TIMEOUT_SECONDS,
+        purger: Callable[[int], None] | None = None,
     ) -> None:
         self.platform = platform
         self._factory = factory
@@ -105,6 +106,9 @@ class TenantHost:
         self._startup_timeout = startup_timeout
         self._tenants: dict[int, _Tenant] = {}
         self._stopping: dict[int, asyncio.Task[None]] = {}
+        self._purger = purger
+        #: Clientes que se están borrando: su instancia no puede volver a arrancar.
+        self._deleting: set[int] = set()
         self._background: set[asyncio.Task[Any]] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._failed_at: dict[int, float] = {}
@@ -166,7 +170,7 @@ class TenantHost:
                 failed = self._failed_at.get(client_id)
                 if failed is not None and time.monotonic() - failed < RETRY_AFTER_SECONDS:
                     return None
-                if client_id not in self._client_ids():
+                if client_id in self._deleting or client_id not in self._client_ids():
                     return None
                 previous = self._stopping.get(client_id)
                 if previous is not None:
@@ -255,6 +259,33 @@ class TenantHost:
                 )
             )
         logger.info("Instancia de cliente detenida", extra={"cliente": client_id})
+
+    def is_deleting(self, client_id: int) -> bool:
+        """True mientras se borran los datos de ese cliente (no se puede reactivar)."""
+        return client_id in self._deleting
+
+    async def delete_client_storage(self, client_id: int) -> None:
+        """Detiene la instancia del cliente, espera a que cierre su base y borra sus datos.
+
+        Lanza ``PurgeError`` si algo no se pudo borrar (se puede reintentar).
+        """
+        from app.tenancy.purge import PurgeError  # import diferido: evita ciclos
+
+        if client_id == self._platform_client_id or self._purger is None:
+            raise PurgeError("Este cliente no se puede borrar desde aquí.")
+        if client_id in self._deleting:
+            raise PurgeError("Ya se está borrando este cliente.")
+        self._deleting.add(client_id)
+        try:
+            async with self._lock:
+                self._stop_one(client_id)
+                previous = self._stopping.get(client_id)
+            if previous is not None:
+                await asyncio.wait({previous})
+            self._failed_at.pop(client_id, None)
+            await asyncio.to_thread(self._purger, client_id)
+        finally:
+            self._deleting.discard(client_id)
 
     async def stop_all(self) -> None:
         for tenant in self._tenants.values():

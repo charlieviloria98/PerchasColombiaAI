@@ -88,6 +88,42 @@ describe('Pantalla Clientes', () => {
   });
 });
 
+describe('Borrar un cliente', () => {
+  const SUSPENDIDA: ClientesResponse = {
+    ...LISTA,
+    clientes: [LISTA.clientes[0]!, { id: 2, nombre: 'Tienda Dos', estado: 'suspendido', operativo: true, usuarios: [] }],
+  };
+
+  it('solo un cliente suspendido (nunca Perchas) muestra «Borrar cliente»', async () => {
+    stubApi({ 'GET /api/admin/clientes': ok(LISTA), 'GET /api/auth/me': ok(sesion('admin')) });
+    renderWithProviders(<Clientes />);
+    await screen.findByRole('heading', { name: 'Tienda Dos' });
+    expect(screen.queryByRole('button', { name: 'Borrar cliente' })).not.toBeInTheDocument();
+  });
+
+  it('pide escribir el nombre y envía el borrado', async () => {
+    const calls = stubApi({
+      'GET /api/admin/clientes': ok(SUSPENDIDA),
+      'GET /api/auth/me': ok(sesion('admin')),
+      'DELETE /api/admin/clientes/2': new Response(null, { status: 204 }),
+    });
+    renderWithProviders(<Clientes />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar cliente' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Borrar Tienda Dos y todos sus datos?' });
+    expect(dialog).toHaveTextContent('No se puede deshacer');
+    const confirmar = screen.getByRole('button', { name: 'Borrar para siempre' });
+    expect(confirmar).toBeDisabled();
+    const campo = screen.getByLabelText('Para continuar, escriba Tienda Dos');
+    expect(campo).toHaveAttribute('autocapitalize', 'off');
+    fireEvent.change(campo, { target: { value: 'Tienda Dos' } });
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+    const del = calls.find((c) => c.method === 'DELETE');
+    expect(del?.path).toBe('/api/admin/clientes/2');
+    expect(del?.body).toEqual({ nombre: 'Tienda Dos' });
+  });
+});
+
 describe('Armazón del panel con sesión', () => {
   it('un cliente en preparación ve el aviso y no el panel', async () => {
     mockViewport(true);

@@ -58,3 +58,49 @@ test('el panel de un cliente nuevo es independiente del de Perchas', async ({ pa
   expect(obs.errores).toEqual([]);
   expect(obs.fallidas).toEqual([]);
 });
+
+/**
+ * Borrar un cliente desde la pantalla Clientes: hay que suspenderlo, escribir su nombre y dar el
+ * código de confirmación. Después desaparece de la lista y su panel ya no existe.
+ */
+test('el administrador borra un cliente suspendido con todos sus datos', async ({ page }) => {
+  const obs = observar(page);
+  const nombre = `Borrar E2E ${Date.now()}`;
+  await page.goto('/');
+  await esperarPantalla(page);
+  const creado = await llamarApi<{ id: number }>(page, 'POST', '/api/admin/clientes', { nombre });
+  expect(creado.status).toBe(201);
+  // Entra una vez a su panel: así su instancia y su carpeta de datos existen.
+  expect((await llamarApi(page, 'POST', '/api/auth/cliente-activo', { cliente_id: creado.datos.id })).status).toBe(200);
+  expect((await llamarApi(page, 'GET', '/api/settings')).status).toBe(200);
+  expect((await llamarApi(page, 'POST', '/api/auth/cliente-activo', { cliente_id: 1 })).status).toBe(200);
+
+  await page.goto('/clientes');
+  await esperarPantalla(page);
+  const tarjeta = page.locator('section', { has: page.getByRole('heading', { name: nombre }) });
+  await expect(tarjeta.getByRole('button', { name: 'Borrar cliente' })).toHaveCount(0);
+  await tarjeta.getByRole('button', { name: 'Suspender acceso' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Suspender' }).click();
+
+  await tarjeta.getByRole('button', { name: 'Borrar cliente' }).click();
+  const confirmar = page.getByRole('alertdialog', { name: `¿Borrar ${nombre} y todos sus datos?` });
+  await expect(confirmar.getByRole('button', { name: 'Borrar para siempre' })).toBeDisabled();
+  await confirmar.getByLabel(`Para continuar, escriba ${nombre}`).fill(nombre);
+  await confirmar.getByRole('button', { name: 'Borrar para siempre' }).click();
+
+  const dialogo = page.getByRole('alertdialog', { name: /Confirmar/ });
+  await expect(dialogo).toBeVisible();
+  const antes = codigosDeConsola().length;
+  await dialogo.getByRole('button', { name: 'Pedir código' }).click();
+  const codigo = await nuevoCodigo(antes, 'borrar un negocio cliente');
+  await dialogo.getByLabel('Código de confirmación').fill(codigo);
+  await dialogo.getByRole('button', { name: 'Borrar para siempre' }).click();
+
+  await expect(page.getByText('Cliente borrado').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: nombre })).toHaveCount(0);
+  const lista = await llamarApi<{ clientes: { id: number }[] }>(page, 'GET', '/api/admin/clientes');
+  expect(lista.datos.clientes.map((c) => c.id)).not.toContain(creado.datos.id);
+  // El 428 que abre el diálogo del código es parte del flujo normal.
+  expect(obs.errores.filter((e) => !e.includes('428'))).toEqual([]);
+  expect(obs.fallidas.filter((f) => !f.includes('HTTP 428'))).toEqual([]);
+});
