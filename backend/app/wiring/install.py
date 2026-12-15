@@ -34,6 +34,7 @@ from app.api import composio as composio_api
 from app.api import confirmation as confirmation_api
 from app.api import drive as drive_api
 from app.api import master_document as master_document_api
+from app.api import music as music_api
 from app.api import oauth_google as oauth_google_api
 from app.api import priority_rules as priority_rules_api
 from app.approvals.runtime import ApprovalRuntime
@@ -49,9 +50,12 @@ from app.integrations.composio.publisher import build_composio_publishers
 from app.integrations.composio.runtime import ComposioRuntime, install_composio
 from app.integrations.google.runtime import GoogleRuntime, install_google
 from app.media.adapter import MediaAdapter
+from app.media.music import MusicProcessor
 from app.media.toolpin import IntegrityEvent, add_integrity_listener
 from app.media.workdir import WorkDir, sweep_orphans
 from app.models.enums import NotificationLevel, Platform
+from app.music.library import MusicLibrary
+from app.music.mixing import BackgroundMusic
 from app.planning.ports import MediaAdapterPort
 from app.planning.runtime import PlanningRuntime
 from app.planning.wiring import install_planning
@@ -210,6 +214,13 @@ class Wiring:
             ),
         )
 
+        # Música de fondo: biblioteca de canciones del cliente y mezcla con FFmpeg.
+        music_processor = MusicProcessor()
+        music_library = MusicLibrary(settings.data_dir / "musica", music_processor, app.state.clock)
+        music_library.sweep_partials()
+        app.state.music_library = music_library
+        app.include_router(music_api.router)
+
         # P-30 / P-32: aprobaciones con paquetes asistidos y copias adaptadas reales.
         install_approvals(
             app,
@@ -217,6 +228,7 @@ class Wiring:
                 media=self.media_store,
                 packages=ApprovalsAssistedAdapter(self.package_service, factory),
                 confirmation=self.confirmation,
+                music=BackgroundMusic(self.media_store, music_library, music_processor),
             ),
         )
 

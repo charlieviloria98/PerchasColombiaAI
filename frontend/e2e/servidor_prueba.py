@@ -42,13 +42,49 @@ import uvicorn
 
 
 class _LocalSource:
-    """Entrega una imagen local generada para cualquier archivo del inventario simulado."""
+    """Entrega una imagen (o el video de prueba) local para cualquier archivo del inventario simulado."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, video: Path | None = None) -> None:
         self._path = path
+        self._video = video
 
     def fetch(self, drive_file_id: str) -> Path | None:
+        if drive_file_id.startswith("e2e-vid"):
+            return self._video
         return self._path if drive_file_id.startswith("e2e-") else None
+
+
+def _make_video_and_song(video: Path, song: Path) -> bool:
+    """Video corto (con sonido) y una canción MP3 generados con FFmpeg. Sin FFmpeg: no hay video."""
+    import subprocess
+
+    from app.media.errors import MediaToolError
+    from app.media.process import MediaTools
+
+    from app.media.toolpin import write_pins
+
+    try:
+        found = MediaTools.find()
+    except MediaToolError:
+        return False
+    # Como hace install.ps1: huella de FFmpeg en la carpeta de datos (temporal) de la prueba.
+    write_pins({"ffmpeg": found.ffmpeg, "ffprobe": found.ffprobe})
+    ffmpeg = str(found.ffmpeg)
+    video.parent.mkdir(parents=True, exist_ok=True)
+    song.parent.mkdir(parents=True, exist_ok=True)
+    base = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
+    subprocess.run(  # noqa: S603 - FFmpeg local, argumentos fijos
+        [*base, "-f", "lavfi", "-i", "testsrc=size=720x1280:rate=25:duration=5",
+         "-f", "lavfi", "-i", "sine=frequency=330:duration=5",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(video)],
+        check=True, timeout=120,
+    )  # fmt: skip
+    subprocess.run(  # noqa: S603
+        [*base, "-f", "lavfi", "-i", "sine=frequency=523:duration=3",
+         "-c:a", "libmp3lame", str(song)],
+        check=True, timeout=60,
+    )  # fmt: skip
+    return True
 
 
 def _make_jpeg(path: Path) -> None:
@@ -75,7 +111,10 @@ def main(dist: Path) -> None:
     upgrade_to_head(app.state.engine)
     source_path = settings.tmp_dir / "fuentes" / "e2e.jpg"
     _make_jpeg(source_path)
-    app.state.planning.media_source = _LocalSource(source_path)
+    # Música de fondo: un video de prueba y una canción (la prueba 08 la sube desde e2e/cancion.mp3).
+    video_path = settings.tmp_dir / "fuentes" / "e2e-video.mp4"
+    has_video = _make_video_and_song(video_path, settings.data_dir / "e2e" / "cancion.mp3")
+    app.state.planning.media_source = _LocalSource(source_path, video_path if has_video else None)
     with app.state.session_factory() as db:
         for n in range(1, 4):
             db.add(
@@ -89,6 +128,18 @@ def main(dist: Path) -> None:
                     height=1000,
                 )
             )
+        if has_video:
+            db.add(
+                MediaFile(
+                    drive_file_id="e2e-vid-1",
+                    name="video-taller.mp4",
+                    media_type=MediaType.VIDEO,
+                    md5="9" * 32,
+                    mime_type="video/mp4",
+                    width=720,
+                    height=1280,
+                )
+            )
         db.commit()
     # Inventario de Drive simulado (arbol y carpeta raiz) para que /api/drive/files liste los archivos.
     with app.state.session_factory() as db:
@@ -100,7 +151,10 @@ def main(dist: Path) -> None:
                     name="01_Bordados", parent="e2e-root", path="01_Bordados", top="e2e-bordados"
                 )
             },
-            files={f"e2e-img-{n}": {"p": "e2e-bordados"} for n in range(1, 4)},
+            files={
+                **{f"e2e-img-{n}": {"p": "e2e-bordados"} for n in range(1, 4)},
+                "e2e-vid-1": {"p": "e2e-bordados"},
+            },
         )
         repo = GoogleStateRepository(db)
         tree.save(repo)

@@ -26,11 +26,14 @@ from app.schemas.approvals import (
     BatchBody,
     BatchResponse,
     DisableBody,
+    MusicBody,
+    MusicResponse,
     RejectBody,
     RejectResponse,
     TextBody,
     TextResponse,
 )
+from app.services.approval_music_service import ApprovalMusicService, MusicChoice
 from app.services.approval_service import ApprovalService
 from app.storage.db import get_session
 
@@ -120,3 +123,29 @@ def reject(approval_id: str, body: RejectBody, service: ServiceDep) -> RejectRes
 @router.put("/{approval_id}/text", response_model=TextResponse)
 def edit_text(approval_id: str, body: TextBody, service: ServiceDep) -> TextResponse:
     return service.edit_text(approval_id, body.texto)
+
+
+@router.put("/{approval_id}/musica", response_model=MusicResponse)
+def set_music(
+    approval_id: str,
+    body: MusicBody,
+    request: Request,
+    service: ServiceDep,
+    db: Annotated[Session, Depends(get_session)],
+    runtime: RuntimeDep,
+    session_ref: SessionRefDep,
+) -> MusicResponse:
+    """Pone, cambia o quita la canción de fondo del video de esa red (nunca aprueba)."""
+    engine: AutomationEngine = request.app.state.automation
+    message = ApprovalMusicService(
+        db,
+        manager=engine.approvals,
+        runtime=runtime,
+        session_ref=session_ref,
+    ).apply(
+        approval_id,
+        MusicChoice(
+            cancion_id=body.cancion_id, volumen=body.volumen, conservar_audio=body.conservar_audio
+        ),
+    )
+    return MusicResponse(item=service.get(approval_id), mensaje=message)

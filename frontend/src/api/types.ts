@@ -112,6 +112,18 @@ export interface ApprovalItem {
   archivo_url?: string | null;
   asistida: boolean;
   carpeta_asistida?: string | null;
+  /** Se puede elegir música de fondo (video con su copia preparada). */
+  musica_disponible?: boolean;
+  /** Canción de fondo ya puesta en el video de esta red. */
+  musica?: MusicaAplicada | null;
+}
+
+export interface MusicaAplicada {
+  cancion_id: string;
+  nombre: string;
+  /** Volumen de la canción, en %. */
+  volumen: number;
+  conservar_audio: boolean;
 }
 
 export interface ApprovalPackage {

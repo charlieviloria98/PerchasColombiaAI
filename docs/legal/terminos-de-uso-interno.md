@@ -1,7 +1,7 @@
 # Condiciones de uso interno de Perchas Colombia AI
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.5 — 2026-12-15 (§2A: borrado de un negocio cliente, qué se borra y qué no). Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §1 admite que la herramienta funcione en un servidor de hosting; agrega §9A). Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
+> Versión 0.6 — 2026-12-15 (agrega §8B «Música de fondo de los videos»; ajusta §§ 2A, 8 y 9). Versión 0.5 — 2026-12-15 (§2A: borrado de un negocio cliente, qué se borra y qué no). Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §1 admite que la herramienta funcione en un servidor de hosting; agrega §9A). Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
 
 Este documento es para el propietario de Perchas Colombia (administrador de la plataforma), los empleados o colaboradores autorizados por él y las personas de los **negocios clientes** a los que el administrador dé acceso. No es para los compradores de ningún negocio. [PENDIENTE: el abogado debe redactar el contrato o las condiciones comerciales con cada negocio cliente; este documento no los reemplaza.]
 
@@ -17,7 +17,7 @@ Solo las personas cuyo correo registró el administrador, que entran con su cuen
 - Salvo que el negocio registre su propia clave, los textos del negocio se redactan con la inteligencia artificial (Claude, de Anthropic) usando la cuenta de Perchas, y el negocio conecta su Google por medio de la aplicación de Google de Perchas (ver la política de privacidad, sección 4C).
 - Todo lo que dicen estas condiciones sobre aprobar, revisar y responder por el contenido aplica a cada negocio cliente respecto de lo que publica en sus propias redes.
 - El administrador puede suspender a un negocio cliente; mientras esté suspendido, sus personas no pueden entrar y sus datos se conservan.
-- El negocio cliente puede pedir por escrito que se borren sus datos (ver la política de privacidad, secciones 4C y 8). El administrador también puede borrarlo al terminar el servicio. El borrado se hace con el negocio suspendido, **no se puede deshacer** y elimina lo que el negocio tiene en Perchas (datos, respaldos guardados en Perchas, imágenes y videos, registros, claves y accesos de sus personas). No borra lo que está fuera de Perchas: lo publicado en sus redes, lo que haya en su Google Drive u otra carpeta, su cuenta de Composio ni el permiso dado en su cuenta de Google; de eso se encarga el negocio. Si quiere una copia de sus datos, debe pedirla antes del borrado. En el registro de auditoría queda la constancia del borrado, sin el nombre del negocio ni correos.
+- El negocio cliente puede pedir por escrito que se borren sus datos (ver la política de privacidad, secciones 4C y 8). El administrador también puede borrarlo al terminar el servicio. El borrado se hace con el negocio suspendido, **no se puede deshacer** y elimina lo que el negocio tiene en Perchas (datos, respaldos guardados en Perchas, imágenes, videos y canciones, registros, claves y accesos de sus personas). No borra lo que está fuera de Perchas: lo publicado en sus redes, lo que haya en su Google Drive u otra carpeta, su cuenta de Composio ni el permiso dado en su cuenta de Google; de eso se encarga el negocio. Si quiere una copia de sus datos, debe pedirla antes del borrado; esa copia no incluye las canciones que subió (§8B). En el registro de auditoría queda la constancia del borrado, sin el nombre del negocio ni correos.
 - El negocio cliente debe avisar al administrador cuando una de sus personas deje de trabajar allí, para que se borre su acceso.
 
 ## 3. Aprobación obligatoria
@@ -51,7 +51,7 @@ Conforme al Estatuto del Consumidor (Ley 1480 de 2011) y las guías de la SIC so
 
 ## 8. Propiedad intelectual
 - Solo suba imágenes, videos, música, tipografías y diseños propios o con licencia o permiso escrito. Esto incluye diseños de clientes: tener el trabajo hecho no significa tener derecho a publicar el diseño ni el logo de un cliente.
-- No usar música comercial en videos sin licencia (las redes pueden bajar el contenido o suspender la cuenta).
+- No usar música comercial en videos sin licencia (las redes pueden bajar el contenido o suspender la cuenta). Ver §8B.
 - Conserve los permisos y licencias en un lugar seguro.
 - Los derechos sobre las imágenes y videos generados por el negocio son del negocio o de quien los creó, según los acuerdos con fotógrafos o diseñadores. [PENDIENTE: abogado, acuerdos con colaboradores externos.] La titularidad de contenido creado con IA puede ser incierta en Colombia; verificar con el abogado.
 
@@ -63,9 +63,23 @@ Agregado en la versión 0.2 — 2026-12-01.
 - Si el titular retira el permiso, quite la fuente, borre las copias de Drive y, si lo pide, elimine lo ya publicado.
 - Publicar contenido ajeno sin crédito puede infringir las normas de Meta y TikTok y los derechos de autor (Ley 23 de 1982, verificar vigencia), aunque haya permiso. El propietario asume ese riesgo (ver `cumplimiento-plataformas.md` §8).
 
+## 8B. Música de fondo de los videos
+Agregado en la versión 0.6 — 2026-12-15. En «Por aprobar» se pueden subir canciones propias (MP3 o M4A) y ponerlas de fondo en un video. Perchas no entrega música ni licencias, y no revisa si usted tiene los derechos.
+- **Quién responde.** El negocio que sube la canción responde por tener todos los permisos para usarla en publicidad y en redes sociales, y por las reclamaciones de terceros que resulten de no tenerlos. [PENDIENTE: el abogado debe validar el alcance de esta responsabilidad y si el contrato con cada negocio cliente debe incluir una cláusula de indemnidad a favor de Perchas.]
+- **Qué permisos hacen falta** (Ley 23 de 1982 y Decisión Andina 351 de 1993, verificar vigencia):
+  - Los **derechos de autor**: de quien compuso la música y escribió la letra, o de su editora.
+  - Los **derechos conexos**: de los cantantes y músicos que la interpretan y de quien produjo la grabación (por ejemplo, la disquera).
+  - El permiso de **sincronización**: el que autoriza a unir la música con un video.
+- **Lo que no basta.** Comprar o descargar la canción, tenerla en una aplicación de música, usar solo unos segundos o mencionar al artista no da esos permisos. Pagar por poner música en un local tampoco los da normalmente. «Libre de derechos» no siempre significa gratis ni permite uso comercial: lea la licencia. Si encargó la canción o la grabó con otras personas, tenga su autorización por escrito.
+- **Guarde la prueba.** Conserve fuera de la herramienta la licencia, la factura o el permiso, y revise que cubra publicidad, las redes donde publica, el país y el tiempo de uso. Perchas no guarda esas licencias.
+- **Qué pueden hacer las redes.** Instagram, Facebook, TikTok y WhatsApp pueden silenciar, bloquear o bajar el video, reducir su alcance o suspender la cuenta, incluso si usted tiene licencia, porque usan sistemas automáticos. Perchas no controla esas decisiones; el reclamo lo hace el negocio ante la red, con su licencia.
+- **Aprobación.** Poner, cambiar o quitar la música obliga a aprobar de nuevo la publicación. Escuche el video completo antes de aprobar.
+- **Quitar una canción.** Puede quitarla de la biblioteca cuando quiera. Eso no cambia los videos que ya la tienen. Si pierde la licencia o alguien reclama, quite también la música de las publicaciones pendientes y borre usted mismo lo ya publicado en las redes y las copias que estén en su Google Drive.
+- **Conservación.** Las canciones quedan en la carpeta de datos del negocio hasta que alguien las quite o se borre el negocio. No entran en los respaldos: guarde aparte los archivos originales. Ver la política de privacidad, sección 10.
+
 ## 9. Credenciales y respaldos
 - La clave de Composio y los accesos a Google se escriben solo en el panel. Nunca en chats, correos ni documentos. Cada negocio usa sus propias claves; nunca use las de otro negocio.
-- Guarde la frase de paso de los respaldos en un lugar seguro: sin ella no se pueden recuperar.
+- Guarde la frase de paso de los respaldos en un lugar seguro: sin ella no se pueden recuperar. Los respaldos no incluyen las canciones de la música de fondo.
 - Active contraseña de Windows y cifrado de disco (BitLocker) en el equipo.
 
 ## 9A. Si Perchas se ejecuta en un servidor de hosting

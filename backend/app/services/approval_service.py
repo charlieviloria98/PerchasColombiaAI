@@ -60,11 +60,13 @@ from app.schemas.approvals import (
     BatchEntry,
     BatchResponse,
     BatchResult,
+    MusicaAplicada,
     PackageResult,
     RejectResponse,
     TextResponse,
 )
 from app.schemas.settings import SETTINGS_REGISTRY
+from app.services.approval_music_service import music_of
 
 ACTOR: Final[str] = "panel"
 DISABLE_UNAVAILABLE_MESSAGE: Final[str] = (
@@ -89,6 +91,22 @@ def _tipo_desde_archivo(path: Path | None) -> Literal["imagen", "video"] | None:
     if media_type is None:
         return None
     return "video" if media_type.startswith("video/") else "imagen"
+
+
+def _applied_music(extra: dict[str, Any], red: str) -> MusicaAplicada | None:
+    """Canción de fondo de esa red, si tiene (ver ``approval_music_service``)."""
+    music = music_of(extra, red)
+    if music is None:
+        return None
+    try:
+        return MusicaAplicada(
+            cancion_id=str(music["cancion_id"]),
+            nombre=str(music["nombre"]),
+            volumen=int(music["volumen"]),
+            conservar_audio=bool(music["conservar_audio"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 class TextRejectedError(ValidationAppError):
@@ -217,6 +235,11 @@ class ApprovalService:
         has_file = adapted is not None and adapted.is_file()
         folder = ASSISTED_FOLDERS.get(target.platform)
         pending_reason = payload.get("motivo_pendiente")
+        tipo = (
+            _tipo_desde_archivo(adapted if has_file else None)
+            if media is None
+            else ("imagen" if media.media_type is MediaType.IMAGEN else "video")
+        )
         return ApprovalItem(
             id=job.id,
             post_id=post.id,
@@ -233,11 +256,7 @@ class ApprovalService:
             motivo_pendiente=pending_reason if isinstance(pending_reason, str) else None,
             huella=self._fingerprint(row).huella,
             nombre_archivo=media.name if media is not None else None,
-            tipo_archivo=(
-                _tipo_desde_archivo(adapted if has_file else None)
-                if media is None
-                else ("imagen" if media.media_type is MediaType.IMAGEN else "video")
-            ),
+            tipo_archivo=tipo,
             miniatura_url=(
                 f"/api/drive/files/{quote(media.drive_file_id, safe='')}/thumbnail"
                 if media is not None
@@ -246,6 +265,13 @@ class ApprovalService:
             archivo_url=f"/api/approvals/{job.id}/archivo" if has_file else None,
             asistida=folder is not None,
             carpeta_asistida=folder,
+            musica_disponible=(
+                self._runtime.music is not None
+                and has_file
+                and tipo == "video"
+                and job.status in OWNER_EDITABLE
+            ),
+            musica=_applied_music(extra, target.platform.value),
         )
 
     # ================================================================== aprobar

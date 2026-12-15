@@ -238,6 +238,28 @@ lo dice ("El contenido cambió mientras lo revisaba") y no aprueba: revise de nu
 **Rechazar.** Pulse **Rechazar**, escriba un motivo si quiere (es opcional) y confirme. No sale en
 esa red. Su archivo en Drive no se toca.
 
+**Ponerle música a un video.** En los videos por aprobar aparece el recuadro **Música de fondo**:
+
+1. Pulse **Elegir música de fondo**. La primera vez no hay canciones: pulse **Subir canción** y elija
+   un archivo **MP3 o M4A** de su equipo o celular (hasta 30 MB y 15 minutos). La app guarda solo el
+   audio, sin la carátula ni los datos del archivo, y la canción queda en su biblioteca para otros
+   videos.
+2. Escuche las canciones con el reproductor y marque la que quiere.
+3. Ajuste el **volumen** y decida si conserva el sonido original del video (la canción suena debajo)
+   o si deja solo la canción. Si el video va a varias redes, puede usar la misma música en todas.
+4. Pulse **Poner esta música**. Tarda unos segundos. Después mire el video en la tarjeta y
+   **apruébelo**: poner, cambiar o quitar la música siempre pide su aprobación de nuevo.
+
+Si la canción es más corta que el video, se repite; al final baja el volumen suavemente. El video no
+pierde calidad de imagen. Con **Cambiar o quitar la música** puede elegir otra o volver al sonido
+original. Las fotos no llevan música.
+
+**Importante:** use solo canciones que tenga derecho a usar en publicidad (propias, libres de
+derechos o con licencia comercial). "Libre de derechos" no siempre significa gratis ni para
+publicidad: lea la licencia y guárdela. Instagram, Facebook y TikTok pueden silenciar o bajar un video
+con música protegida. En TikTok, como usted publica desde el celular, también puede elegir una
+canción de la Biblioteca de Música Comercial de TikTok al publicar.
+
 **Si algo cambia después de aprobar.** Justo antes de publicar, la app revisa otra vez. Si cambió el
 texto, el archivo o la promoción, la publicación vuelve a "Por aprobar" con el aviso "Necesita su
 aprobación de nuevo". Si la promoción ya venció, la publicación se omite.

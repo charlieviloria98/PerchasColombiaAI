@@ -26,6 +26,7 @@ from app.api import auth as auth_api
 from app.api import automation as automation_api
 from app.api import backups as backups_api
 from app.api import bootstrap, csrf, health, root
+from app.api import music as music_api
 from app.api import real_mode as real_mode_api
 from app.api import settings as settings_api
 from app.auth.accounts import AccountsService
@@ -240,8 +241,11 @@ def create_app(
         allowed_origins=settings.allowed_origins,
         csrf_token=csrf_key,
         sessions=sessions,
-        multipart_allowlist=(backups_api.IMPORT_PATH,),
-        path_body_limits={backups_api.IMPORT_PATH: backups_api.IMPORT_BODY_LIMIT},
+        multipart_allowlist=(backups_api.IMPORT_PATH, music_api.UPLOAD_PATH),
+        path_body_limits={
+            backups_api.IMPORT_PATH: backups_api.IMPORT_BODY_LIMIT,
+            music_api.UPLOAD_PATH: music_api.UPLOAD_BODY_LIMIT,
+        },
     )
     app.include_router(health.router)
     app.include_router(csrf.router)

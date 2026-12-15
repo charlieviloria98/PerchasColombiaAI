@@ -19,6 +19,7 @@ no sea un ``false`` explícito la mantiene activa) lo desactiva el dueño con el
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import hmac
 import logging
@@ -489,6 +490,77 @@ class ApprovalManager:
             )
             snap = snapshot(job)
         return ApprovalResult(snap, fp.huella, fp.componentes)
+
+    def set_music(
+        self,
+        job_id: str,
+        *,
+        expected_sha: str,
+        new_sha: str,
+        music: dict[str, Any] | None,
+        session_ref: str | None,
+        audit_payload: Mapping[str, Any],
+        actor: str = ACTOR_OWNER,
+    ) -> bool:
+        """Cambia la copia del video de esa red por otra con (o sin) música de fondo.
+
+        Todo en UNA transacción de escritura: si el motor ya reclamó el trabajo se rechaza (409)
+        y, si no, el motor solo puede verlo ya con la copia nueva y sin aprobación. NUNCA
+        aprueba. Devuelve si el trabajo estaba aprobado (y por eso volvió a pendiente).
+        """
+        with write_session(self._factory) as session:
+            job = self._owned_job(session, job_id)
+            self.ensure_editable(job)
+            target = session.get(PostTarget, job.post_target_id)
+            post = session.get(Post, target.post_id) if target is not None else None
+            if target is None or post is None:
+                raise NotFoundError("La publicación ya no tiene destino.")
+            extra = copy.deepcopy(_as_dict(post.extra))
+            meta = _as_dict(_as_dict(extra.get("redes")).get(target.platform.value))
+            adapt = _as_dict(meta.get("adaptacion"))
+            if adapt.get("sha256") != expected_sha:
+                raise ConflictError(
+                    "La publicación cambió mientras elegía la música. Actualice la pantalla e "
+                    "inténtelo de nuevo.",
+                    code="contenido_cambio",
+                )
+            adapt["sha256"] = new_sha
+            if music is None:
+                meta.pop("musica", None)
+            else:
+                meta["musica"] = music
+            post.extra = extra
+            was_approved = job.status is not S.PENDIENTE_APROBACION
+            if was_approved:
+                reason = "Cambió la música de fondo: apruébela de nuevo."
+                self._queue.transition_in(
+                    session,
+                    job.id,
+                    S.PENDIENTE_APROBACION,
+                    event_type="approval.music_changed",
+                    reason="el dueño cambió la música de fondo: debe aprobarlo de nuevo",
+                    detail={"sesion": session_ref},
+                    actor=actor,
+                    engine={"container_id": None},
+                    payload_merge={"aprobacion": None, "motivo_pendiente": reason},
+                    target_fields={
+                        "error_code": "pendiente_aprobacion",
+                        "error_message": reason,
+                    },
+                )
+            AuditService(session, self._clock, self._audit_key()).record(
+                actor=actor,
+                action="approval.music",
+                entity_type="job",
+                entity_id=job.id,
+                payload={
+                    **audit_payload,
+                    "sesion": session_ref,
+                    "archivo_antes": expected_sha,
+                    "archivo_despues": new_sha,
+                },
+            )
+        return was_approved
 
     # ------------------------------------------------------------------ volver a pendiente
     def require_reapproval(

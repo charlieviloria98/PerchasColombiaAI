@@ -8,6 +8,16 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Huella = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Red = Literal["facebook", "instagram", "tiktok", "whatsapp"]
+SongId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class MusicaAplicada(BaseModel):
+    """Canción de fondo puesta en el video de esa red."""
+
+    cancion_id: str
+    nombre: str
+    volumen: int
+    conservar_audio: bool
 
 
 class ApprovalItem(BaseModel):
@@ -33,6 +43,9 @@ class ApprovalItem(BaseModel):
     archivo_url: str | None = None
     asistida: bool = False
     carpeta_asistida: str | None = None
+    #: Se puede elegir música de fondo (video con su copia preparada y servicio disponible).
+    musica_disponible: bool = False
+    musica: MusicaAplicada | None = None
 
 
 class ApprovalPage(BaseModel):
@@ -124,3 +137,18 @@ class DisableBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     codigo: Annotated[str, StringConstraints(max_length=16)] | None = None
+
+
+class MusicBody(BaseModel):
+    """``cancion_id`` ``None`` quita la música. ``volumen`` en %, de la canción."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cancion_id: SongId | None = None
+    volumen: Annotated[int, Field(ge=5, le=100)] = 60
+    conservar_audio: bool = True
+
+
+class MusicResponse(BaseModel):
+    item: ApprovalItem
+    mensaje: str

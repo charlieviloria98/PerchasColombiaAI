@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends, Request
 
@@ -17,6 +17,9 @@ from app.approvals.ports import (
 from app.core.session import SessionStore
 from app.planning.ports import FactsProvider
 
+if TYPE_CHECKING:
+    from app.music.mixing import BackgroundMusicPort
+
 
 @dataclass
 class ApprovalRuntime:
@@ -28,6 +31,8 @@ class ApprovalRuntime:
     confirmation: ConfirmationVerifier | None = None
     #: ``None`` => se usa el de la Fase 6 (``app.state.planning``) o, si no, ninguno.
     facts_provider: FactsProvider | None = None
+    #: Música de fondo de los videos; ``None`` => la opción responde «no disponible».
+    music: BackgroundMusicPort | None = None
 
 
 def get_runtime(request: Request) -> ApprovalRuntime:

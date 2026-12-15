@@ -63,6 +63,17 @@ paso 9). La cinta amarilla **SIMULADOR** desaparece solo cuando alguna red está
 - **Los textos son uno por red**, pero la nueva adaptación del archivo al momento de publicar es una
   mejora pendiente: se publica la copia aprobada.
 
+### Música de fondo (15/12/2026)
+
+- Solo funciona en **videos** que ya están en "Por aprobar". Las fotos no llevan música.
+- Las canciones las sube usted (MP3 o M4A, hasta 30 MB y 15 minutos). Caben 200 canciones o 1 GB por
+  cliente. La app no trae canciones ni usa el catálogo de Instagram, Facebook o TikTok.
+- La app no sabe si usted tiene derechos sobre una canción: esa responsabilidad es suya.
+- **Los respaldos no guardan las canciones** ni los videos ya mezclados. Conserve sus archivos originales.
+- La copia preparada de cada video dura 7 días. Si ya caducó, la app no deja cambiar la música de ese
+  video y se lo dice.
+- Se mezcla un video a la vez por cliente, y dos como máximo en todo el programa.
+
 ### Parámetros de Composio sin confirmar hasta el piloto (pendiente P-23)
 
 Se programaron según la documentación pública, pero **no se han probado con su cuenta real**. Se
@@ -157,7 +168,7 @@ Deben verificarse con la documentación oficial antes de activar el modo real.
 - Las sesiones viven en memoria: al reiniciar Perchas hay que volver a entrar con Google.
 - **La política de privacidad pública (v1.0) todavía no menciona el inicio de sesión con Google ni los
   negocios clientes.** El dueño debe publicar la v1.1 en `perchas-colombia-legal` con las secciones 4B,
-  4C (incluido el borrado de un negocio cliente) y 8 del borrador 0.7, y la 4D si usa un servidor
+  4C (incluido el borrado de un negocio cliente) y 8 del borrador 0.8, y la 4D si usa un servidor
   (`docs/legal/politica-de-privacidad.md`), antes de dar acceso a personas de
   otros negocios. Revisar también la pantalla de consentimiento de OAuth en Google Cloud (permisos
   `openid`, `email`, `profile`).
@@ -178,7 +189,7 @@ Deben verificarse con la documentación oficial antes de activar el modo real.
     borrarlo de nuevo; bórrelos cuando ya no los necesite. Con el cliente suspendido no se puede entrar
     a su panel: si quiere entregarle un respaldo, hágalo antes de suspenderlo. Si el borrado falla (un
     archivo abierto), el cliente sigue suspendido y se puede reintentar. Pasos y modelo de respuesta al
-    negocio: política de privacidad 0.7, secciones 4C y 8, y `docs/legal/avisos-en-la-app.md` §10.
+    negocio: política de privacidad 0.8, secciones 4C y 8, y `docs/legal/avisos-en-la-app.md` §10.
   - **Google:** los negocios clientes conectan su Drive con la aplicación de Google de Perchas, que pide
     `drive.readonly` (permiso restringido). Para cuentas de otras personas, en modo «Pruebas» cada cuenta
     debe agregarse como usuario de prueba y la conexión caduca cada 7 días; para producción Google exige

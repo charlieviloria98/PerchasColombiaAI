@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { CircleCheck, ClipboardCheck, ImageOff, Pencil, X } from 'lucide-react';
+import { CircleCheck, ClipboardCheck, ImageOff, Music, Pencil, X } from 'lucide-react';
 import { ApiError, userMessage } from '../../api/client';
 import { useApprove, useApproveBatch, useEditApprovalText, useReject } from '../../api/approvals';
 import { NETWORK_LABELS } from '../../api/types';
@@ -12,6 +12,7 @@ import { FormField } from '../ui/FormField';
 import { SimulatorBadge } from '../ui/SimulatorBadge';
 import { StatusChip } from '../ui/StatusChip';
 import { useToast } from '../ui/Toast';
+import { MusicDialog } from './MusicDialog';
 
 const MAX_TEXT = 5000;
 
@@ -39,6 +40,7 @@ function Preview({ item }: { item: ApprovalItem }) {
   } else if (item.tipo_archivo === 'video' && adapted) {
     media = (
       <video
+        key={item.huella}
         src={src}
         controls
         preload="metadata"
@@ -63,7 +65,18 @@ function Preview({ item }: { item: ApprovalItem }) {
   );
 }
 
-function NetworkPanel({ item, busy, onBusy }: { item: ApprovalItem; busy: boolean; onBusy: (v: boolean) => void }) {
+function NetworkPanel({
+  item,
+  siblings,
+  busy,
+  onBusy,
+}: {
+  item: ApprovalItem;
+  /** Las demás redes de la misma publicación. */
+  siblings: ApprovalItem[];
+  busy: boolean;
+  onBusy: (v: boolean) => void;
+}) {
   const toast = useToast();
   const approve = useApprove();
   const reject = useReject();
@@ -72,6 +85,7 @@ function NetworkPanel({ item, busy, onBusy }: { item: ApprovalItem; busy: boolea
   const [draft, setDraft] = useState(item.texto ?? '');
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [reason, setReason] = useState('');
   const reasonId = useId();
   const draftRef = useRef<HTMLTextAreaElement>(null);
@@ -207,6 +221,25 @@ function NetworkPanel({ item, busy, onBusy }: { item: ApprovalItem; busy: boolea
           </div>
         )}
 
+        {item.musica_disponible || item.musica ? (
+          <div className="rounded-md border border-line bg-surface-2 px-3 py-2">
+            <p className="flex items-center gap-2 text-small font-semibold text-ink-2">
+              <Music size={16} aria-hidden="true" />
+              Música de fondo
+            </p>
+            <p className="mt-0.5 break-words text-base text-ink">
+              {item.musica
+                ? `«${item.musica.nombre}» al ${item.musica.volumen} %${item.musica.conservar_audio ? ', con el sonido original debajo' : ', sin el sonido original'}.`
+                : 'Sin música: el video suena como se grabó.'}
+            </p>
+            {item.musica_disponible ? (
+              <Button variant="tertiary" className="mt-1 px-0" onClick={() => setMusicOpen(true)} disabled={disabled}>
+                {item.musica ? 'Cambiar o quitar la música' : 'Elegir música de fondo'}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
         <dl className="grid gap-x-4 gap-y-1 text-small sm:grid-cols-[auto_1fr]">
           <dt className="font-semibold text-ink-2">Hora programada</dt>
           <dd className="text-ink">{formatDateTime(item.programada_para)}</dd>
@@ -255,6 +288,15 @@ function NetworkPanel({ item, busy, onBusy }: { item: ApprovalItem; busy: boolea
         </div>
         {editing ? <p className="text-small text-ink-2">Guarde o cancele la edición para poder aprobar.</p> : null}
       </div>
+
+      {musicOpen ? (
+        <MusicDialog
+          item={item}
+          others={siblings.filter((x) => x.id !== item.id && x.musica_disponible)}
+          networkName={networkName}
+          onClose={() => setMusicOpen(false)}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={rejectOpen}
@@ -419,7 +461,7 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
           aria-labelledby={`${base}-tab-${i.id}`}
           hidden={active.id !== i.id}
         >
-          <NetworkPanel item={i} busy={busy} onBusy={setBusy} />
+          <NetworkPanel item={i} siblings={items} busy={busy} onBusy={setBusy} />
         </div>
       ))}
     </article>

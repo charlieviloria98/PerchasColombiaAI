@@ -143,6 +143,36 @@ class AdaptedMediaStore:
             path, sha256, mime, kind, profile if isinstance(profile, str) else None, expires
         )
 
+    def keep_alive(self, sha256: str) -> bool:
+        """Renueva la caducidad de una copia vigente (la copia SIN música de un video al que se le
+        puso música: así el dueño puede quitarla mientras la publicación siga pendiente)."""
+        if self.find(sha256) is None:
+            return False
+        meta_path = self._root / f"{sha256}.json"
+        try:
+            with self._lock:
+                meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
+                meta["expira"] = (self._clock.now() + self._ttl).isoformat()
+                tmp = self._root / f"{sha256}.json.tmp"
+                tmp.write_text(json.dumps(meta), encoding="utf-8")
+                os.replace(tmp, meta_path)
+        except (OSError, ValueError):
+            logger.warning("No se pudo renovar la caducidad de una copia adaptada")
+            return False
+        return True
+
+    def discard(self, sha256: str) -> None:
+        """Borra una copia que ya nadie usa. No lanza (si está abierta, caduca sola)."""
+        if not _SHA.match(sha256):
+            return
+        with self._lock:
+            for ext in (*_EXT_BY_MIME.values(), "json"):
+                try:
+                    (self._root / f"{sha256}.{ext}").unlink(missing_ok=True)
+                except OSError:
+                    logger.warning("No se pudo borrar una copia adaptada sin uso")
+                    return
+
     def expected_sha(self, post_id: int, platform: Platform) -> str | None:
         """Huella de la copia de esa red guardada por el planificador en ``posts.extra``."""
         with self._factory() as session:
