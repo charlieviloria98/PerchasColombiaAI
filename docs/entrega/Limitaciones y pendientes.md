@@ -174,8 +174,11 @@ Deben verificarse con la documentación oficial antes de activar el modo real.
     contenido de otros negocios y quién paga ese consumo.
   - **Contrato con cada negocio cliente** (servicio, responsabilidades y, si aplica, encargo del
     tratamiento de datos): debe redactarlo un abogado.
-- Personas de otros negocios: el programa solo escucha en este equipo (127.0.0.1); el acceso remoto
-  llega con la Etapa 3 (servidor).
+- Personas de otros negocios: en el equipo el programa solo escucha en 127.0.0.1. Para el acceso
+  remoto, el programa ya tiene **modo servidor** (Etapa 3, ADR-028): ver `Despliegue en servidor.md`.
+  Publicarlo requiere las cuentas del dueño (hosting, dominio, cliente OAuth web de Google).
+- Modo servidor: una sola instancia (sesiones en memoria), FFmpeg limitado por el contenedor (no por
+  el Job Object de Windows) y códigos de confirmación en los registros del hosting.
 
 ### Instalación y equipo
 

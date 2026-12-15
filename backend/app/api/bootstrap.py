@@ -69,6 +69,8 @@ def redeem_bootstrap_token(request: Request, t: str | None = None) -> Response:
         path="/",
         httponly=True,
         samesite="strict",
-        secure=False,  # http en loopback
+        # http en loopback; en modo servidor siempre Secure (sin depender de X-Forwarded-Proto).
+        secure=request.url.scheme == "https"
+        or bool(getattr(getattr(request.app.state, "settings", None), "is_server", False)),
     )
     return response

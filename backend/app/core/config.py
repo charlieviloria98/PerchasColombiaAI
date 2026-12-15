@@ -1,6 +1,8 @@
 """Configuración de la aplicación (pydantic-settings).
 
-El host es fijo (127.0.0.1) y NO es configurable: solo se puede cambiar el puerto.
+En el equipo del dueño el host es fijo (127.0.0.1) y NO es configurable: solo se puede cambiar el
+puerto. El modo `servidor` (Etapa 3, ADR-028) es para el hosting: contenedor detrás de un proxy
+HTTPS, con una URL pública fija.
 """
 
 from __future__ import annotations
@@ -10,14 +12,20 @@ import re
 from collections.abc import Iterable, Mapping
 from functools import lru_cache
 from pathlib import Path
-from typing import Final
+from typing import Final, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.logging import TOKEN_FORMAT_PATTERNS
 
 HOST: Final[str] = "127.0.0.1"
+#: Etapa 3: en modo servidor (contenedor detrás del proxy HTTPS del hosting).
+SERVER_BIND_HOST: Final[str] = "0.0.0.0"  # noqa: S104 - solo en modo servidor (ADR-028)
+MODE_SERVER: Final[str] = "servidor"
+#: Única variable secreta admitida, y solo en modo servidor (ADR-028).
+MASTER_KEY_ENV: Final[str] = "PERCHAS_CLAVE_MAESTRA"
 DEFAULT_PORT: Final[int] = 8765
 TIMEZONE: Final[str] = "America/Bogota"
 APP_DIR_NAME: Final[str] = "PerchasColombiaAI"
@@ -66,19 +74,35 @@ def find_secret_violations(entries: Mapping[str, str]) -> list[str]:
 
 
 def ensure_no_secrets_in_config(
-    environ: Mapping[str, str] | None = None, env_files: Iterable[Path] | None = None
+    environ: Mapping[str, str] | None = None,
+    env_files: Iterable[Path] | None = None,
+    *,
+    allowed_env: Iterable[str] = (),
 ) -> None:
     """Rechaza secretos en ``.env`` o en variables ``PERCHAS_*`` (F1-08).
 
     Los secretos viven solo en el Administrador de credenciales. El mensaje lista NOMBRES de
-    variables, nunca valores.
+    variables, nunca valores. ``allowed_env``: variables del ENTORNO (nunca de un ``.env``)
+    admitidas; solo la clave maestra en modo servidor (ADR-028).
     """
     env = os.environ if environ is None else environ
-    entries: dict[str, str] = {k: v for k, v in env.items() if k.upper().startswith("PERCHAS_")}
+    allowed = {name.upper() for name in allowed_env}
+    entries: dict[str, str] = {
+        k: v
+        for k, v in env.items()
+        if k.upper().startswith("PERCHAS_") and k.upper() not in allowed
+    }
     for path in env_files if env_files is not None else _default_env_files():
         if path.is_file():
             entries.update({f"{path.name}:{k}": v for k, v in _parse_env_file(path).items()})
     bad = find_secret_violations(entries)
+    # La clave maestra (ADR-028) es secreta aunque su nombre no lo delate: nunca en un .env.
+    bad += [
+        name
+        for name, value in entries.items()
+        if name.upper().rsplit(":", 1)[-1] == MASTER_KEY_ENV and value and name not in bad
+    ]
+    bad.sort()
     if bad:
         raise SystemExit(
             "Perchas no arranca: la configuración contiene secretos ("
@@ -114,20 +138,66 @@ class Settings(BaseSettings):
     timezone: str = TIMEZONE
     #: Carpeta del panel compilado (``frontend/dist``); la instalación puede definirla.
     panel_dir: Path | None = None
+    #: Etapa 3 (ADR-028): ``local`` (equipo del dueño, por defecto) o ``servidor`` (hosting).
+    modo: Literal["local", "servidor"] = "local"
+    #: Solo en modo servidor: URL pública HTTPS del panel, p. ej. ``https://panel.ejemplo.co``.
+    url_publica: str | None = None
+    #: Solo en modo servidor: otros valores de Host aceptados, separados por comas (p. ej. el
+    #: del chequeo de salud de la plataforma o el dominio propio del backend detrás de Vercel).
+    hosts_extra: str = ""
+
+    @model_validator(mode="after")
+    def _check_server_mode(self) -> Settings:
+        if self.modo != MODE_SERVER:
+            return self
+        url = (self.url_publica or "").strip()
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.path not in ("", "/")
+            or parsed.query
+            or parsed.fragment
+            or parsed.username
+            or parsed.password
+        ):
+            raise ValueError(
+                "En modo servidor PERCHAS_URL_PUBLICA debe ser la dirección HTTPS del panel, "
+                "sin ruta (por ejemplo https://panel.ejemplo.co)."
+            )
+        self.url_publica = f"https://{parsed.netloc.lower()}"
+        return self
+
+    @property
+    def is_server(self) -> bool:
+        return self.modo == MODE_SERVER
+
+    @property
+    def public_base_url(self) -> str:
+        """Dirección con la que el navegador ve el panel (vuelta de Google, enlaces)."""
+        if self.is_server and self.url_publica:
+            return self.url_publica
+        return f"http://{HOST}:{self.port}"
 
     @property
     def host(self) -> str:
-        """Siempre 127.0.0.1; no existe forma de configurarlo."""
-        return HOST
+        """127.0.0.1 en el equipo; en modo servidor, todas las interfaces del contenedor."""
+        return SERVER_BIND_HOST if self.is_server else HOST
 
     @property
     def allowed_hosts(self) -> frozenset[str]:
         """Valores permitidos de la cabecera Host (anti DNS-rebinding)."""
+        if self.is_server:
+            public = urlsplit(self.public_base_url).netloc
+            extra = {h.strip().lower() for h in self.hosts_extra.split(",") if h.strip()}
+            return frozenset({public, *extra})
         return frozenset({f"127.0.0.1:{self.port}", f"localhost:{self.port}"})
 
     @property
     def allowed_origins(self) -> frozenset[str]:
-        """Orígenes locales permitidos."""
+        """Orígenes permitidos (locales, o solo la URL pública en modo servidor)."""
+        if self.is_server:
+            return frozenset({self.public_base_url})
         return frozenset({f"http://127.0.0.1:{self.port}", f"http://localhost:{self.port}"})
 
     @property
@@ -175,6 +245,16 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Ajustes cacheados del proceso (se evalúan al primer uso, no al importar)."""
-    assert_loopback_only()
-    ensure_no_secrets_in_config()
+    if not server_mode_requested():
+        assert_loopback_only()
+        ensure_no_secrets_in_config()
+    else:
+        # Etapa 3 (ADR-028): en el hosting se escucha en el contenedor y la clave maestra
+        # llega como variable secreta de la plataforma (nunca desde un .env).
+        ensure_no_secrets_in_config(allowed_env=(MASTER_KEY_ENV,))
     return Settings()
+
+
+def server_mode_requested(environ: Mapping[str, str] | None = None) -> bool:
+    env = os.environ if environ is None else environ
+    return env.get("PERCHAS_MODO", "").strip().lower() == MODE_SERVER

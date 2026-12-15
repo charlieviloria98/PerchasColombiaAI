@@ -1,0 +1,22 @@
+# Solo entra a la imagen lo necesario para construir y ejecutar (nada de secretos ni datos).
+.git
+.github
+.env
+.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+frontend/dist
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+backend/tests
+docs
+scripts
+*.db
+*.db-*
+*.log

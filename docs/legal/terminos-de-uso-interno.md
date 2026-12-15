@@ -1,12 +1,12 @@
 # Condiciones de uso interno de Perchas Colombia AI
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
+> Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §1 admite que la herramienta funcione en un servidor de hosting; agrega §9A). Versión 0.3 — 2026-12-14 (multicliente: el administrador puede dar acceso a otros negocios, «negocios clientes»; agrega §2A y ajusta §§ 1, 2, 3, 4 y 9). Versión 0.2 — 2026-12-01 (agrega §8A «Fuentes autorizadas»). Referencias normativas: verificar vigencia.
 
 Este documento es para el propietario de Perchas Colombia (administrador de la plataforma), los empleados o colaboradores autorizados por él y las personas de los **negocios clientes** a los que el administrador dé acceso. No es para los compradores de ningún negocio. [PENDIENTE: el abogado debe redactar el contrato o las condiciones comerciales con cada negocio cliente; este documento no los reemplaza.]
 
 ## 1. Qué es la herramienta
-Una herramienta que ayuda a preparar, programar y publicar contenido de un negocio y a medir resultados. Hoy funciona solo en el computador del propietario de Perchas (no es un servicio público abierto: nadie puede registrarse solo). El administrador puede ofrecerla a otros negocios, los «negocios clientes», cada uno con sus datos separados. Es una ayuda: **la responsabilidad por lo que se publica es de cada negocio**.
+Una herramienta que ayuda a preparar, programar y publicar contenido de un negocio y a medir resultados. Funciona en el computador del propietario de Perchas o, si él lo decide, en un servidor de un proveedor de hosting al que se entra por Internet (ver §9A). En ambos casos no es un servicio público abierto: nadie puede registrarse solo. El administrador puede ofrecerla a otros negocios, los «negocios clientes», cada uno con sus datos separados. Es una ayuda: **la responsabilidad por lo que se publica es de cada negocio**.
 
 ## 2. Quién la usa
 Solo las personas cuyo correo registró el administrador, que entran con su cuenta de Google. Quien use la herramienta no debe compartir su cuenta, el equipo, las claves ni la frase de paso de los respaldos.
@@ -66,6 +66,13 @@ Agregado en la versión 0.2 — 2026-12-01.
 - La clave de Composio y los accesos a Google se escriben solo en el panel. Nunca en chats, correos ni documentos. Cada negocio usa sus propias claves; nunca use las de otro negocio.
 - Guarde la frase de paso de los respaldos en un lugar seguro: sin ella no se pueden recuperar.
 - Active contraseña de Windows y cifrado de disco (BitLocker) en el equipo.
+
+## 9A. Si Perchas se ejecuta en un servidor de hosting
+- Los datos de todos los negocios (base de datos, fotos y videos de trabajo, respaldos y registros) y sus claves cifradas quedan en el disco del proveedor, probablemente fuera de Colombia (ver la política de privacidad, sección 4D).
+- Solo el propietario debe tener acceso a la cuenta del hosting, con verificación en dos pasos. Quien pueda leer los registros del hosting ve los códigos de confirmación y puede confirmar acciones.
+- La clave maestra se guarda solo como variable secreta del hosting y en un gestor de contraseñas. Nunca en chats, correos, documentos ni archivos del programa.
+- No tenga Perchas encendido a la vez en el equipo y en el servidor con las mismas cuentas: se publicaría dos veces.
+- Antes de dar acceso a otras personas en el servidor, el propietario debe haber publicado la política de privacidad actualizada.
 
 ## 10. Modo real
 La publicación real está apagada por defecto. Antes de activarla, revise la lista de verificación de `cumplimiento-plataformas.md`.

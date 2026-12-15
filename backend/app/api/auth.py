@@ -70,7 +70,9 @@ def _sessions(request: Request) -> SessionStore:
 
 
 def _secure(request: Request) -> bool:
-    return request.url.scheme == "https"
+    settings = getattr(request.app.state, "settings", None)
+    # En modo servidor siempre Secure, sin depender de la cabecera X-Forwarded-Proto.
+    return request.url.scheme == "https" or bool(getattr(settings, "is_server", False))
 
 
 def _to_login(error: str | None = None) -> RedirectResponse:
@@ -90,6 +92,10 @@ def _credentials(request: Request) -> tuple[str, str] | None:
 
 
 def _redirect_uri(request: Request) -> str:
+    settings = getattr(request.app.state, "settings", None)
+    if settings is not None and settings.is_server:
+        # Etapa 3: siempre la URL pública registrada en Google (también detrás de Vercel).
+        return f"{settings.public_base_url}{CALLBACK_PATH}"
     # El Host ya pasó la lista blanca del middleware (anti DNS-rebinding).
     return f"{request.url.scheme}://{request.headers['host']}{CALLBACK_PATH}"
 

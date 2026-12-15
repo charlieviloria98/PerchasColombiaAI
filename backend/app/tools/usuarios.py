@@ -24,9 +24,10 @@ from app.core.audit_key import get_or_create_audit_key
 from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.core.secrets import KeyringSecretStore, SecretStore
+from app.core.secrets import SecretStore
 from app.core.session import ROLE_ADMIN
 from app.models.accounts import Usuario
+from app.server.stores import default_secret_store
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
 
@@ -51,7 +52,7 @@ def run(
 
     settings = settings or get_settings()
     settings.ensure_dirs()
-    store = secret_store or KeyringSecretStore()
+    store = secret_store or default_secret_store(settings)
     audit_key = get_or_create_audit_key(store)
     engine = create_db_engine(settings.db_path)
     try:

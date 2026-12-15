@@ -90,6 +90,9 @@ CONTENT_SECURITY_POLICY = (
     "form-action 'self'; object-src 'none'"
 )
 
+#: Solo se envía cuando la petición llegó por HTTPS (modo servidor, ADR-028).
+HSTS_VALUE = "max-age=31536000"
+
 SECURITY_HEADERS: dict[str, str] = {
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
     "X-Content-Type-Options": "nosniff",
@@ -307,6 +310,9 @@ class SecurityMiddleware:
                     headers[name] = value
                 if _no_store_path(path):
                     headers["Cache-Control"] = "no-store"
+                if scope.get("scheme") == "https":
+                    # Etapa 3 (servidor tras proxy HTTPS): el navegador no vuelve a usar http.
+                    headers["Strict-Transport-Security"] = HSTS_VALUE
             await send(message)
 
         return send_with_headers

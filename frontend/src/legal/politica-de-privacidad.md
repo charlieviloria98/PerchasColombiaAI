@@ -2,9 +2,9 @@
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
 > **Última actualización: 14 de diciembre de 2026.**
-> Versión 0.5 — 2026-12-14 (agrega la sección 4C «Negocios clientes de la plataforma»: datos y conexiones separados por negocio, uso compartido de la aplicación de Google y de la cuenta de Anthropic de Perchas, acceso del administrador al panel de cada negocio, suspensión y borrado; ajusta las secciones 3, 4, 4B, 7, 9, 10 y 13). Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
+> Versión 0.6 — 2026-12-14 (agrega la sección 4D «Si Perchas se ejecuta en un servidor de hosting»: datos y secretos en el disco del proveedor, posible transferencia fuera de Colombia, registros del proveedor y panel opcional en Vercel; ajusta las secciones 3, 4, 4C, 7, 9, 10 y 13). Versión 0.5 — 2026-12-14 (agrega la sección 4C «Negocios clientes de la plataforma»: datos y conexiones separados por negocio, uso compartido de la aplicación de Google y de la cuenta de Anthropic de Perchas, acceso del administrador al panel de cada negocio, suspensión y borrado; ajusta las secciones 3, 4, 4B, 7, 9, 10 y 13). Versión 0.4 — 2026-12-14 (agrega la sección 4B «Cuentas de acceso e inicio de sesión con Google»: lista de correos autorizados por cliente, datos que entrega Google al iniciar sesión, cookies técnicas, conservación y derechos de los usuarios; corrige la sección 4 y 4A, que decían que nunca se piden los alcances `openid`, `email` y `profile`). Versión 0.3 — 2026-12-10 (alinea con la versión pública 1.0: permiso `drive.file` explícito, correos de editores del documento maestro, no se pide el correo de la cuenta de Google, URL pública, nueva sección 4A «Uso de datos de Google» con Uso Limitado). Versión 0.2 — 2026-12-01 (agrega «Fuentes autorizadas»). Toda referencia normativa lleva "verificar vigencia" (no se pudo consultar la fuente oficial al redactar).
 >
-> **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan. **[PENDIENTE: la versión pública 1.0 todavía no incluye el inicio de sesión con Google (sección 4B); debe publicarse una versión 1.1 antes de habilitar el acceso a otras personas. Esa versión 1.1 debe incluir también la sección 4C (negocios clientes).]**
+> **Versión pública vigente (1.0, desde el 10 de diciembre de 2026):** https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html — Página principal: https://charlieviloria98.github.io/perchas-colombia-legal/ — Condiciones de uso: https://charlieviloria98.github.io/perchas-colombia-legal/terminos.html . Todo cambio de fondo en este borrador debe reflejarse también en la página pública (nueva versión y fecha) para que no se contradigan. **[PENDIENTE: la versión pública 1.0 todavía no incluye el inicio de sesión con Google (sección 4B); debe publicarse una versión 1.1 antes de habilitar el acceso a otras personas. Esa versión 1.1 debe incluir también la sección 4C (negocios clientes) y, antes de ejecutar Perchas en un servidor de hosting, la sección 4D.]**
 
 ## 1. Responsable del tratamiento
 
@@ -29,7 +29,7 @@ Actividad: bordados, estampados y dotaciones, en Barranquilla, Colombia.
 
 ## 3. Qué es esta política y qué herramienta cubre
 
-Perchas Colombia usa una herramienta propia, **Perchas Colombia AI**, que corre en el computador del propietario (no es un sitio ni una aplicación pública) para preparar, aprobar y publicar contenido del negocio en redes sociales. **Por diseño, la herramienta no recoge datos de los compradores del negocio**: no tiene formularios para compradores, no guarda teléfonos, cédulas, direcciones ni historiales de compra, y no recibe mensajes de compradores.
+Perchas Colombia usa una herramienta propia, **Perchas Colombia AI**, que corre en el computador del propietario o, si él lo decide, en un servidor de un proveedor de hosting (sección 4D), y que solo usan las personas autorizadas (no es un sitio ni una aplicación abierta al público), para preparar, aprobar y publicar contenido del negocio en redes sociales. **Por diseño, la herramienta no recoge datos de los compradores del negocio**: no tiene formularios para compradores, no guarda teléfonos, cédulas, direcciones ni historiales de compra, y no recibe mensajes de compradores.
 
 **Usuarios de la plataforma.** El administrador de la plataforma puede dar acceso a otras personas: empleados de Perchas y personas de otros negocios (en esta política, «clientes de la plataforma» o simplemente «clientes»). Cada persona entra con su cuenta de Google, solo si el administrador registró antes su correo. Los datos de esas cuentas de acceso se explican en la sección 4B. Cada negocio cliente tiene sus datos y sus conexiones separados de los demás; lo que comparte con Perchas y lo que puede ver el administrador se explica en la sección 4C.
 
@@ -40,6 +40,8 @@ Esta política explica cómo se tratan los pocos datos personales que sí pueden
 ## 4. Datos que se tratan
 
 En esta tabla y en las secciones 4A, 5 y 7, cuando se habla del «propietario», de «su Drive» o de «sus redes», lo mismo vale para cada negocio cliente respecto de sus propios datos, su propia cuenta de Google y su propia cuenta de Composio (ver sección 4C).
+
+Si Perchas se ejecuta en un servidor de hosting, donde esta política dice «equipo del propietario», «computador», «base local» o «Administrador de credenciales de Windows», debe entenderse el disco del servidor del proveedor, con los secretos cifrados como explica la sección 4D.
 
 | Dato | De quién | Dónde queda | Para qué |
 |---|---|---|---|
@@ -126,11 +128,23 @@ Frase obligatoria publicada: «El uso que Perchas Colombia AI hace de la informa
 
 **Acceso del administrador.** El administrador de la plataforma (el propietario de Perchas) puede entrar al panel de cada negocio cliente y ver y gestionar la información de ese negocio (contenido, textos, publicaciones, métricas y estado de las conexiones), para configurar el servicio, dar soporte y supervisarlo. No ve las claves guardadas. Las personas de un negocio cliente no pueden ver otros negocios.
 
-**Dónde está todo.** Por ahora la herramienta funciona solo en el computador del propietario de Perchas, sin servidor público. Por eso los datos y los accesos guardados de cada negocio cliente quedan en ese computador.
+**Dónde está todo.** Si la herramienta funciona en el computador del propietario de Perchas, los datos y los accesos guardados de cada negocio cliente quedan en ese computador. Si Perchas se ejecuta en un servidor de hosting, quedan en el disco de ese servidor, cada negocio en su propia carpeta y con sus secretos cifrados por separado (sección 4D).
 
 **Suspensión y fin del servicio.** Si el administrador suspende a un negocio, sus personas ya no pueden entrar y se cierran sus sesiones, pero sus datos y conexiones se conservan para poder reactivarlo. Hoy la herramienta no tiene una opción para borrar por completo a un negocio cliente: si el negocio termina y pide borrar sus datos, debe escribir al correo de la sección 1; el propietario borrará a mano su carpeta y sus accesos guardados y le confirmará lo hecho. El negocio también puede quitar el permiso de Google en https://myaccount.google.com/permissions y borrar su clave en Composio. [PENDIENTE desarrollo: opción para borrar un negocio cliente con todos sus datos, respaldos y accesos.]
 
 **Quién responde por los datos de cada negocio.** Cada negocio cliente responde por el contenido que sube y por los datos personales que haya en él (por ejemplo, personas en sus fotos, editores de su documento maestro o sus propias fuentes autorizadas), y debe tener las autorizaciones necesarias. Perchas trata esos datos solo para prestarle el servicio. [PENDIENTE: el abogado debe definir si Perchas actúa como encargado del tratamiento de los datos de cada negocio cliente y redactar el contrato o las condiciones con cada negocio (Ley 1581, art. 25; Decreto 1377, art. 25, verificar vigencia).]
+
+## 4D. Si Perchas se ejecuta en un servidor de hosting
+
+El propietario puede decidir ejecutar Perchas en un servidor contratado con un proveedor de hosting, en lugar de su computador. Mientras no lo haga, esta sección no aplica y todo funciona como se describe en el resto de la política. [PENDIENTE: nombre y país del proveedor, cuando el propietario lo elija.] Si Perchas se ejecuta en un servidor de hosting:
+
+- **Dónde quedan los datos.** Todo lo que esta política describe como guardado en el equipo queda en el disco del servidor del proveedor: la base de datos (con los correos y nombres de las cuentas de acceso, las publicaciones, la auditoría, los correos de editores del documento maestro y los datos de las fuentes autorizadas), las fotos y videos de trabajo, los respaldos y los registros. Ese servidor probablemente está fuera de Colombia; eso es una transferencia o transmisión internacional de datos (sección 7).
+- **Secretos.** Los accesos a Google, Composio y Claude se guardan en el servidor en un archivo cifrado, cada negocio con su propia clave. La clave maestra que abre esos archivos la guarda el proveedor como variable secreta, y el propietario guarda una copia en un lugar seguro. Quien controle la cuenta del hosting podría llegar a esos secretos.
+- **Acceso por Internet.** El panel se abre por Internet con conexión cifrada (HTTPS). Solo pueden entrar las personas autorizadas, con su cuenta de Google (sección 4B).
+- **Registros del proveedor.** El proveedor guarda los registros técnicos del programa, incluidos los códigos de confirmación de un solo uso que en el computador aparecen en la ventana del lanzador. Los conserva según sus propias reglas. Perchas no escribe en esos registros los comprobantes ni los permisos de Google (sección 9). [PENDIENTE: confirmar el plazo de conservación de registros del proveedor elegido y que los registros no contienen correos ni claves.]
+- **Panel en Vercel (opcional).** Si el propietario publica el panel en Vercel, las peticiones entre el navegador y el servidor de Perchas (incluida la cookie de sesión y los datos que se ven en pantalla) pasan por los servidores de Vercel. Vercel es entonces otro proveedor (sección 7).
+- **Quién más puede acceder.** El personal técnico del proveedor de hosting (y de Vercel, si se usa) puede tener acceso según sus propias condiciones. Perchas no les envía datos para ningún otro fin.
+- **Si se deja de usar el servidor.** El propietario debe borrar en el proveedor el disco de datos (volumen) y la clave maestra, y decidir qué hacer con los respaldos (sección 10).
 
 ## 5. Finalidades
 
@@ -164,8 +178,10 @@ La herramienta utiliza proveedores que pueden tratar datos **fuera de Colombia**
 | ScrapeCreators (servicio externo, por medio de Composio) | El nombre de la cuenta o el enlace de la página que se va a leer | Lee las publicaciones públicas de esa cuenta y devuelve los enlaces a las fotos y videos. [PENDIENTE: verificar país, términos, retención de datos y si actúa como encargado] |
 | Meta (Instagram y Facebook) | Las publicaciones que se hacen y las métricas que devuelve. La herramienta descarga desde los servidores públicos de Meta las fotos y videos de las fuentes autorizadas | Sujeto a los términos y políticas de Meta |
 | TikTok y WhatsApp | La herramienta no publica allí; el propietario publica a mano. La herramienta descarga desde los servidores públicos de TikTok los videos de las fuentes autorizadas | Sujeto a sus propios términos |
+| Proveedor de hosting (solo si Perchas se ejecuta en un servidor). [PENDIENTE: nombre y país] | Todo lo que en el computador quedaría en el equipo: base de datos, fotos y videos de trabajo, respaldos, registros y secretos cifrados; y la clave maestra, como variable secreta (sección 4D) | Probablemente fuera de Colombia. Revisar sus condiciones de tratamiento de datos, el país de sus servidores y cuánto guarda los registros |
+| Vercel (solo si el panel se publica allí) | Las peticiones entre el navegador y el servidor de Perchas, incluida la cookie de sesión y los datos que se ven en el panel | Opcional. Probablemente fuera de Colombia. Revisar sus condiciones |
 
-La herramienta no vende ni cede datos a terceros para publicidad. El nombre de quien dio el permiso nunca sale del equipo del propietario. Los datos de las cuentas de acceso (correo, nombre, rol, negocio, último acceso) tampoco salen del equipo del propietario.
+La herramienta no vende ni cede datos a terceros para publicidad. El nombre de quien dio el permiso nunca sale del equipo del propietario. Los datos de las cuentas de acceso (correo, nombre, rol, negocio, último acceso) tampoco salen del equipo del propietario. Si Perchas se ejecuta en un servidor de hosting, esos datos quedan en el disco de ese servidor (sección 4D) y no se envían a otros proveedores, salvo que pasen por Vercel al mostrarse en el panel, si el panel se publica allí.
 
 ## 8. Derechos del titular (hábeas data)
 
@@ -202,8 +218,9 @@ La herramienta conserva el registro de que la cuenta fue autorizada y luego quit
 
 ## 9. Seguridad
 
-- La herramienta funciona en el computador del propietario, solo accesible desde ese equipo.
-- Las claves se guardan en el Administrador de credenciales de Windows, no en archivos ni en el código.
+- En el computador del propietario, la herramienta solo es accesible desde ese equipo. Si Perchas se ejecuta en un servidor de hosting, se entra por Internet solo con HTTPS y con una cuenta de Google autorizada.
+- Las claves se guardan en el Administrador de credenciales de Windows, no en archivos ni en el código. En un servidor de hosting se guardan en un archivo cifrado con la clave maestra, que el proveedor guarda como variable secreta.
+- En un servidor de hosting, los códigos de confirmación aparecen en los registros del proveedor: quien pueda leerlos puede confirmar acciones. Por eso solo el propietario debe tener acceso a la cuenta del hosting, protegida con verificación en dos pasos.
 - No hay contraseñas de usuario: se entra con Google y solo con correos autorizados. Si el correo de Google no está verificado, o si el correo pasó a otra cuenta de Google, no se permite la entrada.
 - El inicio de sesión usa protecciones del estándar de Google (OpenID Connect con PKCE, `state` y `nonce` de un solo uso). Los comprobantes y permisos que entrega Google no se guardan ni se escriben en los registros.
 - Las sesiones se cierran solas tras 8 horas sin uso o 24 horas en total. Suspender a un negocio cliente cierra sus sesiones.
@@ -227,6 +244,11 @@ Cuentas de acceso:
 Negocios clientes:
 - Los datos, respaldos y accesos guardados de cada negocio se conservan mientras sea cliente, también mientras esté suspendido. Si el negocio termina y pide borrarlos, se borran a mano como explica la sección 4C. [PENDIENTE: el propietario y el abogado deben fijar un plazo para borrar los datos de un negocio que deja de ser cliente.]
 
+Servidor de hosting (si se usa):
+- Los datos, respaldos y registros guardados en el disco del servidor siguen las mismas reglas de esta sección.
+- Los registros técnicos que guarda el proveedor se conservan según sus propias reglas. [PENDIENTE: plazo del proveedor elegido.]
+- Si se deja de usar el servidor, el propietario borra en el proveedor el disco de datos y la clave maestra (sección 4D).
+
 Fuentes autorizadas:
 - El texto original de cada publicación leída se borra de la base local cuando la pieza pasa a «Por aprobar», o a más tardar a los 30 días.
 - El archivo original descargado se borra del equipo al terminar de procesarlo; las copias adaptadas en el equipo se borran a los 7 días.
@@ -243,4 +265,4 @@ La herramienta no recoge datos de menores ni está dirigida a ellos. Las cuentas
 
 ## 13. Vigencia y cambios
 
-La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.5 (última actualización: 14 de diciembre de 2026) contiene cambios sustanciales (secciones 4B y 4C) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.4 (2026-12-14), 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).
+La versión pública 1.0 rige desde el 10 de diciembre de 2026 y está en https://charlieviloria98.github.io/perchas-colombia-legal/privacidad.html . Los cambios sustanciales se publicarán en esa misma página con nueva versión y fecha. Este borrador 0.6 (última actualización: 14 de diciembre de 2026) contiene cambios sustanciales (secciones 4B, 4C y 4D) que aún no están en la versión pública. Versiones anteriores de este borrador: 0.5 (2026-12-14), 0.4 (2026-12-14), 0.3 (2026-12-10), 0.2 (2026-12-01), 0.1 (2026-11-26).

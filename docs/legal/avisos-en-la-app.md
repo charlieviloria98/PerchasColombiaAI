@@ -1,7 +1,7 @@
 # Avisos para mostrar en el panel
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.3 — 2026-12-14 (multicliente: «datos de clientes» pasa a «datos de sus compradores» en §§ 1, 3 y 7 para no confundir con los negocios clientes; §6 informa la separación por negocio y el acceso del administrador; agrega §9 «Al crear un negocio cliente»). Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). Textos cortos para que el agente de desarrollo los inserte; trato de usted.
+> Versión 0.4 — 2026-12-14 (modo servidor, Etapa 3: §2 y §9 dicen «el equipo o servidor donde funciona Perchas» en lugar de «este computador», válido en ambos modos). Versión 0.3 — 2026-12-14 (multicliente: «datos de clientes» pasa a «datos de sus compradores» en §§ 1, 3 y 7 para no confundir con los negocios clientes; §6 informa la separación por negocio y el acceso del administrador; agrega §9 «Al crear un negocio cliente»). Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). Textos cortos para que el agente de desarrollo los inserte; trato de usted.
 
 ## 1. Al conectar Composio
 **Título:** Antes de conectar Composio
@@ -17,7 +17,7 @@ Composio es un servicio de un tercero, con servidores fuera de Colombia, que gua
 ## 2. Al conectar Google
 **Título:** Conectar Google Drive y Calendar
 
-Perchas pedirá permiso para: leer sus fotos, videos y el documento maestro; crear carpetas propias; y, si usted lo elige, escribir solo en el calendario «Perchas – Publicaciones». No puede ver su correo ni su calendario personal. La conexión se guarda cifrada en este computador. Puede retirarla en cualquier momento desde su cuenta de Google (Seguridad → Acceso de terceros) y desde el panel.
+Perchas pedirá permiso para: leer sus fotos, videos y el documento maestro; crear carpetas propias; y, si usted lo elige, escribir solo en el calendario «Perchas – Publicaciones». No puede ver su correo ni su calendario personal. La conexión se guarda cifrada en el equipo o servidor donde funciona Perchas. Puede retirarla en cualquier momento desde su cuenta de Google (Seguridad → Acceso de terceros) y desde el panel.
 
 ## 3. Aviso sobre la IA
 **Texto fijo junto a todo texto generado:**
@@ -80,7 +80,7 @@ Recomendaciones:
 **Estado:** propuesta; aún no está en `avisos.ts` ni en la pantalla Clientes. Requisito para el agente de desarrollo (pasa por `preservador` y `security-auditor`).
 
 **Texto junto al botón «Crear cliente» (solo lo ve el administrador):**
-Antes de crear un negocio cliente, acuerde con él por escrito las condiciones del servicio y envíele la política de privacidad. Explíquele que: sus datos quedarán guardados en este computador, separados de los demás; usted podrá entrar a su panel; sus textos se redactarán con la cuenta de Perchas en Claude (Anthropic) salvo que registre su propia clave; y deberá conectar su propia cuenta de Google y su propio Composio. Registre solo correos de personas que ya fueron informadas.
+Antes de crear un negocio cliente, acuerde con él por escrito las condiciones del servicio y envíele la política de privacidad. Explíquele que: sus datos quedarán guardados en el equipo o servidor donde funciona Perchas (si es un servidor de hosting, probablemente fuera de Colombia), separados de los demás; usted podrá entrar a su panel; sus textos se redactarán con la cuenta de Perchas en Claude (Anthropic) salvo que registre su propia clave; y deberá conectar su propia cuenta de Google y su propio Composio. Registre solo correos de personas que ya fueron informadas.
 
 **Texto en «Conexiones» cuando se ve un negocio cliente (lo ven el negocio y el administrador):**
 Estas conexiones son de este negocio y solo se usan para él. La inteligencia artificial usa la cuenta de Perchas, salvo que el negocio registre su propia clave.

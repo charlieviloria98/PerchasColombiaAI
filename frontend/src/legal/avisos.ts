@@ -17,7 +17,7 @@ export const AVISO_COMPOSIO = {
 
 export const AVISO_GOOGLE = {
   title: 'Conectar Google Drive y Calendar',
-  text: 'Perchas pedirá permiso para: leer sus fotos, videos y el documento maestro; crear carpetas propias; y, si usted lo elige, escribir solo en el calendario «Perchas – Publicaciones». No puede ver su correo ni su calendario personal. La conexión se guarda cifrada en este computador. Puede retirarla en cualquier momento desde su cuenta de Google (Seguridad, Acceso de terceros) y desde el panel.',
+  text: 'Perchas pedirá permiso para: leer sus fotos, videos y el documento maestro; crear carpetas propias; y, si usted lo elige, escribir solo en el calendario «Perchas – Publicaciones». No puede ver su correo ni su calendario personal. La conexión se guarda cifrada en el equipo o servidor donde funciona Perchas. Puede retirarla en cualquier momento desde su cuenta de Google (Seguridad, Acceso de terceros) y desde el panel.',
 };
 
 export const AVISO_IA =
@@ -42,7 +42,7 @@ export const RUTA_PRIVACIDAD = '/privacidad';
 
 /** Multicliente (Etapa 2): junto a «Crear cliente» (solo lo ve el administrador). */
 export const AVISO_CREAR_CLIENTE =
-  'Antes de crear un negocio cliente, acuerde con él por escrito las condiciones del servicio y envíele la política de privacidad. Explíquele que: sus datos quedarán guardados en este computador, separados de los demás; usted podrá entrar a su panel; sus textos se redactarán con la cuenta de Perchas en Claude (Anthropic) salvo que registre su propia clave; y deberá conectar su propia cuenta de Google y su propio Composio. Registre solo correos de personas que ya fueron informadas.';
+  'Antes de crear un negocio cliente, acuerde con él por escrito las condiciones del servicio y envíele la política de privacidad. Explíquele que: sus datos quedarán guardados en el equipo o servidor donde funciona Perchas (si es un servidor de hosting, probablemente fuera de Colombia), separados de los demás; usted podrá entrar a su panel; sus textos se redactarán con la cuenta de Perchas en Claude (Anthropic) salvo que registre su propia clave; y deberá conectar su propia cuenta de Google y su propio Composio. Registre solo correos de personas que ya fueron informadas.';
 
 /** Multicliente (Etapa 2): en «Conexiones» cuando se ve un negocio cliente (no Perchas). */
 export const AVISO_CONEXIONES_CLIENTE =

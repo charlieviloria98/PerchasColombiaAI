@@ -21,13 +21,13 @@ from app.core.audit_key import get_or_create_audit_key
 from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
 from app.core.real_mode import NETWORKS, RealModeService
-from app.core.secrets import KeyringSecretStore, SecretStore
+from app.core.secrets import SecretStore
 from app.models.accounts import CLIENTE_PERCHAS_ID
 from app.models.enums import Platform
+from app.server.stores import default_secret_store
 from app.storage.db import create_db_engine, create_session_factory
 from app.storage.migrate import upgrade_to_head
 from app.tenancy.context import client_data_dir
-from app.tenancy.secrets import client_service_name
 
 ACTOR = "propietario-local"
 
@@ -107,11 +107,11 @@ def run(
             out(f"No existe el cliente {args.cliente}. Revise el número en la pantalla Clientes.")
             return 2
         # Etapa 2: cada cliente tiene su carpeta de datos y su espacio de secretos.
+        if secret_store is None:
+            secret_store = default_secret_store(settings, args.cliente)
         settings = settings.model_copy(
             update={"data_dir": client_data_dir(settings.data_dir, args.cliente)}
         )
-        if secret_store is None:
-            secret_store = KeyringSecretStore(service=client_service_name(args.cliente))
     if args.action in ("activate", "deactivate") and not app_closed(settings):
         out("Perchas está abierta. Ciérrela (Ctrl+C en su ventana) y vuelva a ejecutar esto.")
         return 3
@@ -126,7 +126,7 @@ def run(
             out("La frase no coincide. No se cambió nada.")
             return 5
 
-    store = secret_store or KeyringSecretStore()
+    store = secret_store or default_secret_store(settings)
     settings.ensure_dirs()
     engine = create_db_engine(settings.db_path)
     try:

@@ -58,6 +58,8 @@ class GoogleRuntime:
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
     thumbnail_ttl_seconds: int | None = None
     sync_lock: threading.Lock = field(default_factory=threading.Lock)
+    #: Etapa 3 (modo servidor): URL pública; None = 127.0.0.1 (equipo del dueño).
+    public_url: str | None = None
     auth: GoogleAuth = field(init=False)
     oauth_states: OAuthStateStore = field(init=False)
 
@@ -72,6 +74,8 @@ class GoogleRuntime:
 
     @property
     def redirect_uri(self) -> str:
+        if self.public_url:
+            return f"{self.public_url}/api/oauth/google/callback"
         return f"http://127.0.0.1:{self.port}/api/oauth/google/callback"
 
     @property
@@ -144,6 +148,7 @@ def install_google(
         thumb_http_factory=thumb_http_factory or default_thumb_http_factory,
         audit_key_provider=lambda: getattr(app.state, "audit_key", None),
         sleep=sleep or asyncio.sleep,
+        public_url=cfg.public_base_url if cfg.is_server else None,
     )
     app.state.google_runtime = runtime
     return runtime

@@ -262,6 +262,12 @@ def create_app(
 def run() -> None:
     """Levanta uvicorn en 127.0.0.1:<puerto>. El host NO es configurable."""
     settings = get_settings()  # rechaza otra interfaz y secretos en la configuración
+    if settings.is_server:
+        # Etapa 3 (ADR-028): hosting Linux/Docker detrás del proxy HTTPS de la plataforma.
+        from app.server.run import run_server
+
+        run_server(settings)
+        return
     ensure_secure_keyring_backend()  # F1-07: solo el Administrador de credenciales de Windows
     settings.ensure_dirs()
     report = check_directory_acl(settings.data_dir)  # F1-12 / T-16
