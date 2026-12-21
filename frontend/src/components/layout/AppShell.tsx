@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { NETWORK_LABELS } from '../../api/types';
@@ -10,22 +10,24 @@ import { IconButton } from '../ui/Button';
 import { AVISO_PRIVACIDAD_PIE, RUTA_PRIVACIDAD } from '../../legal/avisos';
 import { SimulatorRibbon } from '../ui/SimulatorBadge';
 import { isAdmin, useSession } from '../../api/auth';
-import { AdminOnlyPanel, NoClientPanel, ViewingAsBar } from './ClientGate';
+import { AdminOnlyPanel, CuentaSuspendida, NoClientPanel, ViewingAsBar } from './ClientGate';
+import { CommandPalette, useCommandShortcut } from './CommandPalette';
 import { NAV_GROUPS } from './nav';
 import { SidebarContent } from './Sidebar';
+import { Topbar } from './Topbar';
+import { SessionLoading } from '../ui/Skeleton';
 
 /** Rutas del menú exclusivas del administrador (D-1). */
 const ADMIN_ONLY_PATHS = NAV_GROUPS.flatMap((g) => g.items)
   .filter((i) => i.adminOnly)
   .map((i) => i.path);
-import { Topbar } from './Topbar';
 
 function Drawer({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, true, onClose);
   return (
     <div className="fixed inset-0 z-[55]">
-      <div className="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" data-testid="drawer-scrim" onClick={onClose} />
+      <div className="scrim-in absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" data-testid="drawer-scrim" onClick={onClose} />
       <div
         ref={ref}
         id="menu-cajon"
@@ -33,7 +35,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Menú de navegación"
         tabIndex={-1}
-        className="drawer-in absolute inset-y-0 left-0 w-72 bg-sidebar shadow-modal"
+        className="drawer-in absolute inset-y-0 left-0 w-72 max-w-[calc(100vw-3rem)] border-r border-line bg-sidebar pt-12 shadow-modal"
       >
         <div className="absolute right-2 top-2 z-10">
           <IconButton label="Cerrar menú" onClick={onClose}>
@@ -65,8 +67,15 @@ export function AppShell() {
     operational && (realMode.known ? realMode.simuladas.length > 0 || realMode.reales.length > 0 : settingsSimulator);
   const adminPath = !admin && session.data ? ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p)) : false;
   const freePath = pathname.startsWith('/clientes') || pathname.startsWith('/privacidad');
+  const suspended = session.data?.cliente_activo?.estado === 'suspendido';
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+  useCommandShortcut(() => setPaletteOpen((v) => !v));
   let content = <Outlet />;
-  if (adminPath) content = <AdminOnlyPanel />;
+  // Mientras se confirma la sesión no se monta ninguna pantalla con datos (nada privado parpadea).
+  if (session.isLoading) content = <SessionLoading />;
+  else if (adminPath) content = <AdminOnlyPanel />;
+  else if (session.data && suspended && !freePath) content = <CuentaSuspendida session={session.data} />;
   else if (session.data && !operational && !freePath) content = <NoClientPanel session={session.data} />;
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -113,7 +122,8 @@ export function AppShell() {
           simulator={simulator}
           drawerOpen={drawerOpen}
           onOpenMenu={() => setDrawerOpen(true)}
-          operational={operational}
+          onOpenSearch={() => setPaletteOpen(true)}
+          operational={operational && !suspended}
         />
         <main
           id="contenido"
@@ -121,13 +131,13 @@ export function AppShell() {
           tabIndex={-1}
           className="fade-in mx-auto w-full max-w-page px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-10 lg:py-10"
         >
-          {session.data && operational && !freePath ? <ViewingAsBar session={session.data} /> : null}
+          {session.data && operational && !suspended && !freePath ? <ViewingAsBar session={session.data} /> : null}
           {content}
         </main>
         <footer className="mx-auto w-full max-w-page px-4 pb-8 pt-2 text-small text-ink-muted sm:px-6 lg:px-10">
           <p>
             {AVISO_PRIVACIDAD_PIE}{' '}
-            <Link to={RUTA_PRIVACIDAD} className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
+            <Link to={RUTA_PRIVACIDAD} className="font-semibold text-brand-fg underline decoration-1 underline-offset-[3px]">
               Ver política de privacidad
             </Link>
           </p>
@@ -135,6 +145,7 @@ export function AppShell() {
       </div>
 
       {!isDesktop && drawerOpen ? <Drawer onClose={() => setDrawerOpen(false)} /> : null}
+      <CommandPalette open={paletteOpen} onClose={closePalette} />
     </div>
   );
 }

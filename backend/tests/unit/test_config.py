@@ -58,6 +58,7 @@ def test_el_servidor_solo_escucha_en_loopback(settings: Settings) -> None:
         patch.object(main, "bind_exclusive_socket") as bind,
         patch.object(main, "check_directory_acl", return_value=AclReport()),
         patch.object(main, "ensure_secure_keyring_backend"),
+        patch.object(main, "KeyringSecretStore"),
     ):
         main.run()
     bind.assert_called_once_with("127.0.0.1", settings.port)

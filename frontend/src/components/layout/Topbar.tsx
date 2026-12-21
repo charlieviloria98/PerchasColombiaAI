@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Bell, ClipboardCheck, Menu, Monitor, Moon, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Bell, ClipboardCheck, Menu, Monitor, Moon, Search, Sun } from 'lucide-react';
 import { usePendingApprovalCount } from '../../api/approvals';
 import { useResource } from '../../api/hooks';
-import { applyTheme, nextTheme, readStoredTheme, storeTheme, THEME_LABELS } from '../../lib/theme';
+import { nextTheme, readStoredTheme, setTheme, THEME_LABELS } from '../../lib/theme';
 import type { ThemePreference } from '../../lib/theme';
 import { cn } from '../../lib/format';
 import { IconButton } from '../ui/Button';
 import { AutomationToggle } from './AutomationToggle';
-import { titleForPath } from './nav';
 import { SystemHealthMenu } from './SystemHealth';
 import { UserMenu } from './UserMenu';
+import { WorkspaceBadge } from './WorkspaceSwitcher';
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
 
@@ -23,8 +23,7 @@ export function ThemeToggle() {
       label={`Tema: ${THEME_LABELS[pref]}. Cambiar a ${THEME_LABELS[next].toLowerCase()}`}
       onClick={() => {
         setPref(next);
-        storeTheme(next);
-        applyTheme(next);
+        setTheme(next);
       }}
     >
       <Icon size={20} aria-hidden="true" />
@@ -40,21 +39,21 @@ function NotificationBell() {
   return (
     <Link
       to="/notificaciones"
-      className="relative inline-flex min-h-touch items-center gap-2 rounded-full px-3 text-small font-semibold text-ink-2 transition-colors duration-fast hover:bg-surface-3 hover:text-ink"
+      className="relative inline-flex min-h-touch min-w-touch items-center justify-center gap-2 rounded-full px-2.5 text-small font-semibold text-ink-2 transition-colors duration-fast hover:bg-overlay-hover hover:text-ink sm:px-3"
       aria-label={`Notificaciones: ${count === undefined ? 'sin datos' : text}`}
     >
       <Bell size={19} aria-hidden="true" />
       {count !== undefined && count > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute left-[1.55rem] top-2.5 h-2 w-2 rounded-full bg-accent ring-2 ring-[var(--color-bg)] md:hidden"
+          className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-[var(--color-bg)] md:hidden"
         />
       ) : null}
       {count !== undefined ? (
         <span
           className={cn(
             'hidden md:inline-flex',
-            count > 0 && 'items-center rounded-full bg-accent-soft px-2 py-0.5 text-chip text-accent',
+            count > 0 && 'num items-center rounded-full bg-primary-soft px-2 py-0.5 text-chip text-brand-fg',
           )}
         >
           {text}
@@ -72,12 +71,12 @@ function PendingChip() {
       to="/aprobaciones"
       data-testid="header-pending"
       className={cn(
-        'inline-flex min-h-touch items-center gap-2 rounded-full px-3 text-small font-semibold transition-colors duration-fast hover:bg-surface-3',
-        pending > 0 ? 'text-accent' : 'text-ink-2 hover:text-ink',
+        'inline-flex min-h-touch items-center gap-2 rounded-full px-2.5 text-small font-semibold transition-colors duration-fast hover:bg-overlay-hover sm:px-3',
+        pending > 0 ? 'text-brand-fg' : 'text-ink-2 hover:text-ink',
       )}
     >
       <ClipboardCheck size={19} aria-hidden="true" />
-      <span>
+      <span className="num">
         <span className="max-sm:sr-only">Por aprobar: </span>
         {pending}
       </span>
@@ -85,21 +84,50 @@ function PendingChip() {
   );
 }
 
+/** Disparador de la paleta de comandos: lupa en móvil, campo con atajo en escritorio. */
+function SearchTrigger({ onOpen }: { onOpen: () => void }) {
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Buscar"
+      aria-haspopup="dialog"
+      aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
+      className={cn(
+        'inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-2 rounded-full text-ink-2 transition-colors duration-fast ease-out hover:bg-overlay-hover hover:text-ink',
+        'lg:h-9 lg:min-h-0 lg:w-64 lg:justify-start lg:rounded-md lg:border lg:border-line lg:bg-surface lg:px-3 lg:text-small lg:hover:border-line-strong lg:hover:bg-surface',
+      )}
+    >
+      <Search size={18} aria-hidden="true" className="shrink-0" />
+      <span className="hidden flex-1 text-left lg:inline">Buscar…</span>
+      <kbd aria-hidden="true" className="hidden rounded-sm border border-line bg-surface-2 px-1.5 font-mono text-chip text-ink-muted lg:inline">
+        {mac ? '⌘K' : 'Ctrl K'}
+      </kbd>
+    </button>
+  );
+}
+
 export interface TopbarProps {
   simulator: boolean;
   drawerOpen: boolean;
   onOpenMenu: () => void;
+  /** Abre la paleta de comandos (Cmd/Ctrl+K). */
+  onOpenSearch?: () => void;
   /** `false` si no hay un cliente con datos a la vista: se ocultan los indicadores operativos. */
   operational?: boolean;
 }
 
-/** Barra superior: menú (móvil), título, salud, notificaciones, tema, automatización y cuenta. */
-export function Topbar({ simulator, drawerOpen, onOpenMenu, operational = true }: TopbarProps) {
-  const { pathname } = useLocation();
+/**
+ * Barra superior (docs/DISENO-REDXORIA.md 7.1): en móvil, menú + marca «REDXORIA / empresa»; en
+ * escritorio, búsqueda (Cmd+K). Luego salud, pendientes, notificaciones, tema, automatización y cuenta.
+ * El título de la página vive en el `h1` del contenido.
+ */
+export function Topbar({ simulator, drawerOpen, onOpenMenu, onOpenSearch, operational = true }: TopbarProps) {
   return (
     <header
       className={cn(
-        'sticky z-40 flex h-16 items-center gap-1 border-b border-line bg-[color-mix(in_srgb,var(--color-bg)_86%,transparent)] px-3 backdrop-blur-md sm:gap-1.5 sm:px-4 lg:px-8',
+        'sticky z-40 flex h-14 items-center gap-0.5 border-b border-line bg-[color-mix(in_srgb,var(--color-bg)_80%,transparent)] px-2 backdrop-blur-md sm:h-16 sm:gap-1.5 sm:px-4 lg:px-8',
         simulator ? 'top-9' : 'top-0',
       )}
     >
@@ -113,8 +141,15 @@ export function Topbar({ simulator, drawerOpen, onOpenMenu, operational = true }
       >
         <Menu size={20} aria-hidden="true" />
       </IconButton>
-      <p className="min-w-0 flex-1 truncate font-display text-h3 font-semibold text-ink lg:hidden">{titleForPath(pathname)}</p>
-      <div className="hidden flex-1 lg:block" />
+      <div className="flex min-w-0 flex-1 lg:hidden">
+        <WorkspaceBadge />
+      </div>
+      <div className="hidden flex-1 lg:block">{onOpenSearch ? <SearchTrigger onOpen={onOpenSearch} /> : null}</div>
+      {onOpenSearch ? (
+        <div className="lg:hidden">
+          <SearchTrigger onOpen={onOpenSearch} />
+        </div>
+      ) : null}
       {operational ? (
         <>
           <SystemHealthMenu />

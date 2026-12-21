@@ -66,6 +66,9 @@ describe('Pantalla Clientes', () => {
     });
     renderWithProviders(<Clientes />);
     await screen.findByRole('heading', { name: 'Perchas Colombia' });
+    // El formulario vive en el panel lateral «Nuevo negocio» (docs/DISENO-REDXORIA.md 8.3).
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo negocio' }));
+    expect(screen.getByRole('dialog', { name: 'Nuevo negocio' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Nombre del negocio'), { target: { value: 'Nueva' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear cliente' }));
     await waitFor(() =>
@@ -85,6 +88,44 @@ describe('Pantalla Clientes', () => {
     fireEvent.submit(form);
     expect(await screen.findByText(/Escriba un correo válido/)).toBeInTheDocument();
     expect(calls.some((c) => c.path.includes('/usuarios'))).toBe(false);
+  });
+});
+
+describe('Suspender un negocio', () => {
+  it('con un programa que guarda el motivo, lo envía junto con la suspensión', async () => {
+    const CON_MOTIVO: ClientesResponse = {
+      ...LISTA,
+      clientes: LISTA.clientes.map((c) => ({ ...c, motivo: null })),
+    };
+    const calls = stubApi({
+      'GET /api/admin/clientes': ok(CON_MOTIVO),
+      'GET /api/auth/me': ok(sesion('admin')),
+      'PATCH /api/admin/clientes/2': ok({ ...CON_MOTIVO.clientes[1], estado: 'suspendido' }),
+    });
+    renderWithProviders(<Clientes />);
+    await screen.findByRole('heading', { name: 'Tienda Dos' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Suspender acceso' })[1]!);
+    await screen.findByRole('alertdialog', { name: '¿Suspender el acceso de Tienda Dos?' });
+    fireEvent.change(screen.getByLabelText('Motivo (lo verá la persona)'), { target: { value: 'Pago pendiente' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ estado: 'suspendido', motivo: 'Pago pendiente' });
+  });
+
+  it('con un programa que no guarda el motivo, no pide ni envía motivo', async () => {
+    const calls = stubApi({
+      'GET /api/admin/clientes': ok(LISTA),
+      'GET /api/auth/me': ok(sesion('admin')),
+      'PATCH /api/admin/clientes/2': ok({ ...LISTA.clientes[1], estado: 'suspendido' }),
+    });
+    renderWithProviders(<Clientes />);
+    await screen.findByRole('heading', { name: 'Tienda Dos' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Suspender acceso' })[1]!);
+    await screen.findByRole('alertdialog', { name: '¿Suspender el acceso de Tienda Dos?' });
+    expect(screen.queryByLabelText('Motivo (lo verá la persona)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ estado: 'suspendido' });
   });
 });
 
@@ -181,6 +222,28 @@ describe('Armazón del panel con sesión', () => {
       </Routes>,
     );
     expect(await screen.findByText('Contenido del panel')).toBeInTheDocument();
+  });
+});
+
+describe('Cuenta suspendida', () => {
+  it('una persona de un negocio suspendido ve la pantalla de pausa con el motivo', async () => {
+    mockViewport(true);
+    stubApi({
+      'GET /api/auth/me': ok(
+        sesion('cliente', { id: 2, nombre: 'Tienda Dos', estado: 'suspendido', operativo: true, motivo: 'Pago pendiente' }),
+      ),
+    });
+    renderWithProviders(
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<p>Contenido del panel</p>} />
+        </Route>
+      </Routes>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Cuenta suspendida' })).toBeInTheDocument();
+    expect(screen.getByText(/El acceso de Tienda Dos está en pausa/)).toBeInTheDocument();
+    expect(screen.getByText('Motivo: Pago pendiente')).toBeInTheDocument();
+    expect(screen.queryByText('Contenido del panel')).not.toBeInTheDocument();
   });
 });
 

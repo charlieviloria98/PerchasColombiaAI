@@ -108,7 +108,7 @@ export default function Competidores() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Contenido"
         title="Competidores"
         description="Negocios que usted quiere tener a la vista. Perchas no visita sus páginas ni estima sus cifras: solo guarda lo que usted anota."
       />

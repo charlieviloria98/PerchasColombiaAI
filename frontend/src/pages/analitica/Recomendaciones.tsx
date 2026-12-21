@@ -32,7 +32,7 @@ export function Recomendaciones() {
   return (
     <div className="space-y-5">
       <div role="note" className="flex items-start gap-3 rounded-lg border border-[color-mix(in_srgb,var(--color-primary)_14%,transparent)] bg-primary-soft p-4 text-base text-ink">
-        <Info size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+        <Info size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-fg" />
         <div className="space-y-1">
           <p className="font-semibold">{AVISO_CORRELACION}</p>
           <p className="text-small text-ink-2">{AVISO_IA}</p>

@@ -15,7 +15,7 @@ export default function FuentesAutorizadas() {
   const q = useResource<FuentesResumen>('fuentes', FUENTE_ENDPOINT, undefined, { refetchInterval: 30_000 });
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Contenido"
         title="Fuentes autorizadas"
         description="Cuentas de familiares, personas o negocios que le dieron permiso para usar su contenido. Perchas las lee una vez al día."
       />

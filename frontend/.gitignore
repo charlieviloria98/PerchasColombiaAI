@@ -4,3 +4,5 @@ dist/
 
 # Caché de compilación incremental de TypeScript
 *.tsbuildinfo
+.vercel
+.env*

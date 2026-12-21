@@ -53,7 +53,7 @@ export function PostPreview({
             }}
             className={cn(
               'min-h-touch flex-1 whitespace-nowrap rounded-md px-3 text-small font-semibold transition-[background-color,color,box-shadow] duration-fast',
-              net === n ? 'bg-surface text-primary shadow-soft' : 'text-ink-2 hover:text-ink',
+              net === n ? 'bg-surface text-brand-fg shadow-soft' : 'text-ink-2 hover:text-ink',
             )}
           >
             {NETWORK_LABELS[n]}

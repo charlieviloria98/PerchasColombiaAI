@@ -61,9 +61,9 @@ export function ProposalsSection() {
           isEmpty={(d) => d.items.length === 0}
         >
           {(d) => (
-            <ul className="space-y-2" aria-label="Propuestas de campaña">
+            <ul className="divide-y divide-line" aria-label="Propuestas de campaña">
               {d.items.map((p) => (
-                <li key={p.clave} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line p-3">
+                <li key={p.clave} className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-0 last:pb-0">
                   <div className="min-w-0 space-y-1">
                     <p className="text-base font-semibold text-ink">
                       {p.nombre} <span className="font-normal text-ink-2">· {longDay(p.fecha)}</span>

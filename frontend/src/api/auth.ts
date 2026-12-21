@@ -6,11 +6,12 @@
  * - `POST /api/auth/cliente-activo`: el administrador elige qué cliente ver.
  * - `/api/admin/*`: clientes, usuarios y administradores (solo administrador).
  *
- * Si el programa todavía no ofrece `/api/auth/me` (404) el panel se comporta como antes.
+ * Si `/api/auth/me` no responde con una sesión (p. ej. 404), el panel se muestra pero nunca con
+ * permisos de administrador: solo la sesión confirmada da ese rol.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { ApiError, api } from './client';
+import { api } from './client';
 
 export type Rol = 'admin' | 'cliente';
 
@@ -25,6 +26,10 @@ export interface SesionCliente {
   nombre: string;
   estado: 'activo' | 'suspendido';
   operativo: boolean;
+  /** Motivo que dejó el administrador al suspender (si el programa lo informa). */
+  motivo_suspension?: string | null;
+  /** Nombre con el que lo envía el programa (backend/app/api). */
+  motivo?: string | null;
 }
 
 export interface Sesion {
@@ -48,6 +53,20 @@ export interface ClienteAdmin {
   estado: 'activo' | 'suspendido';
   operativo: boolean;
   usuarios: UsuarioAdmin[];
+  /** Solo si el programa ya guarda el motivo de suspensión (campo presente, aunque sea null). */
+  motivo_suspension?: string | null;
+  /** Nombre con el que lo envía el programa (backend/app/api). */
+  motivo?: string | null;
+}
+
+/** Máximo de caracteres del motivo de suspensión (docs/DISENO-REDXORIA.md 8.3). */
+export const MOTIVO_MAX = 200;
+
+/** `true` si el programa ya informa (y por tanto acepta) el motivo de suspensión. */
+export function supportsSuspensionReason(data: ClientesResponse | undefined): boolean {
+  return !!data?.clientes.some(
+    (c) => Object.prototype.hasOwnProperty.call(c, 'motivo') || Object.prototype.hasOwnProperty.call(c, 'motivo_suspension'),
+  );
 }
 
 export interface ClientesResponse {
@@ -68,10 +87,9 @@ export function useSession(): UseQueryResult<Sesion, Error> {
   });
 }
 
-/** `true` si la persona es administradora (o si el programa aún no informa la sesión: como antes). */
-export function isAdmin(session: Sesion | undefined, error?: unknown): boolean {
-  if (session) return session.usuario.rol === 'admin';
-  return error instanceof ApiError && error.status === 404;
+/** `true` solo si la sesión confirma que la persona es administradora (sin sesión: nunca). */
+export function isAdmin(session: Sesion | undefined, _error?: unknown): boolean {
+  return session?.usuario.rol === 'admin';
 }
 
 /** Navegación completa (no del router): `/login` lo sirve el programa, no el panel. */
@@ -109,8 +127,12 @@ export function useClients(enabled = true): UseQueryResult<ClientesResponse, Err
 
 export const adminApi = {
   createClient: (nombre: string) => api.post<ClienteAdmin>('/api/admin/clientes', { nombre }),
-  setClientState: (id: number, estado: 'activo' | 'suspendido') =>
-    api.patch<ClienteAdmin>(`/api/admin/clientes/${id}`, { estado }),
+  /** `motivo` solo se envía si llega con texto (el programa antiguo no lo conoce). */
+  setClientState: (id: number, estado: 'activo' | 'suspendido', motivo?: string) =>
+    api.patch<ClienteAdmin>(
+      `/api/admin/clientes/${id}`,
+      motivo && motivo.trim() ? { estado, motivo: motivo.trim().slice(0, MOTIVO_MAX) } : { estado },
+    ),
   addClientUser: (id: number, correo: string, nombre?: string) =>
     api.post<UsuarioAdmin>(`/api/admin/clientes/${id}/usuarios`, { correo, nombre: nombre || null }),
   addAdmin: (correo: string, nombre?: string, codigo?: string) =>
@@ -122,3 +144,8 @@ export const adminApi = {
   deleteClient: (id: number, nombre: string, codigo?: string) =>
     api.delete<void>(`/api/admin/clientes/${id}`, { nombre, codigo }),
 };
+
+/** Motivo de suspensión, venga con el nombre que venga. */
+export function suspensionReason(c: { motivo?: string | null; motivo_suspension?: string | null } | null | undefined): string | undefined {
+  return (c?.motivo ?? c?.motivo_suspension)?.trim() || undefined;
+}

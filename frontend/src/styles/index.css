@@ -13,7 +13,7 @@
     @apply text-ink;
   }
   ::selection {
-    background: var(--color-primary-soft);
+    background: color-mix(in srgb, var(--color-brand) 32%, transparent);
     color: var(--color-text);
   }
   /* Casillas y opciones nativas con el color de la marca (sin perder la accesibilidad nativa). */
@@ -51,91 +51,125 @@
 }
 
 @layer components {
-  /* Cinta SIMULADOR: amarilla y fija, con un hilo de puntada fino en el borde inferior. */
+  /* Cinta SIMULADOR: amarilla y fija, con una línea fina en el borde inferior. */
   .stitch-band {
-    background-image: repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-sim-fg) 45%, transparent) 0 6px,
-      transparent 6px 11px
-    );
-    background-size: 100% 1px;
-    background-repeat: no-repeat;
-    background-position: left bottom;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-sim-fg) 35%, transparent);
   }
+  /* Barra de progreso indeterminada para procesos largos. */
   .stitch-progress {
-    background-image: repeating-linear-gradient(
-      90deg,
-      var(--color-primary) 0 8px,
-      transparent 8px 14px
-    );
-    background-size: 28px 100%;
-    animation: stitch-move 1s linear infinite;
+    background-image: linear-gradient(90deg, transparent, var(--color-brand), transparent);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: progress-move 1.4s linear infinite;
   }
+  /* Esqueleto: bloque surface-3 con destello (sin destello si se pide menos movimiento). */
   .skeleton {
-    @apply rounded-md bg-surface-3;
+    @apply relative overflow-hidden rounded-md bg-surface-3;
   }
-  /* Tarjeta: superficie blanca, borde casi invisible y sombra suave en dos capas. */
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+  }
+  /* Tarjeta: superficie con borde de 1 px; en oscuro sin sombra (profundidad por luz). */
   .card {
     @apply rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5 lg:p-6;
   }
-  /* Tarjeta enlazada: se eleva suavemente al pasar el puntero. */
+  /* Tarjeta enlazada: solo el borde se refuerza al pasar el puntero. */
   .card-link {
-    @apply transition-[box-shadow,transform,border-color] duration-base ease-out hover:-translate-y-px hover:border-line hover:shadow-card-hover;
+    @apply transition-[border-color,background-color] duration-fast ease-out hover:border-line-strong;
   }
-  /* Caja informativa dentro de una tarjeta (sin franja lateral gruesa). */
+  /* Enlaces con apariencia de botón (navegan, no ejecutan): mismas medidas que `Button`. */
+  .btn-link-primary,
+  .btn-link-secondary {
+    @apply inline-flex min-h-touch items-center justify-center gap-2 whitespace-nowrap rounded-md px-5 text-base font-semibold transition-[background-color,border-color,color] duration-fast ease-out active:translate-y-px;
+  }
+  .btn-link-primary {
+    @apply bg-primary text-primary-on shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] hover:bg-primary-hover active:bg-primary-press;
+  }
+  .btn-link-secondary {
+    @apply border border-line-strong bg-surface-2 text-ink hover:bg-surface-3;
+  }
+  /* Sección de página sin tarjeta: título + contenido separados por un divisor superior. */
+  .section-rule {
+    @apply border-t border-line pt-6;
+  }
+  /* Caja informativa dentro de una tarjeta (sin franja lateral). */
   .note {
     @apply rounded-md bg-surface-2 px-4 py-3 text-base text-ink-2;
   }
   .field-control {
-    @apply min-h-touch w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink shadow-soft placeholder:text-ink-muted;
+    @apply min-h-touch w-full rounded-md border border-line-strong bg-surface-3 px-3 text-base text-ink placeholder:text-ink-muted;
     transition:
       border-color 120ms ease,
       box-shadow 120ms ease;
+  }
+  [data-theme='light'] .field-control {
+    background-color: var(--color-surface);
+  }
+  @media (prefers-color-scheme: light) {
+    [data-theme='system'] .field-control {
+      background-color: var(--color-surface);
+    }
   }
   .field-control:hover:not(:disabled) {
     border-color: var(--color-text-2);
   }
   .field-control:focus-visible {
     outline: none;
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 28%, transparent);
   }
   .field-control:disabled {
-    @apply cursor-not-allowed bg-surface-3 text-ink-muted shadow-none;
+    @apply cursor-not-allowed bg-surface-2 text-ink-muted shadow-none;
   }
-  /* Listas desplegables con flecha propia (la nativa rompe la estética). */
+  /* Listas desplegables con flecha propia (la nativa rompe la estética); color según el tema. */
   select.field-control,
   select.select-control {
     appearance: none;
     -webkit-appearance: none;
     padding-right: 2.5rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355504a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: var(--select-arrow);
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 16px 16px;
-  }
-  [data-theme='dark'] select.field-control,
-  [data-theme='dark'] select.select-control {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdb7ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) select.field-control,
-    :root:not([data-theme]) select.select-control {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdb7ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    }
   }
   /* Etiqueta pequeña en versalitas para encabezados de grupo. */
   .eyebrow {
     @apply text-eyebrow font-semibold uppercase text-ink-muted;
   }
+  /* Wordmark REDXORIA: mayúsculas con tracking amplio. */
+  .wordmark {
+    letter-spacing: 0.14em;
+    @apply font-semibold uppercase;
+  }
+  /* Hover/selección por capas translúcidas (elevación por opacidad). */
+  .hover-overlay {
+    @apply transition-colors duration-fast ease-out hover:bg-overlay-hover;
+  }
+  /* Retícula de puntos (login, pantallas sin sesión, estados vacíos). */
+  .grid-dots {
+    pointer-events: none;
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1.2px);
+    background-size: 24px 24px;
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 40%, #000 20%, transparent 75%);
+    mask-image: radial-gradient(70% 60% at 50% 40%, #000 20%, transparent 75%);
+  }
+  /* Halo rojo único detrás de la marca (no es un degradado multicolor). */
+  .brand-halo {
+    pointer-events: none;
+    background: radial-gradient(60% 50% at 50% 38%, var(--halo-color), transparent 70%);
+  }
 }
 
-@keyframes stitch-move {
+@keyframes progress-move {
   from {
-    background-position: 0 0;
+    background-position: -40% 0;
   }
   to {
-    background-position: 28px 0;
+    background-position: 140% 0;
   }
 }
 
@@ -145,12 +179,48 @@
   }
 }
 
+@keyframes skeleton-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .spin-motion {
     animation: spin-slow 1.2s linear infinite;
   }
   .fade-in {
-    animation: fade-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation: fade-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .skeleton::after {
+    animation: skeleton-shine 1.4s linear infinite;
+  }
+  .menu-in {
+    animation: menu-in 140ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .dialog-in {
+    animation: dialog-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .scrim-in {
+    animation: scrim-in 180ms ease-out both;
+  }
+  .panel-in {
+    animation: panel-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .toast-in {
+    animation: toast-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .rise-in {
+    animation: rise-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .halo-in {
+    animation: scrim-in 600ms ease-out both;
+  }
+  .drawer-in {
+    animation: drawer-in 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .row-flash {
+    animation: row-flash 2000ms ease-out both;
   }
 }
 
@@ -165,6 +235,77 @@
   }
 }
 
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes row-flash {
+  from {
+    background-color: var(--overlay-selected);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
 @keyframes drawer-in {
   from {
     transform: translateX(-100%);
@@ -174,6 +315,17 @@
   }
 }
 
-.drawer-in {
-  animation: drawer-in 200ms cubic-bezier(0.2, 0, 0, 1);
+@keyframes nav-bar-in {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-bar-in {
+    animation: nav-bar-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
 }

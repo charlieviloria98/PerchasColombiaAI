@@ -4,7 +4,7 @@ import { Building2, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { logout, useSession } from '../../api/auth';
 import type { Sesion } from '../../api/auth';
 import { cn } from '../../lib/format';
-import { applyTheme, nextTheme, readStoredTheme, storeTheme, THEME_LABELS } from '../../lib/theme';
+import { nextTheme, readStoredTheme, setTheme, THEME_LABELS } from '../../lib/theme';
 import type { ThemePreference } from '../../lib/theme';
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
@@ -29,7 +29,7 @@ export function UserMenu() {
   const session = useSession();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [theme, setTheme] = useState<ThemePreference>(readStoredTheme);
+  const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme);
   const ThemeIcon = THEME_ICONS[theme];
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -66,11 +66,11 @@ export function UserMenu() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-full px-1 transition-colors duration-fast hover:bg-surface-3"
+        className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-full px-1 transition-colors duration-fast hover:bg-overlay-hover"
       >
         <span
           aria-hidden="true"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-chip font-bold text-primary-on"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-3 text-chip font-semibold text-ink"
         >
           {initials(data)}
         </span>
@@ -79,12 +79,12 @@ export function UserMenu() {
       {open ? (
         <div
           id={menuId}
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-lg border border-line bg-surface p-2 shadow-pop"
+          className="menu-in absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-surface p-1.5 shadow-pop"
         >
           <div className="border-b border-line px-3 pb-3 pt-2">
             <p className="truncate font-semibold text-ink">{name}</p>
             {data.usuario.nombre ? <p className="truncate text-small text-ink-2">{data.usuario.correo}</p> : null}
-            <p className="mt-1 text-chip font-semibold uppercase tracking-wide text-accent">{roleLabel(data)}</p>
+            <p className="mt-1.5 text-eyebrow font-semibold uppercase text-brand-fg">{roleLabel(data)}</p>
             {data.cliente_activo ? (
               <p className="mt-1 text-small text-ink-2">Panel de: {data.cliente_activo.nombre}</p>
             ) : null}
@@ -95,10 +95,10 @@ export function UserMenu() {
                 <Link
                   to="/clientes"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center gap-3 rounded-md px-3 text-base font-medium text-ink-2 hover:bg-surface-3 hover:text-ink"
+                  className="flex min-h-touch items-center gap-3 rounded-md px-3 text-base font-medium text-ink-2 hover:bg-overlay-hover hover:text-ink"
                 >
                   <Building2 size={18} aria-hidden="true" />
-                  Clientes
+                  Panel de negocios
                 </Link>
               </li>
             ) : null}
@@ -107,11 +107,10 @@ export function UserMenu() {
                 type="button"
                 onClick={() => {
                   const next = nextTheme(theme);
+                  setThemeState(next);
                   setTheme(next);
-                  storeTheme(next);
-                  applyTheme(next);
                 }}
-                className="flex min-h-touch w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium text-ink-2 hover:bg-surface-3 hover:text-ink"
+                className="flex min-h-touch w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium text-ink-2 hover:bg-overlay-hover hover:text-ink"
               >
                 <ThemeIcon size={18} aria-hidden="true" />
                 Tema: {THEME_LABELS[theme]}
@@ -126,7 +125,7 @@ export function UserMenu() {
                   void logout();
                 }}
                 className={cn(
-                  'flex min-h-touch w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium text-ink-2 hover:bg-surface-3 hover:text-ink',
+                  'flex min-h-touch w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium text-ink-2 hover:bg-overlay-hover hover:text-ink',
                   leaving && 'opacity-60',
                 )}
               >

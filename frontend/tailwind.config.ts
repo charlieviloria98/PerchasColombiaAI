@@ -2,9 +2,10 @@ import type { Config } from 'tailwindcss';
 
 const st = (n: string) => ({ fg: `var(--st-${n}-fg)`, bg: `var(--st-${n}-bg)` });
 
+/** Sistema visual «Obsidiana» de REDXORIA (docs/DISENO-REDXORIA.md). Nombres de utilidades conservados. */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
-  darkMode: ['selector', '[data-theme="dark"]'],
+  darkMode: ['selector', ':root:not([data-theme="light"])'],
   theme: {
     screens: { sm: '640px', md: '768px', lg: '1024px', xl: '1280px', '2xl': '1536px' },
     extend: {
@@ -17,8 +18,15 @@ export default {
         primary: {
           DEFAULT: 'var(--color-primary)',
           hover: 'var(--color-primary-hover)',
+          press: 'var(--color-primary-press)',
           on: 'var(--color-on-primary)',
           soft: 'var(--color-primary-soft)',
+        },
+        brand: { DEFAULT: 'var(--color-brand)', fg: 'var(--color-brand-fg)' },
+        overlay: {
+          hover: 'var(--overlay-hover)',
+          press: 'var(--overlay-press)',
+          selected: 'var(--overlay-selected)',
         },
         accent: { DEFAULT: 'var(--color-accent)', soft: 'var(--color-accent-soft)' },
         danger: { DEFAULT: 'var(--color-danger)', on: 'var(--color-on-danger)' },
@@ -53,24 +61,30 @@ export default {
         },
       },
       fontFamily: {
-        display: ['Fraunces Variable', 'Fraunces', 'Georgia', 'Times New Roman', 'serif'],
-        sans: ['IBM Plex Sans', 'system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'ui-monospace', 'Cascadia Mono', 'Consolas', 'monospace'],
+        // `display` pasa a Geist (no serif) para que cifras y títulos existentes no cambien de golpe.
+        display: ['Geist Variable', 'system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+        sans: ['Geist Variable', 'system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+        mono: ['Geist Mono Variable', 'ui-monospace', 'Cascadia Mono', 'Consolas', 'monospace'],
+        // Solo login, pantallas sin sesión y estados vacíos.
+        serif: ['Instrument Serif', 'Georgia', 'Times New Roman', 'serif'],
       },
       fontSize: {
         chip: ['0.8125rem', { lineHeight: '1.125rem' }],
         small: ['0.875rem', { lineHeight: '1.25rem' }],
         table: ['0.9375rem', { lineHeight: '1.375rem' }],
         base: ['1rem', { lineHeight: '1.5rem' }],
-        h3: ['1.125rem', { lineHeight: '1.625rem' }],
-        h2: ['1.25rem', { lineHeight: '1.75rem' }],
-        h1: ['2rem', { lineHeight: '2.375rem', letterSpacing: '-0.01em' }],
-        'h1-sm': ['1.625rem', { lineHeight: '2rem', letterSpacing: '-0.01em' }],
+        h3: ['1.125rem', { lineHeight: '1.625rem', letterSpacing: '-0.005em' }],
+        h2: ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '-0.01em' }],
+        h1: ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.022em' }],
+        'h1-sm': ['1.625rem', { lineHeight: '2rem', letterSpacing: '-0.02em' }],
         eyebrow: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.08em' }],
-        display: ['2.25rem', { lineHeight: '2.5rem' }],
-        'display-sm': ['1.875rem', { lineHeight: '2.25rem' }],
+        display: ['2.5rem', { lineHeight: '2.75rem', letterSpacing: '-0.03em' }],
+        'display-sm': ['2rem', { lineHeight: '2.25rem', letterSpacing: '-0.025em' }],
+        hero: ['2.75rem', { lineHeight: '3rem', letterSpacing: '-0.01em' }],
+        'hero-sm': ['2.25rem', { lineHeight: '2.5rem', letterSpacing: '-0.01em' }],
+        'hero-xs': ['1.75rem', { lineHeight: '2rem', letterSpacing: '-0.01em' }],
       },
-      borderRadius: { sm: '6px', md: '10px', lg: '16px', xl: '20px', '2xl': '24px' },
+      borderRadius: { sm: '6px', md: '8px', lg: '12px', xl: '16px', '2xl': '16px' },
       boxShadow: {
         card: 'var(--shadow-card)',
         'card-hover': 'var(--shadow-card-hover)',
@@ -78,7 +92,7 @@ export default {
         pop: 'var(--shadow-pop)',
         modal: 'var(--shadow-modal)',
       },
-      spacing: { 13: '3.25rem', 18: '4.5rem', 66: '16.5rem', 72: '18rem' },
+      spacing: { 13: '3.25rem', 18: '4.5rem', 58: '14.5rem', 66: '16.5rem', 72: '18rem' },
       minHeight: { touch: '44px' },
       minWidth: { touch: '44px' },
       maxWidth: { page: '1440px', prose: '70ch' },

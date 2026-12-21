@@ -39,7 +39,7 @@ def test_keyring_store_usa_el_servicio_correcto(monkeypatch: pytest.MonkeyPatch)
     calls: dict[str, str] = {}
     monkeypatch.setattr(keyring, "set_password", lambda s, n, v: calls.update({f"{s}/{n}": v}))
     monkeypatch.setattr(keyring, "get_password", lambda s, n: calls.get(f"{s}/{n}"))
-    store = KeyringSecretStore()
+    store = KeyringSecretStore(backend_check=lambda: None)
     store.set("meta", "tok")
     assert calls == {f"{SERVICE_NAME}/meta": "tok"}
     assert SERVICE_NAME == "PerchasColombiaAI"
@@ -55,7 +55,7 @@ def test_keyring_delete_inexistente_no_falla(monkeypatch: pytest.MonkeyPatch) ->
         raise PasswordDeleteError("no existe")
 
     monkeypatch.setattr(keyring, "delete_password", _raise)
-    KeyringSecretStore().delete("nada")
+    KeyringSecretStore(backend_check=lambda: None).delete("nada")
 
 
 def test_fixed_clock() -> None:

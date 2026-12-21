@@ -97,7 +97,8 @@ def create_app(
     sessions = tenant.sessions if tenant is not None else SessionStore(csrf_key, app_clock)
     if tenant is not None and integrations is not None:
         integrations = replace(integrations, shared_confirmation=tenant.confirmation)
-    bootstrap_store = BootstrapTokenStore(app_clock)
+    # M-1: en el servidor los fallos se cuentan por IP de cliente (un tercero no quema el token).
+    bootstrap_store = BootstrapTokenStore(app_clock, per_client=settings.is_server)
     if integrations is not None and secret_store is None:
         raise ValueError("Las integraciones necesitan un almacén de secretos (secret_store).")
 
@@ -106,6 +107,13 @@ def create_app(
         if tenant is None:
             setup_logging(settings.logs_dir)
         logger.info("Iniciando Perchas Colombia AI", extra={"version": __version__})
+        if tenant is None and settings.is_server and settings.origin_secret_value is None:
+            # M-2: válido para un solo contenedor sin Vercel; detrás de Vercel debe definirse.
+            logger.warning(
+                "PERCHAS_ORIGIN_SECRET no está definida: el motor acepta peticiones directas "
+                "a su dominio, sin pasar por Vercel. Si el panel está en Vercel, defínala en "
+                "Railway y en Vercel (y active PERCHAS_REQUIERE_ORIGEN_VERCEL=true)."
+            )
         upgrade_to_head(engine)
         if secret_store is not None:
             app.state.audit_key = get_or_create_audit_key(secret_store)
@@ -127,6 +135,16 @@ def create_app(
                     "Cadena de job_events rota: automatización en pausa",
                     extra={"evento_id": job_verification.broken_event_id},
                 )
+        if tenant is None and app.state.accounts.superadmin_email is not None:
+            # REDXORIA: la cuenta del superadministrador existe sin usar la consola del servidor.
+            seeded = await run_in_threadpool(app.state.accounts.ensure_superadmin)
+            if seeded == "conflicto":
+                logger.critical(
+                    "El correo del administrador de REDXORIA ya es de un usuario cliente; "
+                    "no se le dio rol de administrador"
+                )
+            else:
+                logger.info("Administrador de REDXORIA", extra={"estado": seeded})
         wiring: Wiring | None = getattr(app.state, "wiring", None)
         if wiring is not None:
             await run_in_threadpool(wiring.on_startup)  # P-17: reglas de prioridad, limpieza
@@ -177,7 +195,10 @@ def create_app(
     app.state.job_events_chain_ok = True
     # Login multicliente (Etapa 1): usuarios y clientes, flujos de Google y su cliente HTTP.
     app.state.accounts = AccountsService(
-        app.state.session_factory, app_clock, lambda: getattr(app.state, "audit_key", None)
+        app.state.session_factory,
+        app_clock,
+        lambda: getattr(app.state, "audit_key", None),
+        superadmin_email=settings.superadmin_email,  # REDXORIA: None en local (como siempre)
     )
     app.state.login_flows = LoginFlowStore(app_clock)
     app.state.login_http_factory = auth_api.default_login_http
@@ -246,6 +267,7 @@ def create_app(
             backups_api.IMPORT_PATH: backups_api.IMPORT_BODY_LIMIT,
             music_api.UPLOAD_PATH: music_api.UPLOAD_BODY_LIMIT,
         },
+        origin_secret=settings.origin_secret_value,
     )
     app.include_router(health.router)
     app.include_router(csrf.router)

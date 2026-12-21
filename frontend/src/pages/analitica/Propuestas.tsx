@@ -82,7 +82,7 @@ export function Propuestas() {
                 </p>
                 {supportRows(p.soporte).length > 0 ? (
                   <details className="text-small text-ink-2">
-                    <summary className="cursor-pointer font-semibold text-primary">Ver datos de soporte</summary>
+                    <summary className="cursor-pointer font-semibold text-brand-fg">Ver datos de soporte</summary>
                     <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                       {supportRows(p.soporte).map(([k, v]) => (
                         <div key={k} className="contents">

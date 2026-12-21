@@ -2,7 +2,7 @@ import { useAutomation } from '../api/hooks';
 import { AutomationToggle } from '../components/layout/AutomationToggle';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Card, PageHeader, ResourceView } from '../components/ui/PageParts';
-import { KpiCard } from '../components/ui/KpiCard';
+import { KpiCard, KpiStrip } from '../components/ui/KpiCard';
 import { formatDateTime } from '../lib/format';
 
 const ENDPOINT = '/api/automation';
@@ -12,7 +12,7 @@ export default function Control() {
   const q = useAutomation();
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Sistema"
         title="Control de automatización"
         description="Pause o reanude todo con un solo botón. Pausar no borra nada: lo programado queda guardado."
       />
@@ -23,9 +23,9 @@ export default function Control() {
         notConnected={{
           title: 'El motor aún no está conectado',
           description: 'Falta conectar el motor de automatización con el programa. Cuando esté listo, podrá pausarlo y reanudarlo desde aquí.',
-          motif: 'carrete',
+          motif: 'drive',
         }}
-        empty={{ title: 'Sin datos del motor', description: 'El motor todavía no informó su estado.', motif: 'carrete' }}
+        empty={{ title: 'Sin datos del motor', description: 'El motor todavía no informó su estado.', motif: 'historial' }}
       >
         {(a) => (
           <div className="space-y-6">
@@ -37,11 +37,11 @@ export default function Control() {
               </p>
               <AutomationToggle large />
             </Card>
-            <section aria-label="Estado del motor" className="grid gap-4 sm:grid-cols-3">
+            <KpiStrip label="Estado del motor" cols={3}>
               <KpiCard label="Motor" value={MOTOR_TEXT[a.motor]} />
               <KpiCard label="Publicaciones en cola" value={a.en_cola} />
               <KpiCard label="Vencidas por decidir" value={a.vencidas} alert={a.vencidas > 0} />
-            </section>
+            </KpiStrip>
             <Card title="Recuperación de publicaciones vencidas">
               {a.vencidas === 0 ? (
                 <EmptyState

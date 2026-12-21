@@ -51,11 +51,11 @@ export function DashboardAvisos() {
       </ul>
       <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 pl-11 text-small">
         {google ? (
-          <Link to="/conexiones" className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
+          <Link to="/conexiones" className="font-semibold text-brand-fg underline decoration-1 underline-offset-[3px]">
             Ir a Conexiones
           </Link>
         ) : null}
-        <Link to="/notificaciones" className="font-semibold text-primary underline decoration-1 underline-offset-[3px]">
+        <Link to="/notificaciones" className="font-semibold text-brand-fg underline decoration-1 underline-offset-[3px]">
           Ver todas las notificaciones
         </Link>
       </p>

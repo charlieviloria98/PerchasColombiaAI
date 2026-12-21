@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { TriangleAlert } from 'lucide-react';
+import { ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useFocusTrap } from '../../lib/hooks';
 import { Button } from './Button';
 
@@ -18,6 +18,8 @@ export interface ConfirmDialogProps {
   tone?: 'danger' | 'primary';
   /** Palabra que hay que escribir para activar el botón ("PAUSAR", "RESTAURAR"). */
   requireText?: string;
+  /** Contenido adicional bajo la descripción (p. ej. un campo opcional «Motivo»). */
+  children?: ReactNode;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -39,6 +41,7 @@ export function ConfirmDialog({
   confirmLabel,
   tone = 'danger',
   requireText,
+  children,
   busy = false,
   onConfirm,
   onCancel,
@@ -60,8 +63,8 @@ export function ConfirmDialog({
   const unlocked = !requireText || typed.trim() === requireText;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" onClick={onCancel} />
+    <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-4">
+      <div className="scrim-in absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" onClick={onCancel} />
       <div
         ref={ref}
         role="alertdialog"
@@ -69,11 +72,17 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="fade-in relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-6 shadow-modal sm:p-7"
+        className="dialog-in relative max-h-[calc(100dvh-1.5rem)] w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-6 shadow-modal"
       >
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sem-aviso-bg">
-            <TriangleAlert size={20} aria-hidden="true" className="text-sem-aviso-fg" />
+          <span
+            className={
+              tone === 'danger'
+                ? 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sem-error-bg text-sem-error-fg'
+                : 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sem-aviso-bg text-sem-aviso-fg'
+            }
+          >
+            <TriangleAlert size={20} aria-hidden="true" />
           </span>
           <div>
             <h2 id={titleId} className="text-h2 font-semibold text-ink">
@@ -81,10 +90,17 @@ export function ConfirmDialog({
             </h2>
             <div id={descId} className="mt-2 space-y-2 text-base text-ink-2">
               <div>{description}</div>
-              {keeps ? <div className="text-ink">{keeps}</div> : null}
+              {keeps ? (
+                <div className="flex items-start gap-2 text-ink">
+                  <ShieldCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-sem-exito-fg" />
+                  <div>{keeps}</div>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
+
+        {children ? <div className="mt-4">{children}</div> : null}
 
         {requireText ? (
           <div className="mt-4">

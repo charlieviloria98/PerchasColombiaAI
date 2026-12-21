@@ -79,7 +79,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Administración',
-    items: [{ label: 'Clientes', path: '/clientes', icon: Building2, adminOnly: true }],
+    items: [{ label: 'Panel de negocios', path: '/clientes', icon: Building2, adminOnly: true }],
   },
 ];
 
@@ -96,5 +96,5 @@ export function titleForPath(pathname: string): string {
   if (exact) return exact.label;
   const prefix = all.find((i) => i.path !== '/' && pathname.startsWith(i.path));
   if (pathname === '/privacidad') return 'Política de privacidad';
-  return prefix?.label ?? 'Perchas Colombia AI';
+  return prefix?.label ?? 'REDXORIA';
 }

@@ -64,24 +64,24 @@ export default function Errores() {
 
   const columns: Column<ErrorLogEntry>[] = [
     { key: 'gravedad', header: 'Gravedad', cell: (e) => <Severity value={e.gravedad} /> },
-    { key: 'cuando', header: 'Cuándo', cell: (e) => formatDateTime(e.ocurrio_en) },
-    { key: 'que_paso', header: 'Qué pasó', cell: (e) => e.que_paso },
-    { key: 'que_hacer', header: 'Qué hacer', cell: (e) => e.que_hacer },
+    { key: 'cuando', header: 'Cuándo', className: 'whitespace-nowrap', cell: (e) => <span className="num text-small text-ink-2">{formatDateTime(e.ocurrio_en)}</span> },
+    { key: 'que_paso', header: 'Qué pasó', cell: (e) => <span className="font-medium">{e.que_paso}</span> },
+    { key: 'que_hacer', header: 'Qué hacer', cell: (e) => <span className="text-ink-2">{e.que_hacer}</span> },
     { key: 'acciones', header: 'Acciones', cell: actions },
   ];
 
   return (
     <>
-      <PageHeader title="Registro de errores" description="Qué falló, qué hacer y cómo reintentarlo. Nada de esto toca sus archivos originales." />
+      <PageHeader eyebrow="Rendimiento" title="Registro de errores" description="Qué falló, qué hacer y cómo reintentarlo. Nada de esto toca sus archivos originales." />
       <ResourceView
         query={q}
         endpoint={ENDPOINT}
         notConnected={{
           title: 'El registro de errores aún no está conectado',
           description: 'Falta conectar el registro con el programa. Cuando esté listo, verá aquí cada problema con lo que debe hacer.',
-          motif: 'carrete',
+          motif: 'historial',
         }}
-        empty={{ title: 'Todo en orden', description: 'No hay errores para revisar.', motif: 'carrete' }}
+        empty={{ title: 'Todo en *orden*', description: 'No hay errores para revisar. Si algo falla, aparecerá aquí con lo que debe hacer.', motif: 'historial' }}
         isEmpty={(d) => d.items.length === 0}
       >
         {(d) => (

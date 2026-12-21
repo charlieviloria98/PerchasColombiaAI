@@ -22,10 +22,10 @@ interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 const TONES: Record<ToastTone, { Icon: LucideIcon; cls: string }> = {
-  exito: { Icon: CircleCheck, cls: 'bg-sem-exito-bg text-sem-exito-fg border-[color-mix(in_srgb,var(--sem-exito-fg)_30%,transparent)]' },
-  aviso: { Icon: TriangleAlert, cls: 'bg-sem-aviso-bg text-sem-aviso-fg border-[color-mix(in_srgb,var(--sem-aviso-fg)_30%,transparent)]' },
-  error: { Icon: CircleX, cls: 'bg-sem-error-bg text-sem-error-fg border-[color-mix(in_srgb,var(--sem-error-fg)_30%,transparent)]' },
-  info: { Icon: Info, cls: 'bg-sem-info-bg text-sem-info-fg border-[color-mix(in_srgb,var(--sem-info-fg)_30%,transparent)]' },
+  exito: { Icon: CircleCheck, cls: 'text-sem-exito-fg' },
+  aviso: { Icon: TriangleAlert, cls: 'text-sem-aviso-fg' },
+  error: { Icon: CircleX, cls: 'text-sem-error-fg' },
+  info: { Icon: Info, cls: 'text-sem-info-fg' },
 };
 
 const MAX_TOASTS = 3;
@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-stretch gap-2 p-4 sm:inset-x-auto sm:right-0 sm:w-[390px]">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-stretch gap-2 p-3 sm:inset-x-auto sm:bottom-0 sm:right-0 sm:top-auto sm:w-[392px] sm:p-4">
         <div aria-live="polite" role="status" className="flex flex-col gap-2">
           {polite.map((t) => (
             <ToastCard key={t.id} item={t} onDismiss={dismiss} />
@@ -81,11 +81,11 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
   }, [persistent, item.id, onDismiss]);
 
   return (
-    <div className={`fade-in pointer-events-auto flex gap-3 rounded-lg border p-4 shadow-pop ${cls}`}>
-      <Icon size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
+    <div className="toast-in pointer-events-auto flex gap-3 rounded-lg border border-line bg-surface p-4 text-ink shadow-pop">
+      <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${cls}`} />
       <div className="min-w-0 flex-1">
         <p className="text-base font-semibold">{item.title}</p>
-        {item.message ? <p className="text-small">{item.message}</p> : null}
+        {item.message ? <p className="mt-0.5 text-small text-ink-2">{item.message}</p> : null}
         {persistent ? (
           <Button variant="secondary" className="mt-2 min-h-[36px] px-3 text-small" onClick={() => onDismiss(item.id)}>
             Entendido

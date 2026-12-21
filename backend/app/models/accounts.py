@@ -22,6 +22,8 @@ ESTADO_ACTIVO = "activo"
 ESTADO_SUSPENDIDO = "suspendido"
 #: Cliente al que pertenecen todos los datos existentes (Perchas Colombia).
 CLIENTE_PERCHAS_ID = 1
+#: Largo máximo del motivo de suspensión (migración 0011).
+MAX_MOTIVO_SUSPENSION = 280
 
 
 class Cliente(TimestampMixin, Base):
@@ -31,6 +33,10 @@ class Cliente(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     nombre: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
     estado: Mapped[str] = mapped_column(String(12), nullable=False, default=ESTADO_ACTIVO)
+    #: Motivo que dejó el administrador al suspender (lo ve la persona). Se borra al reactivar.
+    motivo_suspension: Mapped[str | None] = mapped_column(
+        String(MAX_MOTIVO_SUSPENSION), nullable=True
+    )
 
 
 class Usuario(TimestampMixin, Base):

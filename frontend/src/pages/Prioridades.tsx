@@ -83,7 +83,7 @@ export default function Prioridades() {
   const q = useResource<Page<Priority>>('priorities', ENDPOINT);
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Contenido"
         title="Prioridades y reglas"
         description="Cuánto peso tiene cada categoría al elegir qué publicar. La IA solo ajusta dentro de los límites que se definan aquí."
       />

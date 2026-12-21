@@ -36,8 +36,9 @@ function Lazy({ children }: { children: ReactNode }) {
 }
 
 /**
- * Rutas del panel (DISENO.md sección 8). Si el backend responde 401 en cualquier llamada,
- * se reemplaza todo por la pantalla "Su sesión terminó" (botón a /login).
+ * Rutas del panel (DISENO.md sección 8). Si el backend responde 401 en cualquier llamada
+ * (empezando por /api/auth/me), se reemplaza todo por la pantalla de marca REDXORIA y se va
+ * de inmediato a /login: lo primero que ve alguien sin sesión es el inicio de sesión.
  */
 export default function App() {
   const unauthorized = useSyncExternalStore(subscribeAuth, isUnauthorized, isUnauthorized);

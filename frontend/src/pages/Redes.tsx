@@ -28,7 +28,7 @@ export default function Redes() {
   const q = useSystemStatus();
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Sistema"
         title="Redes sociales"
         description="Una tarjeta por red: si está conectada y si publica de verdad o en modo SIMULADOR."
         actions={

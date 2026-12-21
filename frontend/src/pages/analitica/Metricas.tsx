@@ -5,7 +5,7 @@ import { DataTable } from '../../components/ui/DataTable';
 import type { Column } from '../../components/ui/DataTable';
 import { FilterBar, ResourceView } from '../../components/ui/PageParts';
 import { FormField, SelectInput } from '../../components/ui/FormField';
-import { KpiCard } from '../../components/ui/KpiCard';
+import { KpiCard, KpiStrip } from '../../components/ui/KpiCard';
 import { SimulatorBadge } from '../../components/ui/SimulatorBadge';
 import { formatNumber } from '../../lib/format';
 
@@ -99,12 +99,12 @@ export function Metricas() {
               {d.simulado ? <SimulatorBadge /> : null}
             </div>
             {d.simulado ? <p className="text-small text-ink-2">Estas cifras vienen del simulador: no son datos reales de las redes.</p> : null}
-            <section aria-label="Totales" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiStrip label="Totales">
               {METRICS.slice(0, 4).map((m) => {
                 const t = trendOf(d.comparacion[`${m.key}_pct`]);
                 return <KpiCard key={m.key} label={m.label} value={num(d.totales[m.key])} trend={t.trend} context={t.context} />;
               })}
-            </section>
+            </KpiStrip>
             <DataTable
               caption="Métricas agrupadas"
               columns={columns}

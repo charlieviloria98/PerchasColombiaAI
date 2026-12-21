@@ -10,7 +10,7 @@ import politica from '../legal/politica-de-privacidad.md?raw';
 export default function Privacidad() {
   return (
     <>
-      <PageHeader title="Política de privacidad" description={AVISO_PRIVACIDAD_PIE} />
+      <PageHeader eyebrow="Información" title="Política de privacidad" description={AVISO_PRIVACIDAD_PIE} />
       <article aria-label="Texto de la política de privacidad" className="card max-w-4xl">
         <MarkdownLite source={politica} />
       </article>

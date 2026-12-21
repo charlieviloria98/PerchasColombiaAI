@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import Final, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.logging import TOKEN_FORMAT_PATTERNS
+from app.core.logging import TOKEN_FORMAT_PATTERNS, register_secret
 
 HOST: Final[str] = "127.0.0.1"
 #: Etapa 3: en modo servidor (contenedor detrás del proxy HTTPS del hosting).
@@ -26,9 +26,18 @@ SERVER_BIND_HOST: Final[str] = "0.0.0.0"  # noqa: S104 - solo en modo servidor (
 MODE_SERVER: Final[str] = "servidor"
 #: Única variable secreta admitida, y solo en modo servidor (ADR-028).
 MASTER_KEY_ENV: Final[str] = "PERCHAS_CLAVE_MAESTRA"
+#: M-2: secreto compartido con Vercel (cabecera ``x-origin-secret``). Solo en modo servidor y
+#: solo como variable secreta del entorno de la plataforma (nunca en un .env).
+ORIGIN_SECRET_ENV: Final[str] = "PERCHAS_ORIGIN_SECRET"  # noqa: S105 (variable de entorno, no valor)
+ORIGIN_SECRET_MIN_LENGTH: Final[int] = 32
 DEFAULT_PORT: Final[int] = 8765
 TIMEZONE: Final[str] = "America/Bogota"
 APP_DIR_NAME: Final[str] = "PerchasColombiaAI"
+#: REDXORIA: superadministrador por defecto (``PERCHAS_ADMIN_CORREO`` lo cambia).
+DEFAULT_SUPERADMIN_EMAIL: Final[str] = "redxoria@gmail.com"
+_SUPERADMIN_EMAIL: Final[re.Pattern[str]] = re.compile(
+    r"^[^@\s<>\"'(),;:\\\[\]]{1,64}@[A-Za-z0-9.-]{1,189}\.[A-Za-z]{2,24}$"
+)
 
 
 # Variables de entorno que intentarían cambiar la interfaz de red (F1-01, T-09).
@@ -131,7 +140,11 @@ def default_data_dir() -> Path:
 class Settings(BaseSettings):
     """Ajustes del proceso. Variables de entorno con prefijo ``PERCHAS_``."""
 
-    model_config = SettingsConfigDict(env_prefix="PERCHAS_", extra="ignore")
+    #: ``hide_input_in_errors``: un error de validación nunca imprime los valores recibidos
+    #: (``PERCHAS_ORIGIN_SECRET`` es secreto).
+    model_config = SettingsConfigDict(
+        env_prefix="PERCHAS_", extra="ignore", hide_input_in_errors=True
+    )
 
     port: int = Field(default=DEFAULT_PORT, ge=1024, le=65535)
     data_dir: Path = Field(default_factory=default_data_dir)
@@ -145,6 +158,19 @@ class Settings(BaseSettings):
     #: Solo en modo servidor: otros valores de Host aceptados, separados por comas (p. ej. el
     #: del chequeo de salud de la plataforma o el dominio propio del backend detrás de Vercel).
     hosts_extra: str = ""
+    #: REDXORIA: único correo que puede ser administrador de la plataforma (superadministrador).
+    #: Se compara en minúsculas y Google debe confirmar ``email_verified``. Se aplica siempre en
+    #: modo servidor; en el equipo local solo si ``PERCHAS_ADMIN_UNICO=true``.
+    admin_correo: str = DEFAULT_SUPERADMIN_EMAIL
+    #: Solo para el modo local: activa la regla del administrador único (en servidor, siempre).
+    admin_unico: bool = False
+    #: M-2 (solo modo servidor): secreto que Vercel añade a cada petición reenviada en la
+    #: cabecera ``x-origin-secret``. Si está definido, el motor rechaza (403) toda petición que
+    #: no lo traiga, salvo ``/api/health``. Sin definir, el motor acepta peticiones directas
+    #: (despliegue de un solo contenedor sin Vercel) y el arranque lo avisa en el registro.
+    origin_secret: SecretStr | None = None
+    #: M-2: ``true`` hace obligatorio ``PERCHAS_ORIGIN_SECRET`` (el motor no arranca sin él).
+    requiere_origen_vercel: bool = False
 
     @model_validator(mode="after")
     def _check_server_mode(self) -> Settings:
@@ -167,6 +193,54 @@ class Settings(BaseSettings):
             )
         self.url_publica = f"https://{parsed.netloc.lower()}"
         return self
+
+    @model_validator(mode="after")
+    def _check_admin_email(self) -> Settings:
+        email = (self.admin_correo or "").strip().lower()
+        invalid = len(email) > 254 or not _SUPERADMIN_EMAIL.match(email) or ".." in email
+        if (self.is_server or self.admin_unico) and invalid:
+            raise ValueError(
+                "PERCHAS_ADMIN_CORREO debe ser un correo válido, por ejemplo "
+                f"{DEFAULT_SUPERADMIN_EMAIL}."
+            )
+        self.admin_correo = email
+        return self
+
+    @model_validator(mode="after")
+    def _check_origin_secret(self) -> Settings:
+        if not self.is_server:
+            self.origin_secret = None  # el equipo local no usa (ni admite) este secreto
+            return self
+        value = self.origin_secret.get_secret_value().strip() if self.origin_secret else ""
+        if not value:
+            self.origin_secret = None
+            if self.requiere_origen_vercel:
+                raise ValueError(
+                    f"PERCHAS_REQUIERE_ORIGEN_VERCEL está activo pero falta la variable secreta "
+                    f"{ORIGIN_SECRET_ENV}. Defínala en la plataforma de hosting (y en Vercel)."
+                )
+            return self
+        if len(value) < ORIGIN_SECRET_MIN_LENGTH:
+            # Nunca se incluye el valor en el mensaje.
+            raise ValueError(
+                f"{ORIGIN_SECRET_ENV} debe tener al menos {ORIGIN_SECRET_MIN_LENGTH} caracteres. "
+                'Genere uno con: python3 -c "import secrets;print(secrets.token_urlsafe(48))"'
+            )
+        register_secret(value)  # el logger redacta su valor literal
+        self.origin_secret = SecretStr(value)
+        return self
+
+    @property
+    def origin_secret_value(self) -> str | None:
+        """Secreto de origen activo (solo modo servidor), o ``None`` si no se exige."""
+        return self.origin_secret.get_secret_value() if self.origin_secret else None
+
+    @property
+    def superadmin_email(self) -> str | None:
+        """Correo del único administrador permitido, o ``None`` si la regla no aplica."""
+        if self.is_server or self.admin_unico:
+            return self.admin_correo
+        return None
 
     @property
     def is_server(self) -> bool:
@@ -251,7 +325,11 @@ def get_settings() -> Settings:
     else:
         # Etapa 3 (ADR-028): en el hosting se escucha en el contenedor y la clave maestra
         # llega como variable secreta de la plataforma (nunca desde un .env).
-        ensure_no_secrets_in_config(allowed_env=(MASTER_KEY_ENV,))
+        ensure_no_secrets_in_config(allowed_env=(MASTER_KEY_ENV, ORIGIN_SECRET_ENV))
+        settings = Settings()
+        # Como la clave maestra: FFmpeg y otros procesos hijos no heredan el secreto de origen.
+        os.environ.pop(ORIGIN_SECRET_ENV, None)
+        return settings
     return Settings()
 
 

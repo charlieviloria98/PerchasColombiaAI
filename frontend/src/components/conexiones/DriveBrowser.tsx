@@ -46,7 +46,7 @@ export function DriveBrowser({ mode, pickLabel, onPick, busy }: DriveBrowserProp
               ) : (
                 <button
                   type="button"
-                  className="min-h-touch rounded-sm px-1 font-semibold text-primary hover:underline"
+                  className="min-h-touch rounded-sm px-1 font-semibold text-brand-fg hover:underline"
                   onClick={() => setTrail((t) => t.slice(0, i + 1))}
                 >
                   {c.nombre}
@@ -88,7 +88,7 @@ export function DriveBrowser({ mode, pickLabel, onPick, busy }: DriveBrowserProp
                   {isDoc ? (
                     <FileText size={20} aria-hidden="true" className="shrink-0 text-accent" />
                   ) : (
-                    <Folder size={20} aria-hidden="true" className="shrink-0 text-primary" />
+                    <Folder size={20} aria-hidden="true" className="shrink-0 text-brand-fg" />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-ink">{f.nombre}</p>

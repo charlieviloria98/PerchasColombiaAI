@@ -4,7 +4,8 @@ import { isNotConnected } from '../../api/client';
 import { useSystemStatus } from '../../api/hooks';
 import type { ServiceId, ServiceStatus } from '../../api/types';
 import { cn, formatDateTime } from '../../lib/format';
-import { HealthIndicator } from '../ui/HealthIndicator';
+import { HEALTH_STATES, HealthIndicator, SERVICE_ICONS } from '../ui/HealthIndicator';
+import { SERVICE_LABELS } from '../../api/types';
 
 export const SERVICE_ORDER: ServiceId[] = ['drive', 'claude', 'facebook', 'instagram', 'tiktok', 'whatsapp', 'motor'];
 
@@ -58,14 +59,18 @@ export function summarizeHealth(services: ServiceStatus[]): { text: string; dot:
 }
 
 /** Lista completa de salud (Dashboard y panel de la barra superior). */
-export function HealthList() {
+export function HealthList({ dense = false }: { dense?: boolean } = {}) {
   const { services, note } = useServiceList();
   return (
     <>
       <ul className="divide-y divide-line">
-        {services.map((s) => (
-          <HealthIndicator key={s.id} service={s.id} state={s.estado} simulated={s.simulado} detail={serviceDetail(s)} />
-        ))}
+        {services.map((s) =>
+          dense ? (
+            <HealthRowDense key={s.id} service={s} />
+          ) : (
+            <HealthIndicator key={s.id} service={s.id} state={s.estado} simulated={s.simulado} detail={serviceDetail(s)} />
+          ),
+        )}
       </ul>
       {note ? <p className="mt-2 font-mono text-[0.875rem] text-ink-muted">{note}</p> : null}
     </>
@@ -132,5 +137,25 @@ export function SystemHealthMenu() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Fila compacta (columna lateral del Dashboard): icono, nombre y estado en una sola línea. */
+function HealthRowDense({ service: s }: { service: ServiceStatus }) {
+  const ServiceIcon = SERVICE_ICONS[s.id];
+  const { Icon, label, cls } = HEALTH_STATES[s.estado];
+  const detail = serviceDetail(s);
+  return (
+    <li className="flex min-h-touch items-center gap-3 py-1.5" title={detail ?? undefined}>
+      <ServiceIcon size={16} aria-hidden="true" className="shrink-0 text-ink-muted" />
+      <span className="min-w-0 flex-1 truncate text-small font-medium text-ink">
+        {SERVICE_LABELS[s.id]}
+        {s.simulado ? <span className="ml-1.5 text-chip font-semibold text-ink-muted">(SIMULADOR)</span> : null}
+      </span>
+      <span className={cn('inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-chip font-semibold', cls)}>
+        <Icon size={14} aria-hidden="true" className={s.estado === 'verificando' ? 'spin-motion' : undefined} />
+        {label}
+      </span>
+    </li>
   );
 }

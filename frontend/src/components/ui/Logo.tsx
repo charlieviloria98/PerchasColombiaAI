@@ -1,51 +1,45 @@
 import { cn } from '../../lib/format';
 
 /**
- * Logo (DISENO.md, sección 1; Puntada v2): cuadrado añil redondeado con una "P" sólida
- * y un único hilo de puntada fucsia que cierra la letra. SVG en línea, sin archivos externos.
- * La "P" usa el color "sobre primario" para verse bien en tema claro y oscuro.
+ * Logotipo de REDXORIA (docs/DISENO-REDXORIA.md, «Marca»): cuadrado rojo redondeado con una «X»
+ * de dos trazos; el descendente opaco y el ascendente al 55 % («hilo que cruza», sin degradado).
+ * Si acompaña al texto «REDXORIA» visible, pasar `decorative` para no leer la marca dos veces.
  */
-export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+export function LogoMark({
+  size = 32,
+  className,
+  decorative = false,
+}: {
+  size?: number;
+  className?: string;
+  decorative?: boolean;
+}) {
+  const a11y = decorative ? { 'aria-hidden': true as const } : { role: 'img', 'aria-label': 'REDXORIA' };
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      role="img"
-      aria-label="Perchas Colombia AI"
-      className={className}
-    >
-      <rect width="32" height="32" rx="9" fill="var(--color-primary)" />
-      <path
-        d="M12 24.5V8.5h5.2a4.6 4.6 0 0 1 0 9.2H12"
-        fill="none"
-        stroke="var(--color-on-primary)"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 24.5c3.2.4 6.6-.2 9.6-2"
-        fill="none"
-        stroke="var(--color-accent)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeDasharray="2.2 2"
-      />
-      <circle cx="22.6" cy="21.9" r="1.3" fill="var(--color-accent)" />
+    <svg width={size} height={size} viewBox="0 0 32 32" focusable="false" className={className} {...a11y}>
+      <rect width="32" height="32" rx="9" fill="var(--color-brand)" />
+      <path d="M10 10L22 22" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M22 10L10 22" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   );
 }
 
-/** Wordmark: "Perchas Colombia" en Fraunces 600 + etiqueta "AI" discreta. */
-export function Logo({ className }: { className?: string }) {
+/** Variante monocroma: solo la «X» en `currentColor`. */
+export function LogoGlyph({ size = 20, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-3', className)}>
-      <LogoMark size={34} className="shrink-0 drop-shadow-[0_1px_1px_rgba(30,30,40,0.12)]" />
-      <span className="flex flex-col leading-none">
-        <span className="font-display text-[1.125rem] font-semibold tracking-[-0.005em] text-ink">Perchas Colombia</span>
-        <span className="mt-1 text-eyebrow font-semibold uppercase text-accent">Asistente AI</span>
-      </span>
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={className}>
+      <path d="M10 10L22 22" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M22 10L10 22" stroke="currentColor" strokeOpacity="0.55" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Wordmark: logotipo + «REDXORIA» en mayúsculas con tracking 0.14em. */
+export function Logo({ className, size = 32 }: { className?: string; size?: number }) {
+  return (
+    <span className={cn('inline-flex items-center gap-2.5', className)}>
+      <LogoMark size={size} decorative className="shrink-0" />
+      <span className="wordmark text-[1.0625rem] leading-none text-ink">REDXORIA</span>
     </span>
   );
 }

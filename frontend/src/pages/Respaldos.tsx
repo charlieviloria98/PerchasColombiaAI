@@ -247,7 +247,7 @@ export default function Respaldos() {
 
   return (
     <>
-      <PageHeader title="Respaldos" description="Copias cifradas de sus datos. Úselas si el computador falla o si algo se daña." />
+      <PageHeader eyebrow="Sistema" title="Respaldos" description="Copias cifradas de sus datos. Úselas si el computador falla o si algo se daña." />
       <div className="space-y-6">
         <div className="rounded-md border border-[color-mix(in_srgb,var(--color-primary)_14%,transparent)] bg-primary-soft px-4 py-3 text-small text-ink">
           <p className="font-semibold">{AVISO_RESPALDOS.title}</p>

@@ -2,14 +2,14 @@ import { NavLink } from 'react-router-dom';
 import { usePendingApprovalCount } from '../../api/approvals';
 import { useHealth, useSettings } from '../../api/hooks';
 import { cn, formatDateTime } from '../../lib/format';
-import { Logo } from '../ui/Logo';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { isAdmin, useSession } from '../../api/auth';
 import { navGroupsFor } from './nav';
 
 /**
- * Contenido del menú lateral: logo + tira de puntada, grupos con ítems de 44 px
- * (activo: fondo primary-soft, barra de 3 px y aria-current="page") y pie con versión y respaldo.
- * Se usa fijo en escritorio y dentro del cajón en móvil.
+ * Contenido del menú lateral (docs/DISENO-REDXORIA.md 7): selector «REDXORIA + empresa», grupos con
+ * ítems de 44 px (activo: capa roja translúcida, icono y barra de 2 px en el rojo de marca,
+ * aria-current="page") y pie con versión y respaldo. Fijo en escritorio y dentro del cajón en móvil.
  */
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const health = useHealth();
@@ -22,8 +22,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
-      <div className="px-5 pb-4 pt-5">
-        <Logo />
+      <div className="px-3 pb-3 pt-3">
+        <WorkspaceSwitcher onNavigate={onNavigate} />
       </div>
 
       <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 pb-3">
@@ -41,27 +41,30 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        'relative flex min-h-touch items-center gap-3 rounded-md px-3 text-[0.96875rem] font-medium',
-                        'transition-[background-color,color,box-shadow] duration-fast ease-out',
-                        isActive
-                          ? 'bg-surface font-semibold text-primary shadow-card'
-                          : 'text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-surface)_60%,transparent)] hover:text-ink',
+                        'relative flex min-h-touch items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium',
+                        'transition-[background-color,color] duration-fast ease-out',
+                        isActive ? 'bg-overlay-selected text-ink' : 'text-ink-2 hover:bg-overlay-hover hover:text-ink',
                       )
                     }
                   >
                     {({ isActive }) => (
                       <>
                         {isActive ? (
-                          <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-primary" />
+                          <span aria-hidden="true" className="nav-bar-in absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-brand" />
                         ) : null}
-                        <Icon size={19} strokeWidth={isActive ? 2.1 : 1.8} aria-hidden="true" className="shrink-0" />
+                        <Icon
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className={cn('shrink-0', isActive ? 'text-brand' : 'text-ink-muted')}
+                        />
                         <span>{label}</span>
                         {path === '/aprobaciones' && pending > 0 ? (
                           <>
                             <span
                               aria-hidden="true"
                               data-testid="approvals-badge"
-                              className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-accent px-2 text-chip font-bold text-primary-on"
+                              className="num ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-soft px-1.5 text-chip font-semibold text-brand-fg"
                             >
                               {pending}
                             </span>
@@ -80,7 +83,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="mx-3 mb-3 rounded-md border border-line bg-[color-mix(in_srgb,var(--color-surface)_55%,transparent)] px-3 py-2.5 text-small leading-5 text-ink-muted">
+      <div className="mx-3 mb-3 rounded-md border border-line bg-surface-2 px-3 py-2.5 text-small leading-5 text-ink-muted">
         <p>Versión {version ?? 'sin datos'}</p>
         <p>Último respaldo: {backup ? formatDateTime(backup) : 'sin información'}</p>
       </div>

@@ -38,7 +38,7 @@ export default function Drive() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Contenido"
         title="Explorador de Drive"
         description="Las carpetas y archivos de PerchasContenido. Aquí solo se leen: el programa no cambia ni borra nada en su Drive."
         actions={
@@ -147,7 +147,7 @@ function FolderButton({ label, active, onClick }: { label: string; active: boole
       onClick={onClick}
       className={cn(
         'flex min-h-touch w-full items-center gap-2 rounded-md px-3 text-left text-base',
-        active ? 'bg-primary-soft font-semibold text-primary' : 'hover:bg-surface-3',
+        active ? 'bg-primary-soft font-semibold text-brand-fg' : 'hover:bg-surface-3',
       )}
     >
       <FolderOpen size={20} aria-hidden="true" className="shrink-0" />

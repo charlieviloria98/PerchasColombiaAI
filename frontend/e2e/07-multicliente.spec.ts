@@ -77,7 +77,7 @@ test('el administrador borra un cliente suspendido con todos sus datos', async (
 
   await page.goto('/clientes');
   await esperarPantalla(page);
-  const tarjeta = page.locator('section', { has: page.getByRole('heading', { name: nombre }) });
+  const tarjeta = page.locator('li', { has: page.getByRole('heading', { name: nombre }) });
   await expect(tarjeta.getByRole('button', { name: 'Borrar cliente' })).toHaveCount(0);
   await tarjeta.getByRole('button', { name: 'Suspender acceso' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Suspender' }).click();

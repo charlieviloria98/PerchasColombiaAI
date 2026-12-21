@@ -95,7 +95,7 @@ export default function Horarios() {
   const q = useResource<Schedule>('schedule', ENDPOINT);
   return (
     <>
-      <PageHeader title="Horarios y frecuencia" description="Dos franjas diarias de publicación: una en la mañana y otra en la tarde." />
+      <PageHeader eyebrow="Sistema" title="Horarios y frecuencia" description="Dos franjas diarias de publicación: una en la mañana y otra en la tarde." />
       <ResourceView
         query={q}
         endpoint={ENDPOINT}

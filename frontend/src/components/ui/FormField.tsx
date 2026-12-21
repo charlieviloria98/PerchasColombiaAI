@@ -28,18 +28,18 @@ export function FormField({ label, hint, error, children, className }: FormField
   const errId = `${id}-err`;
   const describedBy = [hint ? hintId : null, error ? errId : null].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={cn('space-y-1', className)}>
-      <label htmlFor={id} className="block text-small font-semibold text-ink-2">
+    <div className={cn('space-y-1.5', className)}>
+      <label htmlFor={id} className="block text-small font-medium text-ink-2">
         {label}
       </label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
       {hint ? (
-        <p id={hintId} className="text-small text-ink-2">
+        <p id={hintId} className="text-small text-ink-muted">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <div id={errId} className="flex items-start gap-1.5 text-small font-semibold text-sem-error-fg">
+        <div id={errId} className="flex items-start gap-1.5 rounded-md bg-sem-error-bg px-2.5 py-1.5 text-small font-semibold text-sem-error-fg">
           <CircleX size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <div>{error}</div>
         </div>

@@ -60,7 +60,7 @@ export default function Publicar() {
 
   return (
     <>
-      <PageHeader title="Publicación manual" description="Elija un archivo de Drive, escriba el texto y decida en qué redes y cuándo sale." />
+      <PageHeader eyebrow="Hoy" title="Publicación manual" description="Elija un archivo de Drive, escriba el texto y decida en qué redes y cuándo sale." />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <form
           noValidate
@@ -126,7 +126,7 @@ export default function Publicar() {
                 return (
                   <label
                     key={n}
-                    className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-base transition-colors duration-fast hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-semibold has-[:checked]:text-primary"
+                    className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-base transition-colors duration-fast hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-semibold has-[:checked]:text-brand-fg"
                   >
                     <input
                       type="checkbox"

@@ -41,8 +41,9 @@ export interface DataTableProps<T> {
 }
 
 /**
- * Tabla del sistema de diseño: cabecera surface-2, filas de 56 px, aria-sort,
- * paginación Anterior/Siguiente y fichas en móvil.
+ * Tabla del sistema de diseño (docs/DISENO-REDXORIA.md 6.3): cabecera de 36 px en versalitas sobre
+ * surface-2, filas de 48 px con divisor de 1 px y hover por capa translúcida, cifras tabulares a la
+ * derecha, aria-sort y paginación. En móvil (< 768 px), lista continua de fichas (sin scroll lateral).
  */
 export function DataTable<T>({
   caption,
@@ -71,9 +72,9 @@ export function DataTable<T>({
 
   return (
     <div>
-      {summary ? <p className="mb-2 text-small text-ink-2">{summary}</p> : null}
+      {summary ? <p className="num mb-3 text-small text-ink-2">{summary}</p> : null}
 
-      <div className="hidden overflow-hidden rounded-lg border border-line bg-surface shadow-card md:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface shadow-card md:block">
         <table className="w-full border-collapse text-left text-table">
           <caption className="sr-only">{caption}</caption>
           <thead className="border-b border-line bg-surface-2">
@@ -86,13 +87,13 @@ export function DataTable<T>({
                     key={c.key}
                     scope="col"
                     aria-sort={ariaSort}
-                    className={cn('px-5 py-3 text-eyebrow font-semibold uppercase text-ink-muted', c.align === 'right' && 'text-right', c.className)}
+                    className={cn('h-9 whitespace-nowrap px-4 py-0 text-eyebrow font-semibold uppercase text-ink-muted', c.align === 'right' && 'text-right', c.className)}
                   >
                     {c.sortable ? (
                       <button
                         type="button"
                         onClick={() => toggle(c.key)}
-                        className="inline-flex min-h-touch items-center gap-1 rounded-sm font-semibold hover:text-ink"
+                        className="inline-flex min-h-touch items-center gap-1 rounded-sm font-semibold uppercase transition-colors duration-fast hover:text-ink"
                       >
                         {c.header}
                         {active ? (
@@ -111,9 +112,9 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={getRowKey(row)} className="h-14 border-t border-line transition-colors duration-fast first:border-t-0 hover:bg-surface-2">
+              <tr key={getRowKey(row)} className="h-12 border-t border-line transition-colors duration-fast first:border-t-0 hover:bg-overlay-hover">
                 {columns.map((c) => (
-                  <td key={c.key} className={cn('px-5 py-2.5 align-middle text-ink', c.align === 'right' && 'num text-right', c.className)}>
+                  <td key={c.key} className={cn('px-4 py-2 align-middle text-ink', c.align === 'right' && 'num text-right font-medium', c.className)}>
                     {c.cell(row)}
                   </td>
                 ))}
@@ -123,9 +124,9 @@ export function DataTable<T>({
         </table>
       </div>
 
-      <ul className="space-y-3 md:hidden" aria-label={caption}>
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-card md:hidden" aria-label={caption}>
         {rows.map((row) => (
-          <li key={getRowKey(row)} className="rounded-lg border border-line bg-surface p-4 shadow-card">
+          <li key={getRowKey(row)} className="p-4">
             {renderCard(row)}
           </li>
         ))}

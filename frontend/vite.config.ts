@@ -25,7 +25,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    proxy: { '/api': proxyTo, '/bootstrap': proxyTo },
+    // /login y /auth los sirve el programa (como hace Vercel en producción).
+    proxy: { '/api': proxyTo, '/bootstrap': proxyTo, '/login': proxyTo, '/auth': proxyTo },
   },
   build: {
     outDir: 'dist',

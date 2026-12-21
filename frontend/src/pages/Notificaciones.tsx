@@ -84,7 +84,7 @@ export default function Notificaciones() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Sistema"
         title="Notificaciones"
         description="Avisos del programa: fallos, presupuesto e informes. Los críticos quedan aquí hasta que usted los lea."
         actions={

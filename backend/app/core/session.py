@@ -28,6 +28,8 @@ from app.models.accounts import CLIENTE_PERCHAS_ID
 SESSION_COOKIE_NAME: Final[str] = "perchas_session"
 BOOTSTRAP_TTL: Final[timedelta] = timedelta(seconds=120)
 BOOTSTRAP_MAX_FAILURES: Final[int] = 5
+#: M-1: IPs distintas con fallos a partir de las cuales el token se quema (fallo seguro).
+BOOTSTRAP_MAX_FAILING_CLIENTS: Final[int] = 256
 SESSION_IDLE_TTL: Final[timedelta] = timedelta(hours=8)
 SESSION_ABSOLUTE_TTL: Final[timedelta] = timedelta(hours=24)
 MAX_SESSIONS: Final[int] = 20
@@ -46,6 +48,8 @@ class BootstrapTokenStore:
         *,
         ttl: timedelta = BOOTSTRAP_TTL,
         max_failures: int = BOOTSTRAP_MAX_FAILURES,
+        per_client: bool = False,
+        max_failing_clients: int = BOOTSTRAP_MAX_FAILING_CLIENTS,
     ) -> None:
         self._clock: Clock = clock or SystemClock()
         self._ttl = ttl
@@ -54,6 +58,12 @@ class BootstrapTokenStore:
         self._digest: str | None = None
         self._expires_at: datetime | None = None
         self._failures = 0
+        #: M-1 (modo servidor): fallos por IP de cliente. Quien agota sus intentos queda
+        #: bloqueado, pero el token sigue valiendo para los demás. Si fallan demasiadas IPs
+        #: distintas (ataque distribuido) el token se quema igualmente (fallo seguro).
+        self._per_client = per_client
+        self._max_failing_clients = max_failing_clients
+        self._client_failures: dict[str, int] = {}
 
     def issue(self) -> str:
         """Genera un token nuevo (256 bits) e invalida el anterior."""
@@ -62,20 +72,39 @@ class BootstrapTokenStore:
             self._digest = _digest(token)
             self._expires_at = self._clock.now() + self._ttl
             self._failures = 0
+            self._client_failures.clear()
         return token
 
     def _burn(self) -> None:
         self._digest = None
         self._expires_at = None
+        self._client_failures.clear()
 
-    def redeem(self, candidate: str | None) -> bool:
-        """Canjea el token. Devuelve True solo la primera vez y si no ha caducado."""
+    def _redeem_per_client(self, candidate: str | None, client: str) -> bool:
+        """M-1: como ``redeem`` pero los intentos fallidos se cuentan por cliente."""
+        if self._client_failures.get(client, 0) >= self._max_failures:
+            return False  # esta IP agotó sus intentos; ni siquiera se compara
+        if not candidate or not hmac.compare_digest(self._digest or "", _digest(candidate)):
+            self._client_failures[client] = self._client_failures.get(client, 0) + 1
+            if len(self._client_failures) > self._max_failing_clients:
+                self._burn()
+            return False
+        self._burn()  # un solo uso
+        return True
+
+    def redeem(self, candidate: str | None, client: str | None = None) -> bool:
+        """Canjea el token. Devuelve True solo la primera vez y si no ha caducado.
+
+        ``client`` (IP del cliente) solo se usa si el almacén se creó con ``per_client=True``.
+        """
         with self._lock:
             if self._digest is None or self._expires_at is None:
                 return False
             if self._clock.now() >= self._expires_at:
                 self._burn()
                 return False
+            if self._per_client:
+                return self._redeem_per_client(candidate, client or "")
             if not candidate or not hmac.compare_digest(self._digest, _digest(candidate)):
                 self._failures += 1
                 if self._failures >= self._max_failures:

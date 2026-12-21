@@ -7,6 +7,7 @@ import { DataTable } from '../components/ui/DataTable';
 import type { Column, SortState } from '../components/ui/DataTable';
 import { FormField, SelectInput, TextInput } from '../components/ui/FormField';
 import { FilterBar, PageHeader, ResourceView } from '../components/ui/PageParts';
+import { NetworkBadge } from '../components/ui/NetworkBadge';
 import { SimulatorBadge } from '../components/ui/SimulatorBadge';
 import { StatusChip, statusText } from '../components/ui/StatusChip';
 import { formatDateTime } from '../lib/format';
@@ -26,7 +27,17 @@ const COLUMNS: Column<Post>[] = [
       </div>
     ),
   },
-  { key: 'red', header: 'Red', sortable: true, cell: (p) => NETWORK_LABELS[p.red] },
+  {
+    key: 'red',
+    header: 'Red',
+    sortable: true,
+    cell: (p) => (
+      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+        <NetworkBadge red={p.red} />
+        {NETWORK_LABELS[p.red]}
+      </span>
+    ),
+  },
   {
     key: 'estado',
     header: 'Estado',
@@ -38,8 +49,14 @@ const COLUMNS: Column<Post>[] = [
       </div>
     ),
   },
-  { key: 'fecha', header: 'Fecha', sortable: true, cell: (p) => formatDateTime(p.publicada_en ?? p.programada_para) },
-  { key: 'resultado', header: 'Resultado', cell: (p) => p.motivo ?? '—' },
+  {
+    key: 'fecha',
+    header: 'Fecha',
+    sortable: true,
+    className: 'whitespace-nowrap',
+    cell: (p) => <span className="num text-small text-ink-2">{formatDateTime(p.publicada_en ?? p.programada_para)}</span>,
+  },
+  { key: 'resultado', header: 'Resultado', cell: (p) => <span className="text-small text-ink-2">{p.motivo ?? '—'}</span> },
 ];
 
 export default function Historial() {
@@ -61,7 +78,7 @@ export default function Historial() {
 
   return (
     <>
-      <PageHeader title="Historial" description="Todo lo que se publicó, se programó o falló, con el motivo y el texto usado." />
+      <PageHeader eyebrow="Contenido" title="Historial" description="Todo lo que se publicó, se programó o falló, con el motivo y el texto usado." />
       <FilterBar
         label="Filtros del historial"
         onClear={() => {

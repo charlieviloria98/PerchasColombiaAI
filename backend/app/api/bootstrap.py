@@ -48,7 +48,9 @@ def redeem_bootstrap_token(request: Request, t: str | None = None) -> Response:
         return JSONResponse(
             error_body("token_arranque_invalido", INVALID_LINK_MESSAGE), status_code=401
         )
-    if not bootstrap.redeem(t):
+    # M-1: en modo servidor los fallos se cuentan por IP (la de X-Forwarded-For del proxy).
+    client = request.client.host if request.client is not None else None
+    if not bootstrap.redeem(t, client):
         return JSONResponse(
             error_body("token_arranque_invalido", INVALID_LINK_MESSAGE), status_code=401
         )

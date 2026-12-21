@@ -4,14 +4,20 @@ Defensas:
 a) Validación de ``Host`` (anti DNS-rebinding): solo 127.0.0.1:<puerto> o localhost:<puerto>.
    Rechazo con 421 (Misdirected Request).
 b) Sesión: toda ruta salvo ``/bootstrap``, ``/api/health`` y las del inicio de sesión con Google
-   (``/login``, su hoja de estilos y ``/api/auth/google/start|callback``) exige la cookie de
-   sesión. Sin cookie válida: 401; una navegación HTML sin sesión se redirige a ``/login``.
+   (``/login``, su hoja de estilos, sus fuentes ``/auth/fonts/*`` y
+   ``/api/auth/google/start|callback``) exige la cookie de sesión. Sin cookie válida: 401; una
+   navegación HTML sin sesión se redirige a ``/login``.
 b2) Autorización por rol y por cliente activo (``app.core.authz``): 403/409 con mensaje claro.
 c) Peticiones que cambian estado: ``Origin`` local exacto (sin ``Referer`` alternativo),
    ``Sec-Fetch-Site: same-origin`` si viene, ``Content-Type: application/json`` (si hay cuerpo;
    excepto la lista blanca multipart) y ``X-CSRF-Token`` ligado a la sesión.
 d) Límite de tamaño de cuerpo (413) y tiempo máximo de recepción del cuerpo (408).
 e) Cabeceras de seguridad en todas las respuestas y log de acceso SIN query string.
+   Las rutas que Vercel reenvía al motor llevan ``x-vercel-enable-rewrite-caching: 0``.
+f) M-2 (solo modo servidor, si se pasa ``origin_secret``): toda petición debe traer la cabecera
+   ``x-origin-secret`` que añade Vercel; si falta o no coincide, 403 sin detalles. Solo
+   ``/api/health`` (chequeo de salud de la plataforma) queda exenta. La cabecera se retira antes
+   de llegar a la aplicación.
 
 Si no se pasa ``sessions`` el middleware funciona como antes (token CSRF fijo, sin cookie).
 
@@ -55,6 +61,10 @@ LOGIN_CALLBACK_PATH: Final[str] = "/api/auth/google/callback"
 _LOGIN_PUBLIC_PATHS: Final[frozenset[str]] = frozenset(
     {LOGIN_PAGE_PATH, LOGIN_CSS_PATH, LOGIN_START_PATH, LOGIN_CALLBACK_PATH}
 )
+#: Fuentes de la pantalla de login (sin sesión). El handler solo sirve nombres de su lista blanca.
+LOGIN_FONTS_PREFIX: Final[str] = "/auth/fonts/"
+#: Vercel (rewrites externos hacia Railway) no debe cachear nada de lo que responde el motor.
+VERCEL_REWRITE_CACHE_HEADER: Final[str] = "x-vercel-enable-rewrite-caching"
 SESSION_REQUIRED_MESSAGE: Final[str] = (
     "Sesión no válida o caducada. Inicie sesión de nuevo: abra Perchas desde el acceso directo "
     "del escritorio o vaya a /login."
@@ -78,6 +88,8 @@ class BodyTimeoutError(StarletteHTTPException):
 
 
 CSRF_HEADER = "x-csrf-token"
+#: M-2: cabecera con el secreto compartido que Vercel añade a cada petición reenviada.
+ORIGIN_SECRET_HEADER: Final[str] = "x-origin-secret"  # noqa: S105 (cabecera HTTP, no valor)
 SAFE_METHODS = frozenset({"GET", "HEAD"})
 # OPTIONS (preflight) nunca se atiende: no hay CORS. Se responde 405 sin llegar a la app (B-04).
 REJECTED_METHODS = frozenset({"OPTIONS", "TRACE"})
@@ -114,6 +126,24 @@ def _is_api_path(path: str) -> bool:
 
 def _no_store_path(path: str) -> bool:
     return _is_api_path(path) or path == BOOTSTRAP_PATH
+
+
+def _no_rewrite_cache_path(path: str) -> bool:
+    """Rutas que Vercel reenvía al motor: ``/api/*``, ``/auth/*``, ``/login`` y ``/bootstrap``."""
+    return (
+        _no_store_path(path)
+        or path == LOGIN_PAGE_PATH
+        or path == "/auth"
+        or path.startswith("/auth/")
+    )
+
+
+def _is_login_font_path(path: str) -> bool:
+    """``/auth/fonts/<nombre>`` con un solo segmento (sin subcarpetas ni ``..``)."""
+    if not path.startswith(LOGIN_FONTS_PREFIX):
+        return False
+    name = path[len(LOGIN_FONTS_PREFIX) :]
+    return bool(name) and "/" not in name and "\\" not in name and ".." not in name
 
 
 def _operational_ids(scope: Scope) -> Collection[int]:
@@ -155,8 +185,11 @@ class SecurityMiddleware:
         body_timeout: float = DEFAULT_BODY_TIMEOUT,
         multipart_allowlist: Iterable[str] = (),
         path_body_limits: Mapping[str, int] | None = None,
+        origin_secret: str | None = None,
     ) -> None:
         self.app = app
+        #: M-2: ``None`` (equipo local o contenedor sin Vercel) desactiva la comprobación.
+        self._origin_secret = origin_secret.encode("utf-8") if origin_secret else None
         self.sessions = sessions
         self.max_body_bytes = max_body_bytes
         self.body_timeout = body_timeout
@@ -180,6 +213,25 @@ class SecurityMiddleware:
         # T-02: sin ``Origin`` se rechaza; el ``Referer`` no es un sustituto válido (B-04).
         origins = self._header_values(scope, "origin")
         return len(origins) == 1 and origins[0].strip().lower() in self.allowed_origins
+
+    def _origin_secret_ok(self, scope: Scope, path: str, method: str) -> bool:
+        """M-2: la petición trae exactamente un ``x-origin-secret`` igual al configurado."""
+        if self._origin_secret is None:
+            return True
+        if scope["type"] == "http" and path == HEALTH_PATH and method in ("GET", "HEAD"):
+            return True  # chequeo de salud de Railway (Host healthcheck.railway.app)
+        values = self._header_values(scope, ORIGIN_SECRET_HEADER)
+        if len(values) != 1:
+            return False
+        return hmac.compare_digest(values[0].strip().encode("latin-1"), self._origin_secret)
+
+    @staticmethod
+    def _strip_origin_secret(scope: Scope) -> None:
+        """Retira la cabecera del secreto: la aplicación (y sus registros) nunca la ven."""
+        key = ORIGIN_SECRET_HEADER.encode("latin-1")
+        headers = scope.get("headers")
+        if headers and any(k == key for k, _ in headers):
+            scope["headers"] = [(k, v) for k, v in headers if k != key]
 
     def _csrf_ok(self, scope: Scope, session_id: str | None = None) -> bool:
         tokens = self._header_values(scope, CSRF_HEADER)
@@ -212,7 +264,7 @@ class SecurityMiddleware:
             return method == "GET"
         if path == OAUTH_CALLBACK_PATH:
             return method == "GET"
-        if path in _LOGIN_PUBLIC_PATHS:
+        if path in _LOGIN_PUBLIC_PATHS or _is_login_font_path(path):
             return method in ("GET", "HEAD")
         return path == HEALTH_PATH and method in ("GET", "HEAD")
 
@@ -310,6 +362,8 @@ class SecurityMiddleware:
                     headers[name] = value
                 if _no_store_path(path):
                     headers["Cache-Control"] = "no-store"
+                if _no_rewrite_cache_path(path):
+                    headers[VERCEL_REWRITE_CACHE_HEADER] = "0"
                 if scope.get("scheme") == "https":
                     # Etapa 3 (servidor tras proxy HTTPS): el navegador no vuelve a usar http.
                     headers["Strict-Transport-Security"] = HSTS_VALUE
@@ -342,6 +396,12 @@ class SecurityMiddleware:
 
         method = str(scope.get("method", "GET")).upper()
         path = str(scope.get("path", ""))
+
+        # 1b. M-2: solo Vercel (que conoce el secreto) puede hablar con el motor.
+        if not self._origin_secret_ok(scope, path, method):
+            await self._reject(scope, receive, wrapped, 403, "prohibido", "Acceso no permitido.")
+            return
+        self._strip_origin_secret(scope)
 
         if method in REJECTED_METHODS:
             await self._reject(

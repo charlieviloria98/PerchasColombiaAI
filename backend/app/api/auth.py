@@ -1,7 +1,7 @@
 """Inicio y cierre de sesión con Google, identidad de la sesión y cliente activo.
 
 - ``GET /login``: pantalla de inicio de sesión (sin sesión). Con sesión válida, va al panel.
-- ``GET /auth/login.css``: su hoja de estilos.
+- ``GET /auth/login.css``: su hoja de estilos; ``GET /auth/fonts/{archivo}``: sus fuentes.
 - ``GET /api/auth/google/start``: crea el flujo (``state`` + ``nonce`` + PKCE, ligado al navegador
   con la cookie ``perchas_login``) y redirige a Google.
 - ``GET /api/auth/google/callback``: Google vuelve aquí; se canjea el código, se valida la
@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Path, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
@@ -34,7 +34,7 @@ from app.auth.google_login import (
     build_login_url,
     exchange_code_for_claims,
 )
-from app.auth.login_page import login_css, render_login_page
+from app.auth.login_page import login_css, login_font, render_login_page
 from app.core.audit import AuditService
 from app.core.errors import ForbiddenError, NotFoundError
 from app.core.http import SafeHttpClient
@@ -45,7 +45,7 @@ from app.integrations.google.constants import (
     SECRET_CLIENT_ID,
     SECRET_CLIENT_SECRET,
 )
-from app.models.accounts import ESTADO_ACTIVO
+from app.models.accounts import ESTADO_ACTIVO, ESTADO_SUSPENDIDO
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +125,19 @@ def login_page(
 @router.get("/auth/login.css", include_in_schema=False)
 def login_stylesheet() -> Response:
     return Response(login_css(), media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/auth/fonts/{archivo}", include_in_schema=False)
+def login_font_file(archivo: Annotated[str, Path(max_length=64)]) -> Response:
+    """Fuentes de la pantalla de login. Solo nombres EXACTOS de la lista blanca (sin rutas)."""
+    data = login_font(archivo)
+    if data is None:
+        raise NotFoundError("No existe ese archivo.")
+    return Response(
+        data,
+        media_type="font/woff2",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 # ------------------------------------------------------------------------------ Google
@@ -215,7 +228,7 @@ async def google_callback(
     body = (
         '<!doctype html><html lang="es"><head><meta charset="utf-8">'
         '<meta http-equiv="refresh" content="0;url=/">'
-        "<title>Entrando…</title></head><body><p>Entrando a Perchas…</p></body></html>"
+        "<title>Entrando… · REDXORIA</title></head><body><p>Entrando a REDXORIA…</p></body></html>"
     )
     response = HTMLResponse(body, headers=_NO_STORE)
     response.set_cookie(
@@ -243,6 +256,8 @@ class ClienteSesion(BaseModel):
     nombre: str
     estado: str
     operativo: bool
+    #: Motivo de la suspensión del cliente de ESTA sesión (pantalla «Cuenta suspendida»).
+    motivo: str | None = None
 
 
 class SesionOut(BaseModel):
@@ -262,6 +277,7 @@ def _session_out(request: Request, identity: Identity, active: int | None) -> Se
                 nombre=client.nombre,
                 estado=client.estado,
                 operativo=accounts.is_operational(client.id),
+                motivo=(client.motivo_suspension if client.estado == ESTADO_SUSPENDIDO else None),
             )
     return SesionOut(
         usuario=UsuarioSesion(correo=identity.correo, nombre=identity.nombre, rol=identity.rol),
@@ -308,7 +324,7 @@ class ClienteActivoIn(BaseModel):
 def set_active_client(body: ClienteActivoIn, request: Request) -> SesionOut:
     """El ADMINISTRADOR elige qué cliente ver («Entrar al panel de…»). ``None``: ninguno."""
     identity, _ = _current(request)
-    if not identity.is_admin:
+    if not identity.is_admin or not _accounts(request).identity_is_superadmin(identity):
         raise ForbiddenError("Solo el administrador puede cambiar de cliente.")
     if body.cliente_id is not None:
         client = _accounts(request).client(body.cliente_id)

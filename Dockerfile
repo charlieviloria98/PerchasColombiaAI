@@ -34,7 +34,9 @@ RUN apt-get update \
 
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+# --no-deps: requirements.txt se generó en Windows y ya fija TODAS las dependencias con hash;
+# keyring pide SecretStorage solo en Linux y el modo servidor no usa keyring (secretos.bin).
+RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY backend/alembic.ini backend/pyproject.toml ./
@@ -42,7 +44,8 @@ COPY --from=panel /src/frontend/dist /app/panel
 COPY deploy/entrypoint.sh /app/entrypoint.sh
 RUN chmod 755 /app/entrypoint.sh
 
-VOLUME ["/data"]
+# /data es el disco persistente: en Railway se monta con un Railway Volume (la instrucción
+# VOLUME de Docker no se admite allí); con docker run se monta con -v perchas-datos:/data.
 EXPOSE 8080
 # Arranca como root solo para ajustar el volumen; entrypoint.sh baja a «perchas» (uid 10001).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

@@ -19,7 +19,7 @@ const TABS = [
 export default function Analitica() {
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Rendimiento"
         title="Analítica"
         description="Qué funciona y qué no, con cifras reales o marcadas como simuladas. Las recomendaciones son ideas para probar, no órdenes."
       />
@@ -32,7 +32,7 @@ export default function Analitica() {
                 className={({ isActive }) =>
                   cn(
                     '-mb-px flex min-h-touch items-center rounded-md px-4 text-base font-semibold transition-colors duration-fast sm:rounded-none sm:border-b-2 sm:px-0.5',
-                    isActive ? 'bg-primary-soft text-primary sm:border-primary sm:bg-transparent' : 'text-ink-2 hover:bg-surface-3 hover:text-ink sm:border-transparent sm:hover:bg-transparent',
+                    isActive ? 'bg-overlay-selected text-ink sm:border-brand sm:bg-transparent' : 'text-ink-2 hover:bg-overlay-hover hover:text-ink sm:border-transparent sm:hover:border-line-strong sm:hover:bg-transparent',
                   )
                 }
               >

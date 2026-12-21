@@ -1,21 +1,35 @@
 import { Link } from 'react-router-dom';
+import { ArrowLeft, Search } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageParts';
 
 export default function NotFound() {
   return (
     <>
-      <PageHeader title="Página no encontrada" />
-      <EmptyState
-        title="Esta página no existe"
-        description="Puede que el enlace esté mal escrito. Vuelva al Dashboard para continuar."
-        motif="aguja"
-        action={
-          <Link to="/" className="inline-flex min-h-touch items-center rounded-md bg-primary px-4 font-semibold text-primary-on hover:bg-primary-hover">
-            Ir al Dashboard
-          </Link>
-        }
-      />
+      <PageHeader eyebrow="Error 404" title="Página no encontrada" />
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        <EmptyState
+          title="No encontramos esa *página*"
+          description="Puede que el enlace esté mal escrito o que la página ya no exista. Vuelva al inicio o use la búsqueda."
+          motif="aguja"
+          className="py-16"
+          action={
+            <div className="flex flex-col items-center gap-4">
+              <Link to="/" className="btn-link-primary">
+                <ArrowLeft size={18} aria-hidden="true" />
+                Ir al Dashboard
+              </Link>
+              <p className="flex items-center gap-2 text-small text-ink-2">
+                <Search size={16} aria-hidden="true" />
+                Para buscar cualquier sección pulse
+                <kbd className="rounded-sm border border-line-strong bg-surface-2 px-1.5 py-0.5 font-mono text-chip text-ink">Ctrl K</kbd>
+                o
+                <kbd className="rounded-sm border border-line-strong bg-surface-2 px-1.5 py-0.5 font-mono text-chip text-ink">⌘ K</kbd>
+              </p>
+            </div>
+          }
+        />
+      </div>
     </>
   );
 }

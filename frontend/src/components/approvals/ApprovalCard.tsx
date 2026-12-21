@@ -12,6 +12,7 @@ import { FormField } from '../ui/FormField';
 import { SimulatorBadge } from '../ui/SimulatorBadge';
 import { StatusChip } from '../ui/StatusChip';
 import { useToast } from '../ui/Toast';
+import { NetworkBadge, NetworkDot } from '../ui/NetworkBadge';
 import { MusicDialog } from './MusicDialog';
 
 const MAX_TEXT = 5000;
@@ -32,7 +33,7 @@ function Preview({ item }: { item: ApprovalItem }) {
   let media;
   if (!src || failed) {
     media = (
-      <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 p-4 text-center text-small text-ink-2">
+      <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 bg-surface-3 p-4 text-center text-small text-ink-2">
         <ImageOff size={32} aria-hidden="true" />
         <p>{failed ? 'No se pudo cargar la vista previa.' : 'Esta publicación todavía no tiene vista previa del archivo.'}</p>
       </div>
@@ -54,9 +55,16 @@ function Preview({ item }: { item: ApprovalItem }) {
   }
 
   return (
-    <figure className="overflow-hidden rounded-lg border border-dashed border-line-strong bg-surface-3">
-      {media}
-      <figcaption className="border-t border-line px-3 py-2 text-small text-ink-2">
+    <figure className="mx-auto w-full max-w-[16rem] rounded-[22px] border border-line-strong bg-surface-2 p-2 shadow-card md:max-w-none">
+      <div aria-hidden="true" className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-surface-3" />
+      <div className="overflow-hidden rounded-[14px] border border-line bg-bg">
+        <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+          <NetworkBadge red={item.red} size={16} />
+          <span className="truncate text-small font-semibold text-ink">{networkName(item)}</span>
+        </div>
+        {media}
+      </div>
+      <figcaption className="px-2 pb-1 pt-2.5 text-small text-ink-2">
         {adapted
           ? `Archivo ya preparado para ${networkName(item)}.`
           : 'Miniatura del archivo original en Drive: la copia preparada para la red aún no está disponible.'}
@@ -173,10 +181,11 @@ function NetworkPanel({
   const disabled = busy || editing;
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,260px)_1fr]">
+    <div>
+    <div className="grid gap-6 p-4 sm:p-5 md:grid-cols-[minmax(0,17rem)_1fr] lg:p-6">
       <Preview item={item} />
 
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-5">
         {item.motivo_pendiente ? (
           <p role="status" className="rounded-md border border-sem-aviso-fg bg-sem-aviso-bg px-3 py-2 text-small font-semibold text-sem-aviso-fg">
             Necesita su aprobación de nuevo: {item.motivo_pendiente}
@@ -212,10 +221,10 @@ function NetworkPanel({
           </div>
         ) : (
           <div>
-            <p className="text-small font-semibold text-ink-2">Texto que se publicaría</p>
-            <p className="mt-1 whitespace-pre-wrap break-words text-base text-ink">{item.texto || 'Sin texto.'}</p>
-            {item.hashtags.length > 0 ? <p className="mt-1 break-words text-small text-ink-2">{item.hashtags.join(' ')}</p> : null}
-            <Button variant="tertiary" className="mt-1 px-0" icon={<Pencil size={16} aria-hidden="true" />} onClick={startEdit} disabled={busy}>
+            <p className="eyebrow">Texto que se publicaría</p>
+            <p className="mt-2 max-w-prose whitespace-pre-wrap break-words text-base leading-relaxed text-ink">{item.texto || 'Sin texto.'}</p>
+            {item.hashtags.length > 0 ? <p className="mt-2 break-words text-small font-medium text-brand-fg">{item.hashtags.join(' ')}</p> : null}
+            <Button variant="tertiary" className="-ml-2 mt-2 px-2" icon={<Pencil size={16} aria-hidden="true" />} onClick={startEdit} disabled={busy}>
               Editar texto
             </Button>
           </div>
@@ -233,16 +242,16 @@ function NetworkPanel({
                 : 'Sin música: el video suena como se grabó.'}
             </p>
             {item.musica_disponible ? (
-              <Button variant="tertiary" className="mt-1 px-0" onClick={() => setMusicOpen(true)} disabled={disabled}>
+              <Button variant="tertiary" className="-ml-2 mt-2 px-2" onClick={() => setMusicOpen(true)} disabled={disabled}>
                 {item.musica ? 'Cambiar o quitar la música' : 'Elegir música de fondo'}
               </Button>
             ) : null}
           </div>
         ) : null}
 
-        <dl className="grid gap-x-4 gap-y-1 text-small sm:grid-cols-[auto_1fr]">
+        <dl className="grid gap-x-6 gap-y-1.5 border-t border-line pt-4 text-small sm:grid-cols-[auto_1fr]">
           <dt className="font-semibold text-ink-2">Hora programada</dt>
-          <dd className="text-ink">{formatDateTime(item.programada_para)}</dd>
+          <dd className="num font-medium text-ink">{formatDateTime(item.programada_para)}</dd>
           {item.campana ? (
             <>
               <dt className="font-semibold text-ink-2">Campaña</dt>
@@ -259,7 +268,7 @@ function NetworkPanel({
 
         {item.motivo_eleccion ? (
           <details className="text-small text-ink-2">
-            <summary className="cursor-pointer rounded-sm py-1 font-semibold text-primary hover:underline">Por qué se eligió este contenido</summary>
+            <summary className="cursor-pointer rounded-sm py-1 font-semibold text-brand-fg hover:underline">Por qué se eligió este contenido</summary>
             <p className="mt-1 max-w-prose">{item.motivo_eleccion}</p>
           </details>
         ) : null}
@@ -271,7 +280,14 @@ function NetworkPanel({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+      </div>
+    </div>
+
+      <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-6">
+        <p className="text-small text-ink-2">
+          {editing ? 'Guarde o cancele la edición para poder aprobar.' : item.asistida ? `Al aprobar, queda listo en Drive para publicarlo usted en ${name}.` : `Sale en ${name} a la hora programada solo si la aprueba.`}
+        </p>
+        <div className="flex flex-wrap gap-2 max-sm:[&>button]:flex-1">
           <Button
             variant="primary"
             icon={<CircleCheck size={16} aria-hidden="true" />}
@@ -286,7 +302,6 @@ function NetworkPanel({
             Rechazar
           </Button>
         </div>
-        {editing ? <p className="text-small text-ink-2">Guarde o cancele la edición para poder aprobar.</p> : null}
       </div>
 
       {musicOpen ? (
@@ -402,16 +417,16 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
   const title = first.titulo?.trim() || (first.texto ? shortText(first.texto, 60) : '') || 'Publicación sin título';
 
   return (
-    <article aria-labelledby={`${base}-title`} className="card space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <article aria-labelledby={`${base}-title`} className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+      <header className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5 lg:px-6">
         <div className="min-w-0">
-          <h2 id={`${base}-title`} className="break-words text-h2 font-semibold text-ink">
+          <p className="num flex flex-wrap items-center gap-x-2 text-small text-ink-2">
+            <span className="font-semibold text-ink">{formatDateTime(first.programada_para)}</span>
+            {first.campana ? <span>· {first.campana}</span> : null}
+          </p>
+          <h2 id={`${base}-title`} className="mt-1 break-words text-h2 font-semibold text-ink">
             {title}
           </h2>
-          <p className="mt-1 text-small text-ink-2">
-            {formatDateTime(first.programada_para)}
-            {first.campana ? ` · ${first.campana}` : ''}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {first.simulado ? <SimulatorBadge /> : null}
@@ -431,7 +446,7 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
         </div>
       </header>
 
-      <div role="tablist" aria-label={`Redes de ${title}`} className="flex flex-wrap gap-1 rounded-lg bg-surface-3 p-1">
+      <div role="tablist" aria-label={`Redes de ${title}`} className="mt-4 flex gap-1 overflow-x-auto border-b border-line px-2 sm:px-3 lg:px-4">
         {items.map((i) => (
           <button
             key={i.id}
@@ -444,10 +459,11 @@ export function ApprovalCard({ items }: { items: ApprovalItem[] }) {
             onClick={() => setActiveId(i.id)}
             onKeyDown={move}
             className={cn(
-              'min-h-touch whitespace-nowrap rounded-md px-3 text-small font-semibold transition-[background-color,color,box-shadow] duration-fast',
-              active.id === i.id ? 'bg-surface text-primary shadow-soft' : 'text-ink-2 hover:text-ink',
+              '-mb-px inline-flex min-h-touch items-center gap-2 whitespace-nowrap border-b-2 px-3 text-small font-semibold transition-[border-color,color] duration-fast',
+              active.id === i.id ? 'border-brand text-ink' : 'border-transparent text-ink-2 hover:border-line-strong hover:text-ink',
             )}
           >
+            <NetworkDot red={i.red} />
             {networkName(i)}
           </button>
         ))}

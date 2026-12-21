@@ -71,6 +71,8 @@ def test_F4_01_nombre_malicioso_de_drive_nunca_forma_parte_de_la_ruta(
     [r"..\..\evil.lnk", "../../etc/passwd", r"C:\Windows\win.ini", "/etc/passwd", ".."],
 )
 def test_F4_01_resolve_inside_rechaza_rutas_que_escapan(workdir: WorkDir, escape: str) -> None:
+    if os.name != "nt" and ("\\" in escape):
+        pytest.skip("la barra invertida y las unidades C:\\ solo son separadores en Windows")
     with pytest.raises(PathConfinementError):
         workdir.resolve_inside(workdir.root / escape if not Path(escape).is_absolute() else escape)
 

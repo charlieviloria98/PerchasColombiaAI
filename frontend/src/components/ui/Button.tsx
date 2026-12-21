@@ -17,15 +17,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-primary-on shadow-soft hover:bg-primary-hover hover:shadow-card-hover enabled:active:shadow-soft',
-  secondary: 'border border-line bg-surface text-ink shadow-soft hover:border-line-strong hover:bg-surface-2',
-  tertiary: 'bg-transparent text-primary underline-offset-4 hover:bg-primary-soft hover:underline',
-  danger: 'bg-danger text-danger-on shadow-soft hover:brightness-95',
+    'bg-primary text-primary-on shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] hover:bg-primary-hover enabled:active:bg-primary-press',
+  secondary: 'border border-line-strong bg-surface-2 text-ink hover:bg-surface-3 enabled:active:bg-overlay-press',
+  tertiary: 'bg-transparent text-brand-fg underline-offset-4 hover:bg-primary-soft hover:underline',
+  danger: 'bg-danger text-danger-on hover:brightness-[0.94]',
 };
 
 /** Deshabilitado sin opacidad (no "ensucia" el color): superficie hundida y texto tenue. */
 const DISABLED =
-  'disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-surface-3 disabled:text-ink-muted disabled:shadow-none disabled:hover:bg-surface-3';
+  'disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-surface-3 disabled:text-ink-muted disabled:shadow-none disabled:brightness-100 disabled:hover:bg-surface-3';
 
 /**
  * Botón del sistema de diseño. Una sola acción primaria por vista.
@@ -43,8 +43,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-5 text-base font-semibold tracking-[0.005em]',
-        'transition-[background-color,box-shadow,border-color,color,filter] duration-fast ease-out enabled:active:translate-y-px',
+        'inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-5 text-base font-semibold',
+        'transition-[background-color,box-shadow,border-color,color,filter,transform] duration-fast ease-out enabled:active:translate-y-px',
         VARIANTS[variant],
         variant === 'tertiary' ? 'disabled:cursor-not-allowed disabled:text-ink-muted disabled:no-underline' : DISABLED,
         className,
@@ -76,7 +76,7 @@ export function IconButton({ label, children, className, type = 'button', ...res
       title={label}
       className={cn(
         'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast ease-out',
-        'hover:bg-surface-3 hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent',
+        'hover:bg-overlay-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent',
         className,
       )}
       {...rest}

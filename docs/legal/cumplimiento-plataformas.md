@@ -1,7 +1,7 @@
-# Cumplimiento con plataformas y proveedores
+# Cumplimiento con plataformas y proveedores — REDXORIA
 
-> **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse.**
-> Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). No se pudo consultar las fuentes oficiales al redactar: **verificar vigencia de todo lo siguiente** en los enlaces oficiales antes de activar el modo real. Las políticas cambian con frecuencia.
+> **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse. No es asesoría legal.**
+> Versión 0.3 — 2026-12-21 (el software se llama REDXORIA; multicliente en la web con Vercel y Railway; agrega §9 «Hosting» y §10 «Verificación de la app en Google»; actualiza §§ 4, 5, 6 y 7). Versión 0.2 — 2026-12-01 (agrega §8 «Fuentes autorizadas»). Donde más abajo diga «Perchas» se refiere a REDXORIA o al proyecto «Perchas» de Composio. No se pudo consultar las fuentes oficiales al redactar: **verificar vigencia de todo lo siguiente** en los enlaces oficiales antes de activar el modo real. Las políticas cambian con frecuencia.
 
 ## 1. Meta (Instagram y Facebook)
 Fuentes para revisar: Condiciones de Uso de Instagram, Normas Comunitarias, Términos de la Plataforma de Meta, Política de Contenido de Marca (Branded Content), Pautas de Publicidad.
@@ -47,22 +47,23 @@ Fuentes: Términos Comerciales, Política de Uso Aceptable (Usage Policy), polí
 - [ ] Verificar vigencia de si los datos de la API se usan para entrenar modelos y de los plazos de retención; documentarlo en la política de privacidad.
 - [ ] El dueño es responsable de las salidas de la IA y de su revisión; Anthropic no garantiza exactitud.
 - [ ] No enviar datos personales de clientes; solo texto del negocio y promedios.
-- [ ] La clave de API es del dueño; revisar topes de gasto y no compartirla.
+- [ ] La clave de API es del administrador y se comparte entre negocios clientes (salvo que registren la suya): revisar topes de gasto, no compartirla, y que cada negocio cumpla la Política de Uso Aceptable (el administrador responde ante Anthropic por el uso de la cuenta). Verificar si sus términos comerciales permiten revender el servicio a terceros por medio de una aplicación propia.
+- [ ] Anthropic es un encargado en el extranjero: guardar copia de sus condiciones de tratamiento de datos y registrarlo en la política (sección 7).
 
 ## 6. Google (Drive y Calendar)
 - [ ] Cumplir los Términos de los Servicios de API de Google y la Política de datos de usuario (Limited Use) en lo aplicable.
 - [ ] Permisos mínimos: `drive.readonly`, `drive.file`, `calendar.app.created`.
-- [ ] En modo "Pruebas" la conexión caduca cada 7 días; para uso continuo, pasar a producción (con la advertencia de app no verificada) o usar Workspace. Verificar vigencia.
-- [ ] Recomendado: cuenta de Google dedicada a Perchas.
+- [ ] En modo "Pruebas" la conexión caduca cada 7 días y solo entran las cuentas registradas como de prueba (máximo 100). Para cuentas ajenas al dueño hay que **verificar la aplicación** (ver §10). Verificar vigencia.
+- [ ] Recomendado: cuenta de Google dedicada a REDXORIA (la del administrador, redxoria@gmail.com).
 
 ## 7. Antes de activar el modo real
-1. [ ] Política de privacidad y términos revisados por un abogado y política publicada en una URL pública [PENDIENTE: URL].
-2. [ ] Datos del responsable completos (NIT, dirección, correo) en la política.
+1. [ ] Política de privacidad (v0.9 o posterior) y términos de uso (`terminos-de-uso.md`) revisados por un abogado y publicados en una URL pública accesible sin iniciar sesión [PENDIENTE: URL].
+2. [ ] Datos del responsable completos (razón social, NIT, dirección, correo) en la política.
 3. [ ] Composio: proyecto exclusivo, clave de alcance mínimo, términos leídos, avisos mostrados.
 4. [ ] Piloto solo en Facebook; aprobar cada publicación; comprobar la publicación en la red.
 5. [ ] Contenido: sin datos de clientes, con permisos de imagen y música, y promociones veraces (Ley 1480).
 6. [ ] Respaldo hecho y frase de paso guardada.
-7. [ ] Equipo con contraseña de Windows y BitLocker.
+7. [ ] Cuentas de Railway, Vercel y Google del administrador con verificación en dos pasos (los registros de Railway muestran los códigos de confirmación).
 8. [ ] Revisión de políticas de Meta, TikTok, WhatsApp, Composio y Anthropic con fecha de la última revisión: [PENDIENTE: fecha].
 9. [ ] Decidir si se requiere inscripción en el RNBD o cualquier otra obligación de la SIC.
 10. [ ] Antes de registrar la primera fuente autorizada: permisos escritos guardados y riesgos del §8 aceptados por el dueño.
@@ -77,4 +78,20 @@ Nota breve; verificar vigencia de cada política. Ninguna de estas medidas garan
 5. **Derechos de autor (Ley 23 de 1982, verificar vigencia).** En Colombia el derecho moral del autor a ser reconocido (paternidad) es irrenunciable; el autor puede elegir no exigir el crédito, pero puede cambiar de opinión. Publicar sin crédito es la parte más delicada: el permiso escrito debe decirlo de forma expresa y el abogado debe validarlo. La música incluida en videos ajenos no queda cubierta por el permiso del familiar.
 6. **Contenido de marca.** Si el titular de la fuente recibe algo a cambio (pago, descuento, producto), puede tratarse de una relación comercial que las redes y la SIC piden divulgar.
 
-Medidas que ya reducen el riesgo: permiso escrito y revocable; casilla v1 con nombre y fecha; aprobación del dueño en cada pieza; texto propio con el guardián anticopia; tope de 2 piezas por día y presupuesto mensual; piloto con pocas cuentas. Recomendado: empezar con 1 o 2 cuentas de familiares, vigilar avisos de las redes y pausar el módulo ante cualquier advertencia.
+Medidas que ya reducen el riesgo: permiso escrito y revocable; casilla v1 con nombre y fecha; aprobación del dueño en cada pieza; texto propio con el guardián anticopia; tope de 2 piezas por día y presupuesto mensual; piloto con pocas cuentas. Recomendado: empezar con 1 o 2 cuentas de familiares, vigilar avisos de las redes y pausar el módulo ante cualquier advertencia. Con negocios clientes, el riesgo lo asume cada negocio (términos de uso, §8A), pero Meta o TikTok pueden actuar también contra REDXORIA como aplicación: considerar si se ofrece esta función a terceros.
+
+## 9. Hosting: Vercel y Railway (datos fuera de Colombia)
+- [ ] Guardar copia de los términos y del acuerdo de tratamiento de datos (DPA) de Vercel y Railway; anotar país y región de los servidores y cuánto tiempo guardan los registros.
+- [ ] Transferencia/transmisión internacional (Ley 1581, art. 26; Circular Única SIC, título V; verificar vigencia): el abogado decide si basta con el nivel adecuado del país receptor o si hacen falta contratos de transmisión o declaración de conformidad.
+- [ ] Política pública actualizada con Vercel y Railway como encargados (ya en la v0.9 del borrador).
+- [ ] Cuentas del hosting solo del administrador y con verificación en dos pasos.
+- [ ] «Deployment Protection» de Vercel desactivada en el dominio de producción, para que Google y los usuarios lleguen sin cuenta de Vercel; y que la página de política y términos se vea sin iniciar sesión.
+- [ ] No activar analíticas de Vercel ni otras cookies sin actualizar la política (sección 4B) y pedir autorización.
+
+## 10. Verificación de la aplicación en Google (cuentas ajenas)
+Verificar vigencia en la documentación oficial de Google antes de actuar.
+- [ ] El alcance `drive.readonly` es **restringido**: para dar acceso a cuentas distintas de las de prueba, la aplicación debe pasar la verificación de OAuth y, por ser restringido y guardar datos en un servidor, probablemente una **evaluación de seguridad independiente anual** (CASA). Puede tomar semanas y tener costo. Valorar si basta con `drive.file` (más acotado) o con el selector de archivos de Google, que evitaría el alcance restringido.
+- [ ] Pantalla de consentimiento: nombre REDXORIA, logo, correo de soporte, dominio de la aplicación verificado, enlaces a la **política de privacidad y términos en el mismo dominio** (o dominio verificado), y la frase de Uso Limitado.
+- [ ] Justificación de cada alcance y video de demostración del flujo de OAuth.
+- [ ] Mientras no se verifique: marcar el proyecto como «Pruebas» y registrar como usuarios de prueba solo las cuentas de los negocios piloto (tope de 100; los tokens caducan a los 7 días). No dar acceso a otras personas fuera de esa lista.
+- [ ] El inicio de sesión (`openid`, `email`, `profile`) es de alcance básico y no exige verificación de alcances sensibles, pero sí la pantalla de consentimiento publicada.

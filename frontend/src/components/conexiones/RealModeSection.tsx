@@ -59,7 +59,7 @@ export function RealModeSection() {
                     <div className="space-y-1">
                       <p className="text-base font-semibold text-ink">{NETWORK_LABELS[n]}</p>
                       {real ? (
-                        <p className="text-base font-semibold text-primary">
+                        <p className="text-base font-semibold text-brand-fg">
                           Real{s?.activado_en ? <span className="font-normal text-ink-2"> (desde {formatDateTime(s.activado_en)})</span> : null}
                         </p>
                       ) : (
@@ -80,7 +80,7 @@ export function RealModeSection() {
           )}
         </ResourceView>
 
-        <div className="rounded-md border border-[color-mix(in_srgb,var(--color-primary)_14%,transparent)] bg-primary-soft px-4 py-3 text-small text-ink">
+        <div className="rounded-md border border-line bg-surface-2 px-4 py-3 text-small text-ink">
           <p className="font-semibold">Cómo activar la publicación real</p>
           <p className="mt-1">
             Por seguridad, el panel no puede activarla. Hágalo usted mismo en este computador, una red a la vez (se recomienda empezar solo con

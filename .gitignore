@@ -29,3 +29,6 @@ logs/
 .idea/
 .vscode/
 Thumbs.db
+
+# Artefactos de herramientas
+.omc/

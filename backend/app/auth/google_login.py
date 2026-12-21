@@ -64,7 +64,7 @@ LOGIN_ERROR_MESSAGES: Final[dict[str, str]] = {
     "enlace_invalido": "El inicio de sesión caducó o no es válido. Inténtelo de nuevo.",
     "google_rechazo": "Google no pudo confirmar su identidad. Inténtelo de nuevo en un momento.",
     "no_autorizado": (
-        "Esta cuenta de Google no tiene acceso a Perchas. Pida al administrador que registre "
+        "Esta cuenta de Google no tiene acceso a REDXORIA. Pida al administrador que registre "
         "su correo."
     ),
     "correo_no_verificado": "Google indica que el correo de esta cuenta no está verificado.",

@@ -30,7 +30,7 @@ export function ErrorState({ message, error, onRetry, retrying }: ErrorStateProp
         </Button>
       ) : null}
       <details className="mt-4 text-small text-ink-muted">
-        <summary className="cursor-pointer rounded-sm px-1 py-1 text-primary underline-offset-2 hover:underline">
+        <summary className="cursor-pointer rounded-sm px-1 py-1 text-brand-fg underline-offset-2 hover:underline">
           Ver detalles técnicos
         </summary>
         <p className="mt-2 font-mono text-[0.875rem] text-ink-2">
