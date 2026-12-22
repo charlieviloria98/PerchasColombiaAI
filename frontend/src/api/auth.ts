@@ -92,6 +92,42 @@ export function isAdmin(session: Sesion | undefined, _error?: unknown): boolean 
   return session?.usuario.rol === 'admin';
 }
 
+/** Vista exclusiva del administrador de la plataforma (lista de negocios). */
+export const ADMIN_PATH = '/admin';
+const VIEWING_KEY = 'redxoria.viendo-como';
+
+/**
+ * El administrador de la plataforma (superadministrador o acceso de emergencia: el programa solo
+ * deja entrar con rol `admin` al superadministrador) aterriza en la vista de plataforma y solo ve
+ * el panel de un negocio cuando lo elige con «Entrar como administrador» en esta pestaña.
+ */
+export function markViewingAs(clientId: number): void {
+  try {
+    window.sessionStorage.setItem(VIEWING_KEY, String(clientId));
+  } catch {
+    /* Navegación privada sin almacenamiento: se vuelve a la vista de plataforma al recargar. */
+  }
+}
+
+export function clearViewingAs(): void {
+  try {
+    window.sessionStorage.removeItem(VIEWING_KEY);
+  } catch {
+    /* Sin almacenamiento disponible: nada que borrar. */
+  }
+}
+
+/** `true` si el administrador eligió en esta pestaña ver el negocio activo de la sesión. */
+export function isViewingAs(session: Sesion): boolean {
+  const id = session.cliente_activo?.id;
+  if (id === undefined) return false;
+  try {
+    return window.sessionStorage.getItem(VIEWING_KEY) === String(id);
+  } catch {
+    return false;
+  }
+}
+
 /** Navegación completa (no del router): `/login` lo sirve el programa, no el panel. */
 export function goToLogin(error?: string): void {
   window.location.assign(error ? `${LOGIN_PATH}?error=${encodeURIComponent(error)}` : LOGIN_PATH);
@@ -101,6 +137,7 @@ export async function logout(): Promise<void> {
   try {
     await api.post<{ ok: boolean; destino: string }>('/api/auth/logout');
   } finally {
+    clearViewingAs();
     goToLogin('sesion_cerrada');
   }
 }

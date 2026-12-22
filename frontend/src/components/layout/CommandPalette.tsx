@@ -2,9 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Building2, ClipboardCheck, CornerDownLeft, LogOut, Palette, Search, SquarePen } from 'lucide-react';
+import { ArrowLeftRight, ClipboardCheck, CornerDownLeft, LogOut, Palette, Search, SquarePen } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { isAdmin, logout, useClients, useSession, useSetActiveClient } from '../../api/auth';
+import { ADMIN_PATH, isAdmin, logout, useSession } from '../../api/auth';
 import { cn } from '../../lib/format';
 import { useFocusTrap } from '../../lib/hooks';
 import { nextTheme, readStoredTheme, setTheme, THEME_LABELS } from '../../lib/theme';
@@ -12,7 +12,7 @@ import { navGroupsFor } from './nav';
 
 interface Command {
   id: string;
-  group: 'Ir a' | 'Acciones' | 'Negocios';
+  group: 'Ir a' | 'Acciones';
   label: string;
   hint?: string;
   icon: LucideIcon;
@@ -53,9 +53,6 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const session = useSession();
   const admin = isAdmin(session.data, session.error);
-  const strictAdmin = session.data?.usuario.rol === 'admin';
-  const clients = useClients(strictAdmin);
-  const setActive = useSetActiveClient();
   const [query, setQuery] = useState('');
   const [active, setActiveIndex] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
@@ -99,29 +96,17 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         },
       });
     }
-    const negocios: Command[] = strictAdmin
-      ? [
-          { id: 'n-panel', group: 'Negocios', label: 'Panel de negocios', icon: Building2, run: go('/clientes') },
-          ...(clients.data?.clientes ?? [])
-            .filter((c) => c.estado === 'activo')
-            .map((c) => ({
-              id: `n-${c.id}`,
-              group: 'Negocios' as const,
-              label: `Entrar a ${c.nombre}`,
-              icon: Building2,
-              run: () => {
-                onClose();
-                setActive.mutate(c.id, { onSuccess: () => navigate('/') });
-              },
-            })),
-        ]
-      : [];
-    return [...nav, ...actions, ...negocios];
-  }, [admin, strictAdmin, clients.data, session.data, navigate, onClose, setActive]);
+    // Panel de un negocio: sin lista de negocios ni cambio de negocio. El administrador de la
+    // plataforma (que lo está viendo como) solo tiene el atajo de vuelta a Administración.
+    if (session.data?.usuario.rol === 'admin') {
+      actions.push({ id: 'a-admin', group: 'Acciones', label: 'Volver a Administración', icon: ArrowLeftRight, run: go(ADMIN_PATH) });
+    }
+    return [...nav, ...actions];
+  }, [admin, session.data, navigate, onClose]);
 
   const q = normalize(query);
   const results = q ? commands.filter((c) => normalize(`${c.label} ${c.hint ?? ''}`).includes(q)) : commands;
-  const groups = (['Ir a', 'Acciones', 'Negocios'] as const)
+  const groups = (['Ir a', 'Acciones'] as const)
     .map((g) => ({ label: g, items: results.filter((c) => c.group === g) }))
     .filter((g) => g.items.length > 0);
   const flat = groups.flatMap((g) => g.items);

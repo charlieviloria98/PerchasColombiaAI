@@ -29,7 +29,7 @@ export const AVISO_RESPALDOS = {
 };
 
 export const AVISO_PRIVACIDAD_PIE =
-  'REDXORIA no recoge datos de los compradores de su negocio; solo guarda el correo y el nombre de quienes tienen acceso. Los datos de cada negocio se guardan por separado, en servidores fuera de Colombia, y el administrador de la plataforma puede verlos. Tratamiento de datos conforme a la Ley 1581 de 2012.';
+  'REDXORIA no recoge datos de los compradores de su negocio; solo guarda el correo y el nombre de quienes tienen acceso. Los datos de cada negocio se guardan por separado, en servidores fuera de Colombia, y los administradores de la plataforma pueden verlos para darle soporte (cada ingreso queda registrado; no pueden leer sus claves). Tratamiento de datos conforme a la Ley 1581 de 2012.';
 
 export const AVISO_DRIVE =
   'No suba a la carpeta de contenido datos de sus compradores (nombres, teléfonos, cédulas, direcciones, chats). Evite fotos de personas sin su autorización.';

@@ -19,7 +19,6 @@ import {
   Plug,
   TrendingUp,
   Clock,
-  Building2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -35,7 +34,10 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** Mapa de navegación (DISENO.md sección 8). */
+/**
+ * Mapa de navegación del panel de un negocio (DISENO.md sección 8). La administración de la
+ * plataforma (negocios, administradores, login con Google) vive aparte, en `/admin` (AdminShell).
+ */
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Hoy',
@@ -76,10 +78,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Respaldos', path: '/respaldos', icon: DatabaseBackup, adminOnly: true },
       { label: 'Configuración', path: '/configuracion', icon: Settings },
     ],
-  },
-  {
-    label: 'Administración',
-    items: [{ label: 'Panel de negocios', path: '/clientes', icon: Building2, adminOnly: true }],
   },
 ];
 

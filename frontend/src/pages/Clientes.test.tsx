@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
+import { markViewingAs } from '../api/auth';
 import type { ClientesResponse, Sesion } from '../api/auth';
 import { navGroupsFor } from '../components/layout/nav';
 import { AppShell } from '../components/layout/AppShell';
 import { UserMenu } from '../components/layout/UserMenu';
 import { fail, ok, stubApi } from '../test/api-stub';
 import { mockViewport, renderWithProviders } from '../test/utils';
-import Clientes from './Clientes';
+import Clientes from './Negocios';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.sessionStorage.clear();
+});
 
 const PERCHAS = { id: 1, nombre: 'Perchas Colombia', estado: 'activo' as const, operativo: true };
 
@@ -37,14 +41,20 @@ const LISTA: ClientesResponse = {
 };
 
 describe('Menú según el rol', () => {
-  it('el cliente no ve Conexiones, Respaldos ni Clientes; el admin sí', () => {
+  // Antes el admin tenía «Panel de negocios» (/clientes) en este menú; ahora la administración de la
+  // plataforma vive aparte (/admin) y el menú del panel de un negocio no la muestra a nadie.
+  it('el cliente no ve Conexiones ni Respaldos; el admin sí; nadie ve administración de la plataforma', () => {
     const cliente = navGroupsFor(false).flatMap((g) => g.items.map((i) => i.path));
     expect(cliente).not.toContain('/conexiones');
     expect(cliente).not.toContain('/respaldos');
-    expect(cliente).not.toContain('/clientes');
     expect(cliente).toContain('/aprobaciones');
     const admin = navGroupsFor(true).flatMap((g) => g.items.map((i) => i.path));
-    expect(admin).toEqual(expect.arrayContaining(['/conexiones', '/respaldos', '/clientes']));
+    expect(admin).toEqual(expect.arrayContaining(['/conexiones', '/respaldos']));
+    for (const paths of [cliente, admin]) {
+      expect(paths).not.toContain('/clientes');
+      expect(paths).not.toContain('/admin');
+    }
+    expect(navGroupsFor(true).map((g) => g.label)).not.toContain('Administración');
   });
 });
 
@@ -255,8 +265,11 @@ describe('Armazón del panel con sesión', () => {
     expect(screen.queryByText('Claves secretas')).not.toBeInTheDocument();
   });
 
-  it('el administrador ve qué cliente está mirando', async () => {
+  // El admin solo ve el panel de un negocio si lo eligió («Entrar como administrador»): sin esa
+  // elección aterriza en /admin (ver AdminShell.test.tsx).
+  it('el administrador que entró como administrador ve qué negocio está mirando', async () => {
     mockViewport(true);
+    markViewingAs(PERCHAS.id);
     stubApi({ 'GET /api/auth/me': ok(sesion('admin')) });
     renderWithProviders(
       <Routes>
@@ -266,6 +279,7 @@ describe('Armazón del panel con sesión', () => {
       </Routes>,
     );
     expect(await screen.findByText('Viendo como')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver a Administración' })).toHaveAttribute('href', '/admin');
     expect(screen.getByText('Contenido del panel')).toBeInTheDocument();
   });
 

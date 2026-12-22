@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeftRight, Building2, Hourglass, LockKeyhole, Mail, PauseCircle } from 'lucide-react';
-import { logout, suspensionReason } from '../../api/auth';
+import { ADMIN_PATH, logout, suspensionReason } from '../../api/auth';
 import type { Sesion } from '../../api/auth';
 import { cn } from '../../lib/format';
 import { Button } from '../ui/Button';
@@ -49,10 +49,10 @@ export function NoClientPanel({ session }: { session: Sesion }) {
   if (admin && client === null) {
     return (
       <Block icon={<Building2 size={32} strokeWidth={1.75} aria-hidden="true" />} title="Elija un negocio">
-        <p>Para ver un panel, abra el Panel de negocios y pulse «Entrar al panel» en el negocio que quiere revisar.</p>
+        <p>Para ver un panel, vaya a Administración y pulse «Entrar como administrador» en el negocio que quiere revisar.</p>
         <p>
-          <Link to="/clientes" className={LINK}>
-            Ir al Panel de negocios
+          <Link to={ADMIN_PATH} className={LINK}>
+            Ir a Administración
           </Link>
         </p>
       </Block>
@@ -66,9 +66,9 @@ export function NoClientPanel({ session }: { session: Sesion }) {
       </p>
       {admin ? (
         <p>
-          <Link to="/clientes" className={LINK}>
+          <Link to={ADMIN_PATH} className={LINK}>
             <ArrowLeftRight size={16} aria-hidden="true" />
-            Volver al Panel de negocios
+            Volver a Administración
           </Link>
         </p>
       ) : (
@@ -95,9 +95,9 @@ export function CuentaSuspendida({ session }: { session: Sesion }) {
       {motivo ? <p className="note text-left">Motivo: {motivo}</p> : null}
       <div className="flex flex-col items-center gap-2 pt-2 sm:flex-row sm:justify-center">
         {admin ? (
-          <Link to="/clientes" className={LINK}>
+          <Link to={ADMIN_PATH} className={LINK}>
             <ArrowLeftRight size={16} aria-hidden="true" />
-            Volver al Panel de negocios
+            Volver a Administración
           </Link>
         ) : (
           <>
@@ -128,7 +128,7 @@ export function AdminOnlyPanel() {
   );
 }
 
-/** Franja discreta para el administrador: qué panel está viendo y cómo cambiarlo. */
+/** Franja para el administrador de la plataforma: qué negocio está viendo y cómo volver a Administración. */
 export function ViewingAsBar({ session }: { session: Sesion }) {
   const client = session.cliente_activo;
   if (session.usuario.rol !== 'admin' || !client) return null;
@@ -139,9 +139,9 @@ export function ViewingAsBar({ session }: { session: Sesion }) {
         <span className="eyebrow text-brand-fg">Viendo como</span>
         <span className="truncate font-semibold text-ink">{client.nombre}</span>
       </p>
-      <Link to="/clientes" className="inline-flex min-h-touch items-center gap-1.5 font-semibold text-ink-2 hover:text-ink">
+      <Link to={ADMIN_PATH} className="inline-flex min-h-touch items-center gap-1.5 font-semibold text-ink-2 hover:text-ink">
         <ArrowLeftRight size={15} aria-hidden="true" />
-        Cambiar de negocio
+        Volver a Administración
       </Link>
     </div>
   );

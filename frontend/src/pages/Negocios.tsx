@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CircleCheck, CirclePause, Hourglass, LogIn, Plus, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { CLIENTS_KEY, MOTIVO_MAX, adminApi, supportsSuspensionReason, useClients, useSession, useSetActiveClient } from '../api/auth';
+import { CLIENTS_KEY, MOTIVO_MAX, adminApi, markViewingAs, supportsSuspensionReason, useClients, useSession, useSetActiveClient } from '../api/auth';
 import type { ClienteAdmin, UsuarioAdmin } from '../api/auth';
 import { userMessage } from '../api/client';
 import { GoogleLoginSection } from '../components/admin/GoogleLoginSection';
@@ -205,7 +205,7 @@ function AddUserForm({
 }
 
 /** Columnas de la tabla de negocios (escritorio). */
-const COLS = 'xl:grid xl:grid-cols-[minmax(0,1fr)_9rem_9.5rem_7.5rem_23rem] xl:items-center xl:gap-4';
+const COLS = 'xl:grid xl:grid-cols-[minmax(0,1fr)_9rem_9.5rem_7.5rem_26rem] xl:items-center xl:gap-4';
 
 function TableHead() {
   return (
@@ -292,11 +292,12 @@ function ClientRow({
 }
 
 /**
- * Panel de negocios (solo administrador; docs/DISENO-REDXORIA.md 8.3). Cada negocio tiene sus
- * correos autorizados, que entran con «Continuar con Google». «Entrar al panel» cambia el panel
- * que se está viendo. «Nuevo negocio» abre un panel lateral con el formulario.
+ * Negocios de la plataforma (vista exclusiva del administrador, dentro de AdminShell;
+ * docs/DISENO-REDXORIA.md 8.3). Cada negocio tiene sus correos autorizados, que entran con
+ * «Continuar con Google». «Entrar como administrador» abre su panel en modo «Viendo como».
+ * «Nuevo negocio» abre un panel lateral con el formulario.
  */
-export default function Clientes() {
+export default function Negocios() {
   const query = useClients();
   const session = useSession();
   const setActive = useSetActiveClient();
@@ -398,7 +399,10 @@ export default function Clientes() {
 
   const enter = (client: ClienteAdmin) => {
     setActive.mutate(client.id, {
-      onSuccess: () => navigate('/'),
+      onSuccess: () => {
+        markViewingAs(client.id);
+        navigate('/');
+      },
       onError: fail,
     });
   };
@@ -474,7 +478,6 @@ export default function Clientes() {
               ) : (
                 <ul>
                   {data.clientes.map((client) => {
-                    const viewing = client.id === activeId;
                     const suspended = client.estado === 'suspendido';
                     const actions = suspended ? (
                       <>
@@ -509,13 +512,13 @@ export default function Clientes() {
                           Suspender acceso
                         </Button>
                         <Button
-                          variant={viewing ? 'secondary' : 'primary'}
                           icon={<LogIn size={16} aria-hidden="true" />}
                           loading={setActive.isPending && setActive.variables === client.id}
                           loadingLabel="Entrando…"
-                          onClick={() => (viewing ? navigate('/') : enter(client))}
+                          aria-label={`Entrar como administrador a ${client.nombre}`}
+                          onClick={() => enter(client)}
                         >
-                          {viewing ? 'Ver su panel' : 'Entrar al panel'}
+                          Entrar como administrador
                         </Button>
                       </>
                     );

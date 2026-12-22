@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Check, ChevronsUpDown, Eye, LogOut, Monitor, Moon, Sun } from 'lucide-react';
-import { logout, useSession } from '../../api/auth';
+import { ArrowLeftRight, Check, ChevronsUpDown, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ADMIN_PATH, logout, useSession } from '../../api/auth';
 import type { Sesion } from '../../api/auth';
 import { cn } from '../../lib/format';
 import { readStoredTheme, setTheme, THEME_LABELS, THEME_ORDER } from '../../lib/theme';
@@ -21,8 +21,9 @@ const ITEM =
 
 /**
  * Esquina superior izquierda con sesión (docs/DISENO-REDXORIA.md 7.1): «REDXORIA» + nombre de la
- * empresa activa. Abre un menú (role="menu") con la persona, «Administración → Panel de negocios»
- * (solo si `rol === 'admin'`), el tema y «Cerrar sesión». Flechas, Inicio/Fin, Esc y clic fuera.
+ * empresa activa. Abre un menú (role="menu") con la persona, el tema y «Cerrar sesión». Es el panel
+ * de un negocio: no cambia de negocio ni muestra administración; al administrador de la plataforma
+ * (que lo está viendo como) solo le ofrece «Volver a Administración». Flechas, Inicio/Fin, Esc y clic fuera.
  */
 export function WorkspaceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const session = useSession();
@@ -122,7 +123,7 @@ export function WorkspaceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="wordmark text-[0.6875rem] leading-4 text-ink-muted">REDXORIA</span>
           <span className={cn('truncate text-base font-bold leading-5', company ? 'text-ink' : 'text-ink-2')}>
-            {company ?? (admin ? 'Elija un negocio' : 'Sin negocio')}
+            {company ?? 'Sin negocio'}
           </span>
         </span>
         <ChevronsUpDown size={16} aria-hidden="true" className="shrink-0 text-ink-muted group-hover:text-ink-2" />
@@ -144,12 +145,9 @@ export function WorkspaceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           </div>
 
           {admin ? (
-            <div role="group" aria-labelledby={`${menuId}-admin`} className="border-t border-line pt-1.5">
-              <p id={`${menuId}-admin`} className="eyebrow px-3 pb-1 pt-1.5" role="presentation">
-                Administración
-              </p>
+            <div className="border-t border-line pt-1.5" role="presentation">
               <Link
-                to="/clientes"
+                to={ADMIN_PATH}
                 role="menuitem"
                 tabIndex={-1}
                 onClick={() => {
@@ -158,17 +156,9 @@ export function WorkspaceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
                 }}
                 className={ITEM}
               >
-                <Building2 size={18} aria-hidden="true" />
-                Panel de negocios
+                <ArrowLeftRight size={18} aria-hidden="true" />
+                Volver a Administración
               </Link>
-              {company ? (
-                <p className="flex min-h-touch items-center gap-3 px-3 text-small text-ink-2" role="presentation">
-                  <Eye size={18} aria-hidden="true" className="shrink-0 text-ink-muted" />
-                  <span className="min-w-0 truncate">
-                    Viendo como: <span className="font-semibold text-ink">{company}</span>
-                  </span>
-                </p>
-              ) : null}
             </div>
           ) : null}
 

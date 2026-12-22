@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { NETWORK_LABELS } from '../../api/types';
 import { summarizeRealMode, useRealMode } from '../../api/realMode';
@@ -9,7 +9,7 @@ import { useFocusTrap, useMediaQuery } from '../../lib/hooks';
 import { IconButton } from '../ui/Button';
 import { AVISO_PRIVACIDAD_PIE, RUTA_PRIVACIDAD } from '../../legal/avisos';
 import { SimulatorRibbon } from '../ui/SimulatorBadge';
-import { isAdmin, useSession } from '../../api/auth';
+import { ADMIN_PATH, isAdmin, isViewingAs, useSession } from '../../api/auth';
 import { AdminOnlyPanel, CuentaSuspendida, NoClientPanel, ViewingAsBar } from './ClientGate';
 import { CommandPalette, useCommandShortcut } from './CommandPalette';
 import { NAV_GROUPS } from './nav';
@@ -66,7 +66,10 @@ export function AppShell() {
   const simulator =
     operational && (realMode.known ? realMode.simuladas.length > 0 || realMode.reales.length > 0 : settingsSimulator);
   const adminPath = !admin && session.data ? ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p)) : false;
-  const freePath = pathname.startsWith('/clientes') || pathname.startsWith('/privacidad');
+  const freePath = pathname.startsWith('/privacidad');
+  // El administrador de la plataforma aterriza en Administración; solo ve el panel de un negocio
+  // si lo eligió con «Entrar como administrador» (modo «Viendo como»).
+  const toAdmin = admin && !!session.data && !isViewingAs(session.data) && !freePath;
   const suspended = session.data?.cliente_activo?.estado === 'suspendido';
   const [paletteOpen, setPaletteOpen] = useState(false);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
@@ -93,6 +96,8 @@ export function AppShell() {
   useEffect(() => {
     if (isDesktop) setDrawerOpen(false);
   }, [isDesktop]);
+
+  if (toAdmin) return <Navigate to={ADMIN_PATH} replace />;
 
   return (
     <div className="min-h-screen bg-bg">

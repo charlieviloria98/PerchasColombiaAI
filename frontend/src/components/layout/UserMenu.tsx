@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Building2, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { logout, useSession } from '../../api/auth';
 import type { Sesion } from '../../api/auth';
 import { cn } from '../../lib/format';
@@ -90,18 +89,6 @@ export function UserMenu() {
             ) : null}
           </div>
           <ul className="pt-1">
-            {data.usuario.rol === 'admin' ? (
-              <li>
-                <Link
-                  to="/clientes"
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center gap-3 rounded-md px-3 text-base font-medium text-ink-2 hover:bg-overlay-hover hover:text-ink"
-                >
-                  <Building2 size={18} aria-hidden="true" />
-                  Panel de negocios
-                </Link>
-              </li>
-            ) : null}
             <li className="sm:hidden">
               <button
                 type="button"

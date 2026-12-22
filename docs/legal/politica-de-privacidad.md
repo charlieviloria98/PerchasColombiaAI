@@ -2,6 +2,7 @@
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse. No es asesoría legal.**
 > **Última actualización: 21 de diciembre de 2026.**
+> Versión 0.10 (borrador) — 2026-12-21. Cambios frente a la 0.9: se aclara que hay un **superadministrador** y puede haber otros **administradores** de la plataforma (ya no «administrador único»); qué ven y hacen sobre cada negocio y que no pueden leer las claves; quién guarda el ID y el secreto del cliente OAuth de Google (la plataforma, no cada negocio); el **acceso de emergencia** y su registro; y el modo «Viendo como».
 > Versión 0.9 (borrador) — 2026-12-21. Cambios frente a la 0.8: el software pasa de llamarse «Perchas Colombia AI» a **REDXORIA**; se publica en la web (panel en Vercel, motor y datos en Railway, fuera de Colombia); un administrador único crea negocios clientes y cada negocio tiene usuarios que entran con Google; se agregan encargados de tratamiento y transferencia internacional (Vercel, Railway, Google, Anthropic, Composio, ScrapeCreators, Meta), roles, cookies, conservación, borrado de un negocio y derechos del titular. Versiones anteriores: 0.8 (2026-12-15) a 0.1 (2026-11-26), cuando el software era de uso interno de un solo negocio.
 > Toda referencia normativa lleva «verificar vigencia»: no se pudo consultar la fuente oficial al redactar.
 >
@@ -36,7 +37,7 @@
 
 ## 3. Qué es REDXORIA y qué cubre esta política
 
-**REDXORIA** es un software por Internet que ayuda a negocios a preparar, aprobar y publicar contenido en redes sociales y a medir resultados, con apoyo de inteligencia artificial. **No es un sitio abierto al público**: nadie puede registrarse solo. Un **administrador único** de la plataforma (hoy, el titular de redxoria@gmail.com) crea **negocios clientes** y registra los correos de las personas de cada negocio que pueden entrar con su cuenta de Google.
+**REDXORIA** es un software por Internet que ayuda a negocios a preparar, aprobar y publicar contenido en redes sociales y a medir resultados, con apoyo de inteligencia artificial. **No es un sitio abierto al público**: nadie puede registrarse solo. El **superadministrador** de la plataforma (hoy, el titular de redxoria@gmail.com) y los otros **administradores** que él autorice (la pantalla «Negocios» permite agregarlos y quitarlos, con código de confirmación) crean **negocios clientes** y registran los correos de las personas de cada negocio que pueden entrar con su cuenta de Google.
 
 **Por diseño, REDXORIA no recoge datos de los compradores de los negocios**: no tiene formularios para compradores, no guarda teléfonos, cédulas, direcciones ni historiales de compra, y no recibe mensajes de compradores. Los negocios tienen prohibido subir esos datos.
 
@@ -44,7 +45,7 @@
 
 | Rol | Qué puede hacer | Qué datos suyos se tratan |
 |---|---|---|
-| Administrador de la plataforma | Crear, suspender y borrar negocios clientes; registrar y borrar usuarios; entrar al panel de cada negocio para configurar, dar soporte y supervisar | Correo, nombre, identificador de Google, último acceso y su actividad en el registro de auditoría |
+| Administrador de la plataforma (el superadministrador y los demás administradores que él agregue) | Crear, suspender y borrar negocios clientes; registrar y borrar usuarios; entrar al panel de cada negocio («Viendo como») para configurar, dar soporte y supervisar. Solo el superadministrador guarda o cambia el ID y el secreto de Google de la plataforma | Correo, nombre, identificador de Google, último acceso y su actividad en el registro de auditoría |
 | Usuario de un negocio cliente | Ver y manejar solo la información de su negocio, según lo que su negocio le permita | Correo, nombre, negocio, identificador de Google, último acceso y su actividad en el registro de auditoría |
 
 Además, con la función **«Fuentes autorizadas»**, el software trata algunos datos de **terceros que no son usuarios**: personas o negocios que autorizaron a un negocio cliente a usar las fotos y videos públicos de sus cuentas de Instagram, Facebook o TikTok (secciones 4, 6, 8 y 10).
@@ -106,7 +107,7 @@ Frase obligatoria: «El uso que REDXORIA hace de la información recibida de las
 
 ## 4B. Cuentas de acceso, inicio de sesión con Google y cookies
 
-**Quién puede entrar.** Solo las personas cuyo correo registró el administrador de la plataforma. El administrador registra cada correo, le asigna un rol y, si es usuario de un negocio, el negocio al que pertenece. No hay registro libre ni contraseñas: la persona pulsa «Continuar con Google» y entra con su cuenta de Google. El administrador es único y se identifica con redxoria@gmail.com.
+**Quién puede entrar.** Solo las personas cuyo correo registró el administrador de la plataforma. El administrador registra cada correo, le asigna un rol y, si es usuario de un negocio, el negocio al que pertenece. No hay registro libre ni contraseñas: la persona pulsa «Continuar con Google» y entra con su cuenta de Google. El superadministrador se identifica con redxoria@gmail.com y puede registrar a otros administradores de la plataforma; hay además un acceso de emergencia (sección 4C).
 
 **Qué recibe REDXORIA de Google al iniciar sesión.** Google entrega un comprobante de identidad con: un identificador de la cuenta (`sub`), el correo, si Google verificó ese correo y el nombre. REDXORIA **no** accede a Gmail, Drive, Calendar, contactos ni archivos en este paso. El comprobante se revisa en memoria y **no se guarda**; los permisos que Google entrega en el inicio de sesión se descartan.
 
@@ -143,7 +144,11 @@ Como son estrictamente necesarias, no se pide una casilla aparte para ellas, per
 - **La aplicación de Google de REDXORIA.** Al conectar su Drive, el negocio da permiso en Google a la aplicación REDXORIA (alcances y compromisos de la sección 4A). [PENDIENTE: mientras la aplicación no esté **verificada por Google**, solo pueden usarla cuentas registradas como de prueba; ver la lista de requisitos previos.]
 - **La cuenta de REDXORIA en Anthropic (Claude).** Salvo que el negocio registre su propia clave, los textos de ese negocio que se envían a la IA (sección 4A) viajan con la cuenta y la clave de REDXORIA.
 
-**Acceso del administrador.** El administrador puede entrar al panel de cada negocio cliente y ver y gestionar su información (contenido, canciones, textos, publicaciones, métricas y estado de las conexiones), para configurar el servicio, dar soporte y supervisarlo. No ve las claves guardadas. Cada ingreso queda en el registro de auditoría. El personal técnico de Railway y de Vercel puede tener acceso a la infraestructura según sus propias condiciones (sección 7).
+**Acceso de los administradores.** Los administradores de la plataforma (el superadministrador y los que él agregue) ven la lista de negocios y de sus personas (nombre del negocio, correos, nombres, estado y último acceso) y pueden entrar al panel de cada negocio cliente («Viendo como») para ver y gestionar su información (contenido, canciones, textos, publicaciones, métricas y estado de las conexiones), para configurar el servicio, dar soporte y supervisarlo. Pueden reemplazar o borrar las conexiones y claves de un negocio, pero **no pueden leerlas**: la pantalla nunca las muestra. Cada ingreso queda en el registro de auditoría. El negocio debe saber que sus datos son visibles para ese personal de soporte (el aviso del pie del panel lo dice). El personal técnico de Railway y de Vercel puede tener acceso a la infraestructura según sus propias condiciones (sección 7).
+
+**ID y secreto del cliente OAuth de Google (de la plataforma).** Para que las personas entren con «Continuar con Google» y para que cada negocio conecte su Drive y su Calendar, REDXORIA usa **una sola aplicación de Google** con un ID y un secreto de cliente. Son de **REDXORIA, no de cada negocio**: los guarda únicamente el **superadministrador**, desde la pantalla «Negocios» (sección «Inicio de sesión con Google»), con código de confirmación. Se guardan cifrados en el servidor (Railway), no se vuelven a mostrar, no se envían a negocios, a la IA ni a otros proveedores, y solo el superadministrador entrando con su cuenta de Google puede cambiarlos o borrarlos. No son datos personales, pero sí un secreto de seguridad: quien los tuviera podría hacerse pasar por la aplicación REDXORIA ante Google.
+
+**Acceso de emergencia.** Existe un acceso de emergencia sin Google, solo para el **primer arranque** o cuando no se puede entrar con Google: quien tiene acceso a la consola del servidor (Railway) lee un token de un solo uso que caduca a los pocos minutos y abre una sesión de administrador. Esa sesión puede guardar el ID y el secreto de Google **solo una vez, mientras todavía no haya ninguno guardado**; después, solo el superadministrador con su cuenta de Google puede cambiarlos. Cada acceso de emergencia queda en el registro de auditoría (evento `auth.acceso_emergencia`, sin correo, con el origen «acceso-local»); si no se puede escribir en la auditoría, el acceso se permite igual y queda en el registro técnico. Quien controle la cuenta de Railway puede usarlo, por lo que esa cuenta debe estar protegida (sección 9).
 
 **Suspensión.** Si el administrador suspende a un negocio, sus personas ya no pueden entrar y se cierran sus sesiones, pero sus datos y conexiones se conservan para poder reactivarlo.
 
@@ -269,6 +274,7 @@ El software conserva el registro de que la cuenta fue autorizada y luego quitada
 - El inicio de sesión usa protecciones del estándar de Google (OpenID Connect con PKCE, `state` y `nonce` de un solo uso). Los comprobantes y permisos que entrega Google no se guardan ni se escriben en los registros.
 - Las sesiones se cierran solas tras 8 horas sin uso o 24 horas en total. Suspender a un negocio cierra sus sesiones.
 - Las claves se guardan en un archivo cifrado por negocio con una clave maestra que Railway guarda como variable secreta; no están en el código.
+- El token del acceso de emergencia y el ID y el secreto de Google de la plataforma son los secretos más sensibles: el primero se lee solo desde la consola de Railway y caduca en minutos; el segundo está cifrado y no se muestra. Proteger la cuenta de Railway protege ambos.
 - Los códigos de confirmación de un solo uso aparecen en los registros de Railway: quien pueda leerlos puede confirmar acciones. Por eso solo el administrador debe tener acceso a la cuenta de Railway, con verificación en dos pasos, y lo mismo a la de Vercel y a la cuenta de Google del administrador.
 - Cada negocio tiene su propia carpeta de datos, sus propios respaldos y sus propias claves. Los usuarios de un negocio solo pueden ver su negocio.
 - Borrar un negocio cliente solo lo puede hacer el administrador, con el negocio suspendido, escribiendo su nombre exacto y un código de confirmación. Si el borrado falla a mitad, el negocio sigue suspendido y se puede reintentar.

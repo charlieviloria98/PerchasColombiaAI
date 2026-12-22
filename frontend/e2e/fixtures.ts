@@ -35,7 +35,7 @@ export const PANTALLAS = [
   { id: 'configuracion', ruta: '/configuracion' },
   { id: 'presupuesto', ruta: '/configuracion/presupuesto' },
   { id: 'privacidad', ruta: '/privacidad' },
-  { id: 'clientes', ruta: '/clientes' },
+  { id: 'negocios', ruta: '/admin' },
 ] as const;
 
 export interface Observador {
@@ -126,7 +126,26 @@ export async function llamarApi<T = unknown>(
   );
 }
 
+const CLAVE_VIENDO_COMO = 'redxoria.viendo-como';
+
+/**
+ * Como el administrador, marca en esta pestaña que ve el panel del negocio ``id`` (lo que hace
+ * «Entrar como administrador»). Sin la marca, las rutas del panel rebotan a /admin.
+ */
+export async function entrarComoAdministrador(page: Page, id: number): Promise<void> {
+  await page.evaluate(([clave, valor]) => window.sessionStorage.setItem(clave!, valor!), [CLAVE_VIENDO_COMO, String(id)]);
+}
+
 export const test = base.extend({
+  // La sesión e2e es de administrador: siembra la marca del negocio activo (Perchas, id 1) salvo
+  // que ya exista, y la quita en /admin para probar esa pantalla sin ella.
+  context: async ({ context }, entregar) => {
+    await context.addInitScript((clave) => {
+      if (window.location.pathname.startsWith('/admin')) window.sessionStorage.removeItem(clave);
+      else if (window.sessionStorage.getItem(clave) === null) window.sessionStorage.setItem(clave, '1');
+    }, CLAVE_VIENDO_COMO);
+    await entregar(context);
+  },
   // eslint-disable-next-line no-empty-pattern
   baseURL: async ({}, entregar) => {
     await entregar(`http://127.0.0.1:${leerEstado().port}`);

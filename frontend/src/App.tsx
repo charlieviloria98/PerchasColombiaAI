@@ -1,7 +1,8 @@
 import { Suspense, lazy, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { isUnauthorized, subscribeAuth } from './api/client';
+import { AdminShell } from './components/layout/AdminShell';
 import { AppShell } from './components/layout/AppShell';
 import { UnauthorizedScreen } from './components/layout/UnauthorizedScreen';
 import { SkeletonRows } from './components/ui/Skeleton';
@@ -28,7 +29,7 @@ const FuentesAutorizadas = lazy(() => import('./pages/FuentesAutorizadas'));
 const Notificaciones = lazy(() => import('./pages/Notificaciones'));
 const Respaldos = lazy(() => import('./pages/Respaldos'));
 const Privacidad = lazy(() => import('./pages/Privacidad'));
-const Clientes = lazy(() => import('./pages/Clientes'));
+const Negocios = lazy(() => import('./pages/Negocios'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -46,6 +47,12 @@ export default function App() {
 
   return (
     <Routes>
+      {/* Vista exclusiva del administrador de la plataforma: su propio armazón, sin el panel de un negocio. */}
+      <Route path="admin" element={<AdminShell />}>
+        <Route index element={<Lazy><Negocios /></Lazy>} />
+      </Route>
+      {/* Dirección anterior del «Panel de negocios». */}
+      <Route path="clientes" element={<Navigate to="/admin" replace />} />
       <Route element={<AppShell />}>
         <Route index element={<Dashboard />} />
         <Route path="calendario" element={<Lazy><Calendario /></Lazy>} />
@@ -67,7 +74,6 @@ export default function App() {
         <Route path="notificaciones" element={<Lazy><Notificaciones /></Lazy>} />
         <Route path="respaldos" element={<Lazy><Respaldos /></Lazy>} />
         <Route path="privacidad" element={<Lazy><Privacidad /></Lazy>} />
-        <Route path="clientes" element={<Lazy><Clientes /></Lazy>} />
         <Route path="configuracion/*" element={<Lazy><Configuracion /></Lazy>} />
         <Route path="*" element={<Lazy><NotFound /></Lazy>} />
       </Route>

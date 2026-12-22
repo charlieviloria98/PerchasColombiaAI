@@ -48,7 +48,7 @@ function CopyRow({ label, uri }: { label: string; uri: string }) {
 }
 
 /**
- * Panel de negocios (solo administrador de REDXORIA): el ID y el secreto del cliente OAuth de Google
+ * Administración (`/admin`, solo administrador de REDXORIA): el ID y el secreto del cliente OAuth de Google
  * son de toda la plataforma (el inicio de sesión de todos y la conexión de Drive de cada negocio).
  * El secreto nunca se muestra ni se guarda en la caché del navegador.
  */

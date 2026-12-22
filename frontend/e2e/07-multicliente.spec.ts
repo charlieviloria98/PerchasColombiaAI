@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { codigosDeConsola, esperarPantalla, expect, llamarApi, nuevoCodigo, observar, test } from './fixtures';
+import { codigosDeConsola, entrarComoAdministrador, esperarPantalla, expect, llamarApi, nuevoCodigo, observar, test } from './fixtures';
 
 /**
  * Etapa 2: un cliente nuevo tiene su propia instancia y su propia base. El administrador lo
@@ -24,6 +24,7 @@ test('el panel de un cliente nuevo es independiente del de Perchas', async ({ pa
   try {
     const cambio = await llamarApi(page, 'POST', '/api/auth/cliente-activo', { cliente_id: creado.datos.id });
     expect(cambio.status).toBe(200);
+    await entrarComoAdministrador(page, creado.datos.id);
 
     // Cambia un ajuste SOLO en la tienda. El código se pide a la plataforma (uno solo para todas
     // las instancias) y lo valida la instancia de la tienda.
@@ -51,6 +52,7 @@ test('el panel de un cliente nuevo es independiente del de Perchas', async ({ pa
     expect(JSON.stringify(tienda.datos)).toContain('07:30');
   } finally {
     await llamarApi(page, 'POST', '/api/auth/cliente-activo', { cliente_id: 1 });
+    await entrarComoAdministrador(page, 1);
   }
 
   const perchas = await llamarApi(page, 'GET', '/api/settings');
@@ -60,7 +62,7 @@ test('el panel de un cliente nuevo es independiente del de Perchas', async ({ pa
 });
 
 /**
- * Borrar un cliente desde la pantalla Clientes: hay que suspenderlo, escribir su nombre y dar el
+ * Borrar un cliente desde la pantalla Negocios (/admin): hay que suspenderlo, escribir su nombre y dar el
  * código de confirmación. Después desaparece de la lista y su panel ya no existe.
  */
 test('el administrador borra un cliente suspendido con todos sus datos', async ({ page }) => {
@@ -75,7 +77,7 @@ test('el administrador borra un cliente suspendido con todos sus datos', async (
   expect((await llamarApi(page, 'GET', '/api/settings')).status).toBe(200);
   expect((await llamarApi(page, 'POST', '/api/auth/cliente-activo', { cliente_id: 1 })).status).toBe(200);
 
-  await page.goto('/clientes');
+  await page.goto('/admin');
   await esperarPantalla(page);
   const tarjeta = page.locator('li', { has: page.getByRole('heading', { name: nombre }) });
   await expect(tarjeta.getByRole('button', { name: 'Borrar cliente' })).toHaveCount(0);

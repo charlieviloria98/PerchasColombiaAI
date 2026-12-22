@@ -22,7 +22,7 @@ const STATE_TEXT: Record<GoogleState, { label: string; tone: 'ok' | 'warn' | 'of
   requiere_reconexion: { label: 'Hay que volver a conectar', tone: 'warn' },
 };
 
-/** El ID y el secreto de Google son de toda la plataforma: se guardan en el Panel de negocios (solo administrador). */
+/** El ID y el secreto de Google son de toda la plataforma: se guardan en Administración (`/admin`, solo administrador). */
 const NOT_CONFIGURED_TEXT = 'El administrador de REDXORIA aún no configuró el inicio de sesión con Google.';
 
 const FEATURE_LABELS: Record<string, string> = {

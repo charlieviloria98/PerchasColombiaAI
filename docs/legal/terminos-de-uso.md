@@ -1,12 +1,13 @@
 # Términos y condiciones de uso de REDXORIA
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse. No es asesoría legal.**
+> Versión 0.2 (borrador) — 2026-12-21. Cambios frente a la 0.1: hay un superadministrador y puede haber otros administradores (§1 y §3); el administrador no puede leer las claves pero sí reemplazarlas; el ID y el secreto de Google son de la plataforma (§3 y §4); acceso de emergencia (§3).
 > Versión 0.1 (borrador) — 2026-12-21. Reemplaza a `terminos-de-uso-interno.md` (v0.6, «Condiciones de uso interno de Perchas Colombia AI»), que era solo para uso interno de un negocio. Este documento es para el administrador de la plataforma, los **negocios clientes** y las **personas que usan** el software en nombre de un negocio. Referencias normativas: verificar vigencia.
 > [PENDIENTE: el abogado debe revisar todo el documento, en especial las secciones 3, 8, 9, 10, 12 y 13, y redactar además el contrato comercial con cada negocio (precio, duración, pagos, terminación).]
 
 ## 1. Aceptación y quién es quién
 - **REDXORIA** es el software y el servicio por Internet descrito en la sección 2. Lo presta [PENDIENTE: razón social o nombre completo del titular, NIT y dirección], en adelante «REDXORIA».
-- **Administrador:** la persona de REDXORIA que gestiona la plataforma (hoy, redxoria@gmail.com). Es único.
+- **Administrador:** la persona de REDXORIA que gestiona la plataforma. El **superadministrador** (hoy, redxoria@gmail.com) puede autorizar a otros administradores.
 - **Negocio cliente:** el negocio al que el administrador da acceso y que contrata o recibe el servicio.
 - **Usuario:** la persona de un negocio cliente a la que se le registró un correo para entrar.
 - Al pulsar «Acepto» en la pantalla de inicio de sesión y entrar con Google, usted acepta estos términos y la política de privacidad. Si entra en nombre de un negocio, declara que tiene autoridad para obligarlo. La aceptación (versión y fecha) queda registrada.
@@ -20,7 +21,9 @@ Una herramienta que ayuda a un negocio a preparar, programar, aprobar y publicar
 
 ## 3. Cuentas, roles y acceso
 - Cada usuario entra con su cuenta de Google; no se comparten cuentas, equipos ni claves.
-- **Administrador:** crea, suspende y borra negocios clientes y usuarios, y puede entrar al panel de cada negocio para configurarlo, darle soporte y supervisarlo. No ve las claves guardadas. Sus ingresos quedan en la auditoría.
+- **Administrador:** crea, suspende y borra negocios clientes y usuarios, y puede entrar al panel de cada negocio para configurarlo, darle soporte y supervisarlo. Puede ver la información del negocio (contenido, textos, publicaciones, métricas, correos de sus personas) y reemplazar o borrar sus conexiones y claves, pero no puede leer las claves guardadas. Sus ingresos quedan en la auditoría. Al contratar, el negocio acepta ese acceso de soporte.
+- **ID y secreto de Google de la plataforma:** son de REDXORIA y solo el superadministrador los guarda o cambia; ningún negocio los ve ni los configura.
+- **Acceso de emergencia:** para el primer arranque o una falla del inicio con Google, quien controla el servidor puede abrir una sesión de administrador con un token temporal; queda registrado en la auditoría.
 - **Usuarios de un negocio:** ven y manejan solo la información de su negocio.
 - El negocio cliente debe avisar al administrador cuando una de sus personas deje de trabajar allí, para borrar su acceso, y debe haber informado a cada persona sobre el tratamiento de sus datos antes de pedir que se registre.
 - El negocio responde por lo que hagan sus usuarios en su panel.

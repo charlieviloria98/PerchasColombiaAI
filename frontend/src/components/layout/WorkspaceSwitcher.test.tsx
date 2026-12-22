@@ -30,14 +30,15 @@ describe('Esquina «REDXORIA + empresa»', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('el administrador ve «Administración → Panel de negocios»', async () => {
+  // Antes ofrecía «Administración → Panel de negocios»; el panel de un negocio ya no muestra
+  // administración de la plataforma: al admin (viendo como) solo le da la vuelta a /admin.
+  it('el administrador solo ve «Volver a Administración», sin panel de negocios', async () => {
     const user = userEvent.setup();
     stubApi({ 'GET /api/auth/me': ok(sesion('admin')) });
     renderWithProviders(<WorkspaceSwitcher />);
     await user.click(await screen.findByRole('button', { name: /Espacio de trabajo/ }));
-    const menu = screen.getByRole('menu', { name: 'Espacio de trabajo' });
-    expect(menu).toHaveTextContent('Administración');
-    expect(screen.getByRole('menuitem', { name: 'Panel de negocios' })).toHaveAttribute('href', '/clientes');
+    expect(screen.getByRole('menuitem', { name: 'Volver a Administración' })).toHaveAttribute('href', '/admin');
+    expect(screen.queryByRole('menuitem', { name: 'Panel de negocios' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument();
   });
 
@@ -47,7 +48,8 @@ describe('Esquina «REDXORIA + empresa»', () => {
     renderWithProviders(<WorkspaceSwitcher />);
     await user.click(await screen.findByRole('button', { name: /Espacio de trabajo/ }));
     expect(screen.queryByRole('menuitem', { name: 'Panel de negocios' })).toBeNull();
-    expect(screen.queryByText('Administración')).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Volver a Administración' })).toBeNull();
+    expect(screen.queryByText(/Administración/)).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument();
   });
 

@@ -1,7 +1,7 @@
 # Avisos para mostrar en el panel de REDXORIA
 
 > **BORRADOR — requiere revisión de un abogado colombiano antes de publicarse. No es asesoría legal.**
-> Versión 0.7 — 2026-12-21 (REDXORIA sustituye a «Perchas Colombia AI»; el servicio corre en Railway y Vercel, fuera de Colombia; agrega §12 «Pantalla de inicio de sesión» y §13 «Al registrar usuarios»; los textos de §§ 1 a 11 coinciden con `frontend/src/legal/avisos.ts`). Versión 0.6 — 2026-12-15 (música de fondo). Versiones 0.1 a 0.5: ver historial anterior. Textos cortos para que el agente de desarrollo los inserte; trato de usted.
+> Versión 0.8 — 2026-12-21 (pie de privacidad: «los administradores de la plataforma pueden verlos para darle soporte», alineado con la política 0.10 y `AVISO_PRIVACIDAD_PIE`). Versión 0.7 — 2026-12-21 (REDXORIA sustituye a «Perchas Colombia AI»; el servicio corre en Railway y Vercel, fuera de Colombia; agrega §12 «Pantalla de inicio de sesión» y §13 «Al registrar usuarios»; los textos de §§ 1 a 11 coinciden con `frontend/src/legal/avisos.ts`). Versión 0.6 — 2026-12-15 (música de fondo). Versiones 0.1 a 0.5: ver historial anterior. Textos cortos para que el agente de desarrollo los inserte; trato de usted.
 
 ## 1. Al conectar Composio
 **Título:** Antes de conectar Composio
@@ -32,7 +32,7 @@ Al aprobar confirma que el contenido es veraz, que tiene derecho a usar las imá
 El respaldo queda cifrado con su frase de paso. La app no la guarda: si la olvida, no se podrá recuperar. El respaldo **no** incluye claves ni permisos de conexión (Claude, Composio, Google); tras restaurar deberá volver a conectarlos. Tampoco incluye las canciones de la música de fondo: guarde aparte los archivos originales. Guarde el archivo en un lugar seguro.
 
 ## 6. Aviso general de privacidad (pie del panel)
-REDXORIA no recoge datos de los compradores de su negocio; solo guarda el correo y el nombre de quienes tienen acceso. Los datos de cada negocio se guardan por separado, en servidores fuera de Colombia, y el administrador de la plataforma puede verlos. Tratamiento de datos conforme a la Ley 1581 de 2012. [Ver política de privacidad] → [PENDIENTE: URL pública de la política] (términos de uso: [PENDIENTE: URL pública de los términos]).
+REDXORIA no recoge datos de los compradores de su negocio; solo guarda el correo y el nombre de quienes tienen acceso. Los datos de cada negocio se guardan por separado, en servidores fuera de Colombia, y los administradores de la plataforma pueden verlos para darle soporte (cada ingreso queda registrado; no pueden leer sus claves). Tratamiento de datos conforme a la Ley 1581 de 2012. [Ver política de privacidad] → [PENDIENTE: URL pública de la política] (términos de uso: [PENDIENTE: URL pública de los términos]).
 
 Nota para desarrollo: el test de la página Privacidad (`Gestion.test.tsx`) busca un único párrafo con «Ley 1581 de 2012»; ese texto debe quedar solo en este pie y en una viñeta de la sección 2 de la política, no en otro párrafo.
 
