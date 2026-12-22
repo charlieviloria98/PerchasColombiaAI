@@ -7,6 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { CLIENTS_KEY, MOTIVO_MAX, adminApi, supportsSuspensionReason, useClients, useSession, useSetActiveClient } from '../api/auth';
 import type { ClienteAdmin, UsuarioAdmin } from '../api/auth';
 import { userMessage } from '../api/client';
+import { GoogleLoginSection } from '../components/admin/GoogleLoginSection';
 import { Button } from '../components/ui/Button';
 import { useCodeGate } from '../components/ui/CodeGate';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -590,6 +591,11 @@ export default function Clientes() {
           </div>
         )}
       </ResourceView>
+
+      {/* Fuera de la lista: en el primer arranque (acceso de emergencia) debe verse aunque la lista falle. */}
+      <div className="mt-10">
+        <GoogleLoginSection />
+      </div>
 
       <SidePanel
         open={creatingOpen}

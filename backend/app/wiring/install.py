@@ -193,6 +193,7 @@ class Wiring:
         factory = app.state.session_factory
         for module in (oauth_google_api, drive_api, master_document_api, composio_api):
             app.include_router(module.router)
+        app.include_router(oauth_google_api.admin_router)
         app.include_router(confirmation_api.router)
         app.include_router(priority_rules_api.router)
 

@@ -36,23 +36,17 @@ function base(extra: Record<string, Response> = {}) {
 }
 
 describe('Conexiones: Google', () => {
-  it('muestra el aviso legal, el estado y guarda las credenciales sin volver a mostrar el secreto', async () => {
-    const calls = stubApi(base({ 'POST /api/oauth/google/credentials': ok({ configurada: true }) }));
+  it('muestra el aviso legal y el estado; sin credenciales avisa que falta el administrador y no pide el ID ni el secreto', async () => {
+    const calls = stubApi(base());
     renderWithProviders(<Conexiones />);
     expect(await screen.findByText('Conectar Google Drive y Calendar')).toBeInTheDocument();
     expect(await screen.findByText(/Sin configurar/)).toBeInTheDocument();
-    const secret = screen.getByLabelText('Secreto de cliente');
-    expect(secret).toHaveAttribute('type', 'password');
-    const user = userEvent.setup();
-    // validación: campos cortos
-    await user.click(screen.getByRole('button', { name: 'Guardar credenciales' }));
-    expect(await screen.findByText(/ID de cliente completo/)).toBeInTheDocument();
+    expect(screen.getByText('El administrador de REDXORIA aún no configuró el inicio de sesión con Google.')).toBeInTheDocument();
+    // Las credenciales son de la plataforma: se guardan en el Panel de negocios, no aquí.
+    expect(screen.queryByLabelText('Secreto de cliente')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar credenciales' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conectar con Google' })).toBeDisabled();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    await user.type(screen.getByLabelText('ID de cliente'), '1234567890-abc.apps.googleusercontent.com');
-    await user.type(secret, 'FAKE-secreto-de-prueba');
-    await user.click(screen.getByRole('button', { name: 'Guardar credenciales' }));
-    await waitFor(() => expect(calls.find((c) => c.path === '/api/oauth/google/credentials')?.body).toEqual({ client_id: '1234567890-abc.apps.googleusercontent.com', client_secret: 'FAKE-secreto-de-prueba' }));
-    await waitFor(() => expect(screen.getByLabelText('Secreto de cliente')).toHaveValue(''));
   });
 
   it('conecta con /start (con calendario si se pide) y abre la pestaña de Google', async () => {
@@ -70,7 +64,7 @@ describe('Conexiones: Google', () => {
     expect(calls.some((c) => c.path === '/api/oauth/google/start?calendar=true')).toBe(true);
   });
 
-  it('desconecta con confirmación y puede borrar las credenciales', async () => {
+  it('desconecta con confirmación sin borrar las credenciales de la plataforma', async () => {
     const calls = stubApi(base({
       'GET /api/oauth/google/status': ok(GOOGLE_ON),
       'POST /api/oauth/google/disconnect': ok({ desconectada: true, revocada_en_google: true, aviso: null }),
@@ -79,9 +73,9 @@ describe('Conexiones: Google', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Desconectar Google' }));
     const dlg = await screen.findByRole('alertdialog');
-    await user.click(within(dlg).getByLabelText(/también borrar el ID y el secreto/i));
+    expect(within(dlg).queryByLabelText(/también borrar el ID y el secreto/i)).not.toBeInTheDocument();
     await user.click(within(dlg).getByRole('button', { name: 'Desconectar' }));
-    await waitFor(() => expect(calls.find((c) => c.path === '/api/oauth/google/disconnect')?.body).toEqual({ borrar_credenciales: true }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/oauth/google/disconnect')?.body).toEqual({ borrar_credenciales: false }));
   });
 
   it('muestra un mensaje claro si el servicio no existe (404) o falla (500)', async () => {

@@ -165,6 +165,64 @@ describe('Borrar un cliente', () => {
   });
 });
 
+describe('Inicio de sesión con Google (credenciales de la plataforma)', () => {
+  const GOOGLE = {
+    configurada: false,
+    conectada: false,
+    estado: 'sin_configurar',
+    permisos: { drive_lectura: false, drive_archivos: false, calendario: false },
+    calendario_solicitado: false,
+    funciones_no_disponibles: [],
+  };
+
+  it('muestra el estado, las 2 URI de redirección y guarda por la ruta de la plataforma sin conservar el secreto', async () => {
+    const calls = stubApi({
+      'GET /api/admin/clientes': ok(LISTA),
+      'GET /api/auth/me': ok(sesion('admin')),
+      'GET /api/admin/google/status': ok(GOOGLE),
+      'POST /api/admin/google/credentials': ok({ configurada: true }),
+    });
+    renderWithProviders(<Clientes />);
+    expect(await screen.findByRole('heading', { name: 'Inicio de sesión con Google' })).toBeInTheDocument();
+    expect(await screen.findByText(/Sin configurar: falta guardar/)).toBeInTheDocument();
+    const origin = window.location.origin;
+    expect(screen.getByText(`${origin}/api/auth/google/callback`)).toBeInTheDocument();
+    expect(screen.getByText(`${origin}/api/oauth/google/callback`)).toBeInTheDocument();
+    const secret = screen.getByLabelText('Secreto de cliente');
+    expect(secret).toHaveAttribute('type', 'password');
+    expect(secret).toHaveAttribute('autocomplete', 'off');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar credenciales' }));
+    expect(await screen.findByText(/ID de cliente completo/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.change(screen.getByLabelText('ID de cliente'), { target: { value: '1234567890-abc.apps.googleusercontent.com' } });
+    fireEvent.change(secret, { target: { value: 'FAKE-secreto-de-prueba' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar credenciales' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/api/admin/google/credentials')?.body).toEqual({
+        client_id: '1234567890-abc.apps.googleusercontent.com',
+        client_secret: 'FAKE-secreto-de-prueba',
+      }),
+    );
+    await waitFor(() => expect(screen.getByLabelText('Secreto de cliente')).toHaveValue(''));
+    expect(calls.some((c) => c.path === '/api/oauth/google/credentials')).toBe(false);
+  });
+
+  it('copia una URI de redirección', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    stubApi({
+      'GET /api/admin/clientes': ok(LISTA),
+      'GET /api/auth/me': ok(sesion('admin')),
+      'GET /api/admin/google/status': ok({ ...GOOGLE, configurada: true, estado: 'sin_conectar' }),
+    });
+    renderWithProviders(<Clientes />);
+    expect(await screen.findByText(/Configurado: se puede entrar con Google/)).toBeInTheDocument();
+    const uri = `${window.location.origin}/api/auth/google/callback`;
+    fireEvent.click(screen.getByRole('button', { name: `Copiar ${uri}` }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(uri));
+  });
+});
+
 describe('Armazón del panel con sesión', () => {
   it('un cliente en preparación ve el aviso y no el panel', async () => {
     mockViewport(true);

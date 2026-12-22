@@ -151,8 +151,20 @@ que se espera. Agregue a `PERCHAS_HOSTS_EXTRA` el valor exacto que reporte Railw
      reinicie el servicio);
    - abra `https://redxoria.vercel.app/bootstrap?t=<token>`.
 
-   Desde la sesión de emergencia, guarde las credenciales en Conexiones > Google. Después ya no
-   hace falta la consola. Es el único paso con consola que queda.
+   Desde la sesión de emergencia, guarde las credenciales en **Panel de negocios > Inicio de
+   sesión con Google** (ya no están en Conexiones, que es la pantalla de cada negocio). Después ya
+   no hace falta la consola. Es el único paso con consola que queda.
+
+   **Quién puede guardarlas (decisión de seguridad).** El ID y el secreto son de TODA la
+   plataforma: los guarda `POST /api/admin/google/credentials` (lo atiende siempre la instancia de
+   la plataforma, aunque el superadministrador esté viendo el panel de un negocio; el antiguo
+   `POST /api/oauth/google/credentials` sigue existiendo con la misma regla). Solo el
+   superadministrador (`redxoria@gmail.com`, entrando con Google) puede guardarlos, cambiarlos o
+   borrarlos (`/api/oauth/google/disconnect` con `borrar_credenciales`). El acceso de emergencia
+   puede guardarlos **una sola vez**, mientras todavía no hay credenciales guardadas (es el
+   huevo y la gallina del primer arranque: sin ellas nadie entra con Google). Si ya existen, la
+   sesión de emergencia recibe 403 y hay que entrar con la cuenta de Google del superadministrador.
+   Cualquier otro administrador o usuario de un negocio recibe 403.
 2. **Subidas grandes.** La importación de respaldos y la subida de música pasan por el proxy de
    Vercel, que tiene límites propios de tamaño y de tiempo (no verificados para este proyecto).
    Pruébelo. Si fallan, hará falta otra vía (por ejemplo, servir panel y API desde un dominio

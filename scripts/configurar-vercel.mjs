@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MARCADOR = 'https://REEMPLAZAR-MOTOR.up.railway.app';
-const VAR_SECRETO = 'PERCHAS_ORIGIN_SECRET';
+const NOMBRE_VARIABLE_ORIGEN = 'PERCHAS_ORIGIN_SECRET';
 const CABECERA_SECRETO = 'x-origin-secret';
 const aqui = dirname(fileURLToPath(import.meta.url));
 const archivo = resolve(aqui, '..', 'frontend', 'vercel.json');
@@ -62,22 +62,22 @@ const llevaSecreto = ({ regla, esRuta }) =>
       t.type === 'request.headers' &&
       t.op === 'set' &&
       (t.target?.key ?? '').toLowerCase() === CABECERA_SECRETO &&
-      t.args === `$${VAR_SECRETO}` &&
+      t.args === `$${NOMBRE_VARIABLE_ORIGEN}` &&
       Array.isArray(t.env) &&
-      t.env.includes(VAR_SECRETO),
+      t.env.includes(NOMBRE_VARIABLE_ORIGEN),
   );
 const sinSecreto = reglas.filter((e) => !llevaSecreto(e));
 if (sinSecreto.length > 0) {
   fallar(
-    `estas reglas hacia el motor no añaden la cabecera ${CABECERA_SECRETO} con $${VAR_SECRETO}: ` +
+    `estas reglas hacia el motor no añaden la cabecera ${CABECERA_SECRETO} con $${NOMBRE_VARIABLE_ORIGEN}: ` +
       sinSecreto.map((e) => e.regla.src ?? e.regla.source).join(', ') +
       '. Use "routes" con el transform (vea frontend/vercel.json versionado).',
   );
 }
 // Nunca debe quedar el valor real del secreto escrito en el archivo.
-const secretoLocal = (process.env[VAR_SECRETO] ?? '').trim();
+const secretoLocal = (process.env[NOMBRE_VARIABLE_ORIGEN] ?? '').trim();
 if (secretoLocal && texto.includes(secretoLocal)) {
-  fallar(`frontend/vercel.json contiene el valor de ${VAR_SECRETO}. Bórrelo: va solo en Vercel y Railway.`);
+  fallar(`frontend/vercel.json contiene el valor de ${NOMBRE_VARIABLE_ORIGEN}. Bórrelo: va solo en Vercel y Railway.`);
 }
 
 // Origen actual (marcador o URL ya configurada antes): se toma de la primera regla externa.
@@ -94,6 +94,6 @@ const host = url.host;
 console.log(`Listo: frontend/vercel.json ahora apunta al motor ${base}`);
 console.log(`En Railway, PERCHAS_HOSTS_EXTRA debe incluir: ${host}`);
 console.log(
-  `Recuerde: ${VAR_SECRETO} debe existir (mismo valor) en Railway (variable secreta) y en Vercel ` +
+  `Recuerde: ${NOMBRE_VARIABLE_ORIGEN} debe existir (mismo valor) en Railway (variable secreta) y en Vercel ` +
     '(Settings > Environment Variables, tipo Sensitive, entorno Production). No se escribe en ningún archivo.',
 );

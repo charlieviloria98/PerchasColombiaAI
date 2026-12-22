@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { CircleCheck, TriangleAlert, Unplug } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,17 +11,19 @@ import { formatDateTime } from '../../lib/format';
 import { Button } from '../ui/Button';
 import { useCodeGate } from '../ui/CodeGate';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { FormField, TextInput } from '../ui/FormField';
 import { Card, ResourceView } from '../ui/PageParts';
 import { useToast } from '../ui/Toast';
 
 const STATE_TEXT: Record<GoogleState, { label: string; tone: 'ok' | 'warn' | 'off' }> = {
-  sin_configurar: { label: 'Sin configurar: falta guardar el ID y el secreto de Google', tone: 'off' },
+  sin_configurar: { label: 'Sin configurar', tone: 'off' },
   sin_conectar: { label: 'Configurada, pero sin conectar', tone: 'off' },
   conectada: { label: 'Conectada', tone: 'ok' },
   parcial: { label: 'Conectada con permisos incompletos', tone: 'warn' },
   requiere_reconexion: { label: 'Hay que volver a conectar', tone: 'warn' },
 };
+
+/** El ID y el secreto de Google son de toda la plataforma: se guardan en el Panel de negocios (solo administrador). */
+const NOT_CONFIGURED_TEXT = 'El administrador de REDXORIA aún no configuró el inicio de sesión con Google.';
 
 const FEATURE_LABELS: Record<string, string> = {
   drive_lectura: 'Leer fotos, videos y el documento maestro',
@@ -33,14 +34,9 @@ const FEATURE_LABELS: Record<string, string> = {
 export function GoogleSection() {
   const toast = useToast();
   const q = useResource<GoogleStatus>('google-status', '/api/oauth/google/status');
-  const [clientId, setClientId] = useState('');
-  const [clientSecret, setClientSecret] = useState('');
-  const [fieldErr, setFieldErr] = useState<{ id?: string; secret?: string }>({});
   const [withCalendar, setWithCalendar] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
-  const [wipe, setWipe] = useState(false);
 
-  const [savingCreds, setSavingCreds] = useState(false);
   const start = useAction<boolean, GoogleStart>({
     run: (calendar) => api.get<GoogleStart>('/api/oauth/google/start', { calendar }),
     errorTitle: 'No se pudo iniciar la conexión',
@@ -81,33 +77,6 @@ export function GoogleSection() {
     );
     setDisconnecting(false);
     setConfirmOut(false);
-  };
-
-  const submitCreds = (e: FormEvent) => {
-    e.preventDefault();
-    const err: { id?: string; secret?: string } = {};
-    if (clientId.trim().length < 10) err.id = 'Escriba el ID de cliente completo que le dio Google (mínimo 10 caracteres).';
-    if (clientSecret.trim().length < 10) err.secret = 'Escriba el secreto de cliente completo (mínimo 10 caracteres).';
-    setFieldErr(err);
-    if (err.id || err.secret) return;
-    const body = { client_id: clientId.trim(), client_secret: clientSecret.trim() };
-    setSavingCreds(true);
-    // Sin useMutation: el secreto no pasa por la caché de TanStack Query.
-    void gate
-      .attempt('guardar_credenciales', (codigo) => api.post('/api/oauth/google/credentials', { ...body, ...(codigo ? { codigo } : {}) }), {
-        confirmLabel: 'Guardar credenciales',
-        onSuccess: () => {
-          setClientSecret('');
-          setClientId('');
-          void qc.invalidateQueries({ queryKey: ['google-status'] });
-          toast.push({ tone: 'exito', title: 'Credenciales guardadas', message: 'Quedaron guardadas en este computador. Ahora pulse «Conectar con Google».' });
-        },
-        onError: (err) => {
-          setClientSecret('');
-          toast.push({ tone: 'error', title: 'No se pudieron guardar las credenciales', message: userMessage(err) });
-        },
-      })
-      .finally(() => setSavingCreds(false));
   };
 
   return (
@@ -168,26 +137,6 @@ export function GoogleSection() {
                 </p>
               ) : null}
 
-              <form onSubmit={submitCreds} noValidate className="space-y-3 border-t border-line pt-4" aria-label="Credenciales de Google">
-                <h3 className="text-h3 font-semibold text-ink">
-                  {s.configurada ? 'Reemplazar el ID y el secreto de Google' : 'Guardar el ID y el secreto de Google'}
-                </h3>
-                <p className="text-small text-ink-2">Se guardan cifrados en este computador y no se vuelven a mostrar.</p>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <FormField label="ID de cliente" error={fieldErr.id}>
-                    {(p) => <TextInput {...p} value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" spellCheck={false} />}
-                  </FormField>
-                  <FormField label="Secreto de cliente" error={fieldErr.secret}>
-                    {(p) => (
-                      <TextInput {...p} type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} autoComplete="new-password" spellCheck={false} />
-                    )}
-                  </FormField>
-                </div>
-                <Button type="submit" variant="secondary" loading={savingCreds} loadingLabel="Guardando...">
-                  Guardar credenciales
-                </Button>
-              </form>
-
               <div className="space-y-3 border-t border-line pt-4">
                 <label className="flex min-h-touch items-center gap-3 text-base text-ink">
                   <input
@@ -213,7 +162,7 @@ export function GoogleSection() {
                     </Button>
                   ) : null}
                 </div>
-                {!s.configurada ? <p className="text-small text-ink-2">Primero guarde el ID y el secreto para poder conectar.</p> : null}
+                {!s.configurada ? <p className="text-small text-ink-2">{NOT_CONFIGURED_TEXT}</p> : null}
               </div>
             </div>
           );
@@ -225,18 +174,10 @@ export function GoogleSection() {
         tone="danger"
         title="¿Desconectar Google?"
         description="Perchas dejará de leer sus fotos, videos y el documento maestro, y no podrá sincronizar el calendario."
-        keeps={
-          <>
-            <span className="block">Lo ya publicado y el historial no se borran.</span>
-            <label className="mt-2 flex items-start gap-2 text-small">
-              <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-primary)]" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />
-              <span>También borrar el ID y el secreto guardados</span>
-            </label>
-          </>
-        }
+        keeps="Lo ya publicado y el historial no se borran."
         confirmLabel="Desconectar"
         busy={disconnecting}
-        onConfirm={() => void doDisconnect(wipe)}
+        onConfirm={() => void doDisconnect(false)}
         onCancel={() => setConfirmOut(false)}
       />
       {gate.dialog}
